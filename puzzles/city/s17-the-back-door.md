@@ -89,7 +89,7 @@ The camera opens on `block:0:4` with `block:3:4` to its right. **The chapel is t
 1. Two fuse boxes at the bottom-left corner: the back box on the west street (**10 of 19**) and the front box on the south street (**3 of 11**). Each wire runs to an **open breaker**; past the two breakers the south-east corner is dark, and so is the relay across `z:3` and the mill on its pole. A spark at the granary's drop on the north street. Two wires and a fuse in hand.
 2. The chapel is behind the relay, and the relay points at the mill. Click the relay: it does not move. No current reaches it. (Puzzle 14's answer was a breaker thrown in the dark. This cannot be.)
 3. So the relay wakes with the mill on its line: the mill, 5, and the four houses of the dark corner. **9.**
-4. The front breaker reads **+9, red**, and names the front box: it has room for 8. The back breaker reads **+9, white**: the back box has room for exactly 9.
+4. The front breaker reads **+9, red**: the front box, at 3 of 11, has room for 8. The back breaker reads **+9, white**: the back box has room for exactly 9.
 5. The spark at the granary reads **+5, white**. It hangs on the back box. Mend it now and the back box has room for 4. **Leave it.**
 6. **Close `br_k`.** The corner lights and the mill turns: the back box 19 of 19. **Throw the relay** (−1): the mill stops, and a **spark** shows one span past the relay. The chapel's wire is broken. Mend it (+4, white): the chapel is lit, on the back box, 18 of 19.
 7. The granary's spark now reads **+5, red**. The chapel has to leave the back box. The front box has room for 8: the corner's 4 and the chapel's 4.
@@ -102,7 +102,7 @@ The camera opens on `block:0:4` with `block:3:4` to its right. **The chapel is t
 
 **The granary's spark is the only thing on screen that asks for a wire, and its number is white: mend it, and the back box no longer has room to wake the relay.**
 
-Puzzles 4 and 5 taught that a spark on a target's wire is where the wire goes. This one is on a target's wire, there are two wires in hand, and nothing is red about it. Mended, the granary lights, the back box reads 15 of 19, and the back breaker turns from white to **red** (+9 on room for 4). The front breaker was red already. There is no breaker on the granary, so it cannot be taken off again. It is readable (both breakers into the dark are now red, each naming its box, and the back box's bar shows why) and it is recovered by **one Undo**. This is puzzle 11's lesson held against the player: the room was needed for something that was not drawing yet, here for a few clicks only.
+Puzzles 4 and 5 taught that a spark on a target's wire is where the wire goes. This one is on a target's wire, there are two wires in hand, and nothing is red about it. Mended, the granary lights, the back box reads 15 of 19, and the back breaker turns from white to **red** (+9 on room for 4). The front breaker was red already. There is no breaker on the granary, so it cannot be taken off again. It is readable (both breakers into the dark are now red, and each box's bar shows why) and it is recovered by **one Undo**. This is puzzle 11's lesson held against the player: the room was needed for something that was not drawing yet, here for a few clicks only.
 
 **The front door.** `br_f` on its red +9: the mill and the corner come up on the front box, 12 on 11. A bolt to the front box; the tribe's homes go dark with it. Recovered **by a part**: open `br_f` again and fit the spare fuse (+3, white). While `br_f` stays closed the back breaker reads +12 red: the back way would carry the front street too, from behind. **Fit it and it blows again** (a designed trap, NB-Q2: "Allow it too"): fitted at once, with `br_f` closed and the relay still at the mill, the fuse's number reads +12 red, the prompt warns (*would blow again: 12 load on ≤11*), and the fuse is lost. One Undo returns it.
 
@@ -223,5 +223,23 @@ Salvage, trips and walking: n/a (map scope).
 - Whether the −1 on the live relay reads as "the mill off, the chapel on".
 - The numbers are large for what they say: 16 houses hang on the ring. Whether "room for 9, exactly" can be read from 10 of 19, or is found by the white number alone.
 - Whether the chapel, across `x:7` from the pole it hangs on, reads as on the relay's wire.
+
+## Tips
+
+Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field.
+
+**New: the relay**
+
+1. A relay is a switch that moves only while power reaches it. In the dark a click does nothing, and the game says "No power at that relay".
+2. Once thrown, it keeps its place when the power goes. It is still there when power comes back.
+
+Why each line is there:
+
+1. The rule, and the message the player meets on the first click, so it reads as a rule and not as a bug.
+2. The second half of the rule. It does not say what to do with it.
+
+**What it keeps back.** Two lines only. It does not say that the relay wakes with what it points at on its line (the read's step 3, a deduction the puzzle asks for), which fuse box can wake it, or the hand-back. The trap (the white spark at the granary, Building 2) is not touched.
+
+Josh reads these words before the box ships (T2b criterion 3); his verdict goes under *What it taught us*.
 
 ## What it taught us

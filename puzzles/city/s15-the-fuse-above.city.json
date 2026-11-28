@@ -336,5 +336,13 @@
       "kind": "damaged-cable",
       "span": "span:pole:x:11:lo:205.00~pole:x:11:lo:217.50"
     }
-  ]
+  ],
+  "tips": {
+    "title": "New: a fuse box behind a fuse box",
+    "lines": [
+      "A fuse box can stand behind another fuse box. Each has its own limit and its own \"x of y\" reading.",
+      "A building behind two boxes counts against both. If either is short of room for it, that box's fuse blows.",
+      "Room in the nearer box says nothing about the box above it. A red number can be about either box: read each box's \"x of y\"."
+    ]
+  }
 }

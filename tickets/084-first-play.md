@@ -1,7 +1,7 @@
 # 084 · First play: generic building names, the old puzzles out, a goal marker, an idle pulse, first-time labels, a guided start, teaching traps and a tips box
 
 owner: per section (lead-architect, ui, puzzle-designer, renderer, grid-simulator, interaction; see Sections)
-status: approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Re-cut the same day for his answers below (sections M1 to M6 added; A3 and A4 widened). Re-cut again on 28 Nov 2026: section T (the tips box, Josh's request below) and A1b (the conversion drops `guide` and `tips`, a gap D1's builder found) added; E2a and E2b widened for their tips; A5 re-cut for `tools/check.test.ts:255` (A3's review); A3's city note named `city-two-ways-round.city.md`, as built. T, A1b and the E2 and A5 changes approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"); T-1 to T-3 answered (section T).
+status: approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Re-cut the same day for his answers below (sections M1 to M6 added; A3 and A4 widened). Re-cut again on 28 Nov 2026: section T (the tips box, Josh's request below) and A1b (the conversion drops `guide` and `tips`, a gap D1's builder found) added; E2a and E2b widened for their tips; A5 re-cut for `tools/check.test.ts:255` (A3's review); A3's city note named `city-two-ways-round.city.md`, as built. T, A1b and the E2 and A5 changes approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"); T-1 to T-3 answered (section T). Re-cut again on 28 Nov 2026 for icons in the tips box (subsection TI: TI1 to TI4 added; T2a, E2a and E2b now wait on TI1 and write icon tokens). TI approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Two answers for B the same day, recorded in section B: markers never under the HUD, and the frame cost measured when Josh is back. The same day, "power source" not "feed" in player-facing text (Josh, on a card: "Power source (Recommended)"; section T's rules, and the wording of C, D1, E1, T2a and E2; T2a widened to reword D1's guide steps).
 branch: `ticket/084-first-play` holds this cut (this file, `src/core/onboarding.ts`, the `guide` field on `CityPuzzle`, and two rows of `tickets/rules-coverage.md`). One branch per pull request: `ticket/084<x>-<slug>`, from `main`.
 
 ## Josh's answers (28 Nov 2026, on cards, relayed by the main session)
@@ -77,21 +77,25 @@ Per puzzle, from the city file alone: the `target` lamps first, in `target` orde
 | 9 | C · First-time callouts | ui | A2 and B merge | 3 added |
 | 10 | D1 · Guides for s01 to s03 | puzzle-designer | A1 and **A1b** merge (a city file with a `guide` fails conversion until A1b) | 0 |
 | 11 | T1 · The tips field checked in core | lead-architect | G1 on T. Beside everything; edits `load.ts` and `load.test.ts` as M1 does (`load.test.ts`): whichever merges second merges `main` first | 1 added |
-| 12 | T2a · Tips for s01 to s03 | puzzle-designer | D1, A1b and T1 merge | 0 |
-| 13 | T2b · Tips for s12, s15, s17, s18, s19 and s20 | puzzle-designer | A1b and T1 merge; beside T2a | 0 |
-| 14 | D2 · The guided start | ui | C and D1 merge | 2 added |
-| 15 | T3 · The tips box | ui | D2, T1 and T2a merge | 2 added |
-| 16 | E1 · The "why" line on a failure | ui | C merges. May share D2's PR (8 cases together); not T3's (T3 waits on D2) | 5 rewritten, 1 added |
-| 17, 18 | E2a, E2b · s04 to s07, then s08 to s10, re-laid with teaching traps, and the tips of s04, s05, s06 and s08 (widened 28 Nov 2026) | puzzle-designer, on model Fable 5.2 | A6, E1 and T1 merge; E2b after Josh plays E2a | 0 |
-| 19 | M1 · Core tests off the panels | lead-architect | A3 merges; beside B to E | 0 (sweeps removed) |
-| 20 | M2 · Grid-simulator tests and tools off the panels | grid-simulator | A3 merges; beside B to E (may share A5's PR, 5 cases together) | 4 rewritten |
-| 21 | M3 · Play tests off the panels | interaction | A3 merges; beside B to E | 0 (paths only) |
-| 22 | M4 · The picker's test off the panels | ui | A3 merges; beside B to E | 0 (path only) |
-| 23 | M5 · Renderer tests off the panels | renderer | A3 merges; beside B to E | 1 rewritten |
-| 24 | M6 · The schematic panels go | puzzle-designer | A6 and M1 to M5 merge (may share A6's PR) | 0 |
+| 12 | TI1 · Icon tokens checked in core (added 28 Nov 2026) | lead-architect | G1 on TI. Beside everything | 1 added |
+| 13 | TI2 · Tip icons drawn by the overlay's code | renderer | B merges; G1 on TI | 2 added |
+| 14 | T2a · Tips for s01 to s03, with icon tokens | puzzle-designer | D1, A1b, T1 and **TI1** merge | 0 |
+| 15 | T2b · Tips for s12, s15, s17, s18, s19 and s20 (PR #140, as it stands) | puzzle-designer | A1b and T1 merge; beside T2a | 0 |
+| 16 | TI4 · Icon tokens in T2b's six boxes | puzzle-designer | T2b and TI1 merge | 0 |
+| 17 | D2 · The guided start | ui | C and D1 merge | 2 added |
+| 18 | T3 · The tips box | ui | D2, T1 and T2a merge | 2 added |
+| 19 | TI3 · Icons in the tips box | ui | T3, TI1 and TI2 merge | 1 added |
+| 20 | E1 · The "why" line on a failure | ui | C merges. May share D2's PR (8 cases together); not T3's (T3 waits on D2) | 5 rewritten, 1 added |
+| 21, 22 | E2a, E2b · s04 to s07, then s08 to s10, re-laid with teaching traps, and the tips of s04, s05, s06 and s08 with icon tokens (widened 28 Nov 2026) | puzzle-designer, on model Fable 5.2 | A6, E1, T1 and **TI1** merge; E2b after Josh plays E2a | 0 |
+| 23 | M1 · Core tests off the panels | lead-architect | A3 merges; beside B to E | 0 (sweeps removed) |
+| 24 | M2 · Grid-simulator tests and tools off the panels | grid-simulator | A3 merges; beside B to E (may share A5's PR, 5 cases together) | 4 rewritten |
+| 25 | M3 · Play tests off the panels | interaction | A3 merges; beside B to E | 0 (paths only) |
+| 26 | M4 · The picker's test off the panels | ui | A3 merges; beside B to E | 0 (path only) |
+| 27 | M5 · Renderer tests off the panels | renderer | A3 merges; beside B to E | 1 rewritten |
+| 28 | M6 · The schematic panels go | puzzle-designer | A6 and M1 to M5 merge (may share A6's PR) | 0 |
 | — | F · Performance | renderer (expected) | Alice's answer | placeholder: no criteria, no build |
 
-Twenty-four pull requests, 28 cases in all (16 added, 12 rewritten), none over 6. The PR column is the build order, renumbered on 28 Nov 2026 for A1b and T; the section ids do not change. On s01 to s03 a new player meets, in this order: the tips box (T3), then the guide (D2) when the box closes, then C's callouts once the guide ends. M1 to M5 only change which file a test reads, so they run beside B to E and block none of them; only A6 and M6 (deletions) wait on them. A, B and the guide types are what the later sections code against, which is why A1 and B come first. The order changes the request's in one place: the old-puzzle removal is four small PRs (A3 to A6), not one, because the P0 fixture and the title read files in three owners' folders, and a PR has one owner.
+Twenty-eight pull requests, 32 cases in all (20 added, 12 rewritten), none over 6. The PR column is the build order, renumbered on 28 Nov 2026 for A1b and T, and again for TI; the section ids do not change. On s01 to s03 a new player meets, in this order: the tips box (T3), then the guide (D2) when the box closes, then C's callouts once the guide ends. M1 to M5 only change which file a test reads, so they run beside B to E and block none of them; only A6 and M6 (deletions) wait on them. A, B and the guide types are what the later sections code against, which is why A1 and B come first. The order changes the request's in one place: the old-puzzle removal is four small PRs (A3 to A6), not one, because the P0 fixture and the title read files in three owners' folders, and a PR has one owner.
 
 ---
 
@@ -180,6 +184,10 @@ Twenty-four pull requests, 28 cases in all (16 added, 12 rewritten), none over 6
 ---
 
 ### B · Goal markers, edge arrows, the idle pulse and the symbol anchors (renderer). Branch `ticket/084b-markers-pulse`, after A1 and A4 merge
+**Josh's answers (28 Nov 2026, on cards, relayed by the main session):**
+- **A marker near the HUD:** "Never under the HUD (Recommended)". A marker counts as on screen only if the whole star and its name pill fit inside the free area (the canvas less the HUD insets); otherwise it is an edge arrow. Being built into B now (criterion 1's `onScreen`, criterion 2's drawing). Josh did not choose label dodging: markers are not moved aside to keep clear of each other or of other labels.
+- **Frame cost (criterion 5):** "Measure when I'm back (Recommended)". B waits for Josh to take the `perf=1` numbers on `s25-the-whole-chain` himself, with the pane shown; criterion 5 is not met until he has.
+
 **Goal.** Over each goal building floats a marker with its name that pulses until the building is lit; when the building is off screen an arrow at the screen's edge points to it. Every breaker and switch the player can throw breathes softly before it is hovered. The renderer reports where each symbol it drew stands, for C's callouts and D's guide.
 
 **Acceptance criteria.**
@@ -201,9 +209,9 @@ Twenty-four pull requests, 28 cases in all (16 added, 12 rewritten), none over 6
 1. [ ] **`nextCallout(anchors, seen, blocked)`**, pure, in a new `src/ui/onboarding.ts`: the first kind in `CALLOUT_ORDER` with an on-screen anchor in `anchors` and not in `seen`, with its first anchor; null when `blocked` or nothing is due. `CALLOUT_ORDER` is `goal, feed, feed-load, breaker, switch, load-delta, building, fusebox, fuse-load, blown-fuse, break, dead-lamp, junction, dead-junction, battery, relay, spring, timer`. `CALLOUT_TEXT` holds one line per kind (drafts below; Josh tunes the words). **test**: 2 cases: (a) the order, skipping seen kinds and off-screen anchors; (b) `blocked` gives null.
 2. [ ] **When it shows.** `blocked` is true during the Relight, on the win splash, on the splash, title and stage select screens, while a guide runs (D2), and before the first frame's `symbols()`. Dismissed by "Got it" (focusable, Enter works) or by the player's next throw or repair; either marks the kind seen. A callout whose anchor leaves the screen hides, not seen, until it is back. The bubble never covers its anchor's 44 px hit circle (it sits beside it, by `promptPosition` with the HUD blockers to avoid), and it is in `measureBlockers` so a click on it is not a click on the map. Its text is in the DOM, so a screen reader reads it. `MapOverlay.focus` is the shown callout's id. **browser** (criterion 4); the Relight block is criterion 1's case (b).
 3. [ ] **Seen, saved.** The seen kinds are saved under `rest-circuits.onboarding.v1` (`loadSeen` / `saveSeen`, bad or missing data reads as none); the stage select's clear-progress clears them too. **test**: 1 case: save, load, a corrupt value reads as empty.
-4. [ ] **A first play.** Clear progress, then play s01 to s06 (`npm run dev`): each new symbol gets one callout the first time it shows, none twice; s01's first is the goal marker, then the feed. Clicking an edge arrow (`goalArrowAt`, wired in `main.ts`) centres its building. Also in the itch build (`npm run build:itch -- --build-only`, ticket 083) on s01. **browser**.
+4. [ ] **A first play.** Clear progress, then play s01 to s06 (`npm run dev`): each new symbol gets one callout the first time it shows, none twice; s01's first is the goal marker, then the power source. Clicking an edge arrow (`goalArrowAt`, wired in `main.ts`) centres its building. Also in the itch build (`npm run build:itch -- --build-only`, ticket 083) on s01. **browser**.
 
-**Draft lines (Josh tunes):** goal "Building 1 is the one to light." (its name); feed "The feed. All the power starts here."; feed-load "Load now, of the most the feed can carry. Go over and everything goes dark."; breaker "A breaker. Click it to turn its line on or off."; switch "A switch. Click it to send the power down its other line."; load-delta "What clicking this would add to the load, or take off it."; building "A building on the line. Lit, it adds its load."; fusebox "A fuse box. Too much load through it and the fuse blows."; fuse-load "Load through this fuse, of the most it can take."; blown-fuse "A blown fuse. Nothing gets past it until you fit a fuse."; break "A broken cable. Click it to mend it with a wire."; dead-lamp "A dead bulb. Click it to fit a bulb."; junction "A junction. The power splits here."; dead-junction "A dead junction. It takes two wires to mend."; battery "A battery. It charges while power reaches it; click to let it out."; relay "A relay. It only moves while power reaches it."; spring "A spring switch. It falls back when its power goes."; timer "A timed breaker. Its clock opens and closes it, not you."
+**Draft lines (Josh tunes):** every line says "power source", never "feed" (Josh, 28 Nov 2026, on a card: "Power source (Recommended)"; the kind names `feed` and `feed-load` are code and stay). goal "Building 1 is the one to light." (its name); feed "The power source. All the power starts here."; feed-load "Load now, of the most the power source can carry. Go over and everything goes dark."; breaker "A breaker. Click it to turn its line on or off."; switch "A switch. Click it to send the power down its other line."; load-delta "What clicking this would add to the load, or take off it."; building "A building on the line. Lit, it adds its load."; fusebox "A fuse box. Too much load through it and the fuse blows."; fuse-load "Load through this fuse, of the most it can take."; blown-fuse "A blown fuse. Nothing gets past it until you fit a fuse."; break "A broken cable. Click it to mend it with a wire."; dead-lamp "A dead bulb. Click it to fit a bulb."; junction "A junction. The power splits here."; dead-junction "A dead junction. It takes two wires to mend."; battery "A battery. It charges while power reaches it; click to let it out."; relay "A relay. It only moves while power reaches it."; spring "A spring switch. It falls back when its power goes."; timer "A timed breaker. Its clock opens and closes it, not you."
 
 **Count.** 3 added. **Files.** `src/ui/onboarding.ts` and its test (new), `src/ui/index.ts` (the bubble), `src/ui/progress.ts` (clearing the key with progress), `src/main.ts` (reading `symbols()`, passing `focus`, the arrow click). **Must not:** `src/render3d/`, `src/core/`, `src/play/`.
 
@@ -213,7 +221,8 @@ Twenty-four pull requests, 28 cases in all (16 added, 12 rewritten), none over 6
 **Goal.** Each of the first three stages carries a short guide that walks a new player through its one idea: point at the control, say what it does, let them try.
 
 **Acceptance criteria.**
-1. [ ] **A `guide` in each of `s01-first-light`, `s02-this-way-or-that`, `s03-not-enough-for-all`**, 3 to 6 steps, every text naming buildings by A1's numbers ("Building 1") and no step longer than 140 characters. Each guide ends on a `complete` step (the player finishes the job themselves); no step throws or repairs anything for them. s01 teaches the goal marker, the feed and its "x of y", a breaker and its "+n"; s02 the switch; s03 the brownout and shedding. Nothing else in the files changes: the layout, the check block and the analyzer numbers are as they are. **test** (existing): the fit sweep validates each file, guide included, through A1.
+1. [ ] **A `guide` in each of `s01-first-light`, `s02-this-way-or-that`, `s03-not-enough-for-all`**, 3 to 6 steps, every text naming buildings by A1's numbers ("Building 1") and no step longer than 140 characters. Each guide ends on a `complete` step (the player finishes the job themselves); no step throws or repairs anything for them. s01 teaches the goal marker, the power source and its "x of y", a breaker and its "+n"; s02 the switch; s03 the brownout and shedding. Nothing else in the files changes: the layout, the check block and the analyzer numbers are as they are. **test** (existing): the fit sweep validates each file, guide included, through A1.
+**Re-cut 28 Nov 2026, after D1 merged:** player-facing text says "power source", not "feed" (Josh, on a card: "Power source (Recommended)"). D1 merged with "feed" in s01's and s03's steps; T2a criterion 3 rewords them, since T2a already edits those three files. D1 is not reopened.
 2. [ ] **The notes say it.** Each note gains a *Guide* section: the steps in order and why each is there. `puzzles/SCHEMA.md`'s city section gains the `guide` field (shape as A1 checks it, the `until` kinds, "s01 to s03 only for now"). **no test**.
 3. [ ] **Josh reads the steps** in the design notes before D2 ships them; his words go under *What it taught us*. **no test**.
 
@@ -237,7 +246,8 @@ Twenty-four pull requests, 28 cases in all (16 added, 12 rewritten), none over 6
 **Goal.** When a move visibly fails, the notice says why in plain words, with the numbers, so a wrong move teaches.
 
 **Acceptance criteria** (Josh, 28 Nov 2026, on Open question 4: "Replace (Recommended)").
-1. [ ] **Brownout:** "Too much load: 9 of 6" (one feed), "Too much load on North: 5 of 4" (each over feed on a multi-feed map), from the event's numbers, replacing today's "Brownout: ..." words in `noticeFor` and `brownoutNotices`. The HUD row's "· Brownout" is a readout and stays. **test**: rewrite the existing brownout case in `logic.test.ts` ("says brownout with the powersource level...") and the three notice cases in `feeds.test.ts` ("names the one over feed...", "gives one notice per over feed...", "uses the no-limit form..."): 4 rewritten.
+**Words.** No why-line says "feed": a power source is named by its name, or "the power source" (Josh, 28 Nov 2026, on a card: "Power source (Recommended)").
+1. [ ] **Brownout:** "Too much load: 9 of 6" (one power source), "Too much load on North: 5 of 4" (each power source over its limit, by name, on a map with several), from the event's numbers, replacing today's "Brownout: ..." words in `noticeFor` and `brownoutNotices`. The HUD row's "· Brownout" is a readout and stays. **test**: rewrite the existing brownout case in `logic.test.ts` ("says brownout with the powersource level...") and the three notice cases in `feeds.test.ts` ("names the one over feed...", "gives one notice per over feed...", "uses the no-limit form..."): 4 rewritten.
 2. [ ] **Fuse blow:** "Too much load for that fuse: 4 of 3", from `fuse:blown`'s `load` and `rating`, replacing "Lv3 Fuse blew: carrying 4". **test**: rewrite the existing case "names the fuse level and what it carried when a fuse blows" (1 rewritten).
 3. [ ] **Short of parts:** a click on a readable fault without the parts (a `repair-refused` log entry) gives "Needs 2 wires; you have 1." **test**: 1 added.
 4. [ ] **Seen in play.** `s03-not-enough-for-all` (brownout), `s08-the-small-box` (fuse blow), `s05-not-that-one` (the dead junction short of a wire). **browser**.
@@ -252,9 +262,9 @@ Twenty-four pull requests, 28 cases in all (16 added, 12 rewritten), none over 6
 **Acceptance criteria** (each PR, for its puzzles).
 1. [ ] **Re-laid in place:** the same ids and file names (so stage numbers and saved progress hold), the same lesson, on the city as the fit tool allows. Each puzzle's tempting wrong move ends in a failure E1 explains (a brownout, a fuse blow, or a repair refused for parts) or a refused relay ("No power at that relay"), visible on the city when it happens. A wrong move whose only sign is "nothing changed" does not count. **no test**.
 2. [ ] **The check block holds it:** a trap named for the tempting move whose `expect` names the failure (`brownout: true`, `blown: [...]`, or `complete: false` with the refused repair), with a `recover` that still wins. `npm run check` and `npm run analyze` pass on each; the notes carry the new numbers. **test** (existing): the fit sweep replays each block.
-3. [ ] **Words.** Every player-facing name in the notes' intended read and in the series table is Building N by A1's rule. The analyzer's minimum stays within 1 of today's for each puzzle unless the note says why. Later stages (s11 to s25) are not edited; the note of each re-laid puzzle says which later stage leans on it and that the lesson is unchanged. **no test**.
+3. [ ] **Words.** Every player-facing name in the notes' intended read and in the series table is Building N by A1's rule, and the source of power is "the power source", never "the feed" (Josh, 28 Nov 2026, on a card: "Power source (Recommended)"). The analyzer's minimum stays within 1 of today's for each puzzle unless the note says why. Later stages (s11 to s25) are not edited; the note of each re-laid puzzle says which later stage leans on it and that the lesson is unchanged. **no test**.
 4. [ ] **Josh plays each** (`npm run dev`), as the puzzle loop says; his words go under *What it taught us*. E2b starts after his word on E2a. **browser**.
-5. [ ] **The tips of the re-laid new-mechanic puzzles** (widened 28 Nov 2026 for section T; written here because the designer re-laying the file knows its new Building numbers, and it saves a third pass over the same files). E2a gives `s04-the-spark`, `s05-not-that-one` and `s06-behind-the-fuse` a `tips` box; E2b gives `s08-the-small-box` one; `s07`, `s09` and `s10` get none (*The new-mechanic levels*, section T). Each box follows T2's rules (criteria 1 and 2 of T2a: the mechanic in the table, Building N names, no solution and no trap). **test** (existing): the fit sweep validates each file through T1.
+5. [ ] **The tips of the re-laid new-mechanic puzzles** (widened 28 Nov 2026 for section T; written here because the designer re-laying the file knows its new Building numbers, and it saves a third pass over the same files). E2a gives `s04-the-spark`, `s05-not-that-one` and `s06-behind-the-fuse` a `tips` box; E2b gives `s08-the-small-box` one; `s07`, `s09` and `s10` get none (*The new-mechanic levels*, section T). Each box follows T2's rules and carries icon tokens beside the words they name (TI; for example s04 `{break}`, s05 `{dead-junction}`, s06 `{blown-fuse}` and `{dead-lamp}`, s08 `{fuse-load}`) (criteria 1 and 2 of T2a: the mechanic in the table, Building N names, "power source" never "feed" (Josh, 28 Nov 2026, on a card: "Power source (Recommended)"), no solution and no trap). **test** (existing): the fit sweep validates each file through T1 and, once it merges, TI1 (E2a and E2b wait on TI1).
 
 **Count.** 0 each. **Files.** `puzzles/city/s04-*` to `s07-*` (E2a), `s08-*` to `s10-*` (E2b), their notes, `puzzles/series-v1.md` (those rows). **Must not:** s01 to s03 (D1's and T2a's), s11 to s25, any code.
 
@@ -265,6 +275,7 @@ Twenty-four pull requests, 28 cases in all (16 added, 12 rewritten), none over 6
 - **G1** on section T, A1b and the re-cuts (E2a, E2b, A5): "Approve (Recommended)".
 - **T-1, s09 and s10:** "Leave them out (Recommended)". No box on either; the table stands.
 - **T-2, the clock while the box is open:** "Holds, always (Recommended)". T3 criterion 4 stands: at the start and when the Tips button reopens it.
+- **"Power source", not "feed"** (asked because the HUD says "Powersource" while the guides and tips say "feed"): "Power source (Recommended)". Player-facing text (guide steps, tips boxes, C's callouts, E1's why-lines, TI3's icon words) says "power source", never "feed" (nor "feeds" for the thing; "two power sources" for s12). Ids, node types, the `{feed}` and `{feed-load}` tokens and the `SymbolKind` names stay as they are: they are code, not words a player reads. T2a criterion 2 carries it as a rule for every box.
 - **T-3, a stage already won:** "Until won (Recommended)". T3 criterion 1 stands: the box opens at the start until the stage is won once; after that the Tips button opens it.
 
 **Josh, 28 Nov 2026, in chat:** "I would like to add a tips box to each level explaining the new mechanics. Further more I would like to add a goal description to level 1 in addition to the description of the first puzzle mechanic. The breaker switch."
@@ -281,25 +292,25 @@ A level brings in a new mechanic when it puts into play a piece, a part, a fault
 
 | Stage | Box | What it explains (the designer words it) |
 | --- | --- | --- |
-| s01 First light | **yes** (T2a) | First the goal: the priests want certain buildings lit, here Building 1; get power from the feed to it. Then the breaker: a whole wire that is dark stops at an open breaker; click it to close it and let the power on. |
+| s01 First light | **yes** (T2a) | First the goal: the priests want certain buildings lit, here Building 1; get power from the power source to it. Then the breaker: a whole wire that is dark stops at an open breaker; click it to close it and let the power on. |
 | s02 This way or that | **yes** (T2a) | The switch: it sends power down one of its two lines, so lighting one line darkens the other; a switch with no power reaching it changes nothing you can see. |
-| s03 Not enough for all | **yes** (T2a) | Capacity and brownout: the feed carries so much and no more ("x of y"); over it, every building flickers and none counts as lit, so something must go dark. |
+| s03 Not enough for all | **yes** (T2a) | Capacity and brownout: the power source carries so much and no more ("x of y"); over it, every building flickers and none counts as lit, so something must go dark. |
 | s04 The spark | **yes** (E2a) | The damaged cable: a break sparks only while power reaches it; a dark line shows nothing, broken or not; a wire mends it. |
 | s05 Not that one | **yes** (E2a) | Scarce parts and the dead junction: a part spent is gone; a dead junction takes two wires. |
 | s06 Behind the fuse | **yes** (E2a) | The fuse box and the dead building: a blown fuse darkens everything past it and is mended with a fuse; a dark building on a live line wants a bulb; a fault can hide behind another. |
 | s07 The long way | no | A reroute: a reasoning move with s02's switch and s05's junction. |
 | s08 The small box | **yes** (E2b) | The fuse rating: a fuse box carries so much for what is past it; over it the fuse blows, and the blow costs a fuse. |
 | s09 Two ways round | no | The ring is a shape: s02's switch and s04's break on a loop. (T-1, Josh: "Leave them out (Recommended)".) |
-| s10 Count the dark | no | A dead building draws nothing until its bulb goes in: the brief's capacity rule (only lit buildings load the feed) on s06's piece. (T-1, Josh: "Leave them out (Recommended)".) |
+| s10 Count the dark | no | A dead building draws nothing until its bulb goes in: the brief's capacity rule (only lit buildings load the power source) on s06's piece. (T-1, Josh: "Leave them out (Recommended)".) |
 | s11 Leave it open | no | A break as the open point between two boxes: s04 and s08 together. |
-| s12 Draw the line | **yes** (T2b) | Two feeds: each has its own limit; joined, they do not pool, and each building is carried by the nearer feed. |
+| s12 Draw the line | **yes** (T2b) | Two power sources: each has its own limit; joined, they do not pool, and each building is carried by the nearer power source. |
 | s13 Look from behind | no | Reading a fault from its far side: a reasoning move. |
 | s14 Split the dark | no | A dark stretch goes to one box whole: s08 on s11's ring. |
 | s15 The fuse above | **yes** (T2b) | Nested fuse boxes: a building behind two boxes has two limits over it, and room in the small one says nothing about the one above. |
 | s16 Let it blow | no | The deliberate blow is a technique with s08's rule; a tip would be the solution. |
 | s17 The back door | **yes** (T2b) | The relay: it moves only while power reaches it, and keeps its place when the power goes. |
 | s18 Make before break | **yes** (T2b) | The spring switch: it stays thrown only while power reaches it, and falls back the moment it goes dark. |
-| s19 The cell | **yes** (T2b) | The battery: it fills while a feed reaches it; let out, it lights its far side for as long as it holds; its light trips no fuse and wins nothing; Undo does not refill it. |
+| s19 The cell | **yes** (T2b) | The battery: it fills while a power source reaches it; let out, it lights its far side for as long as it holds; its light trips no fuse and wins nothing; Undo does not refill it. |
 | s20 Turn and turn about | **yes** (T2b) | The timed breaker: a clock throws it, never you; what is dark waits for its turn. |
 | s21 to s25 | no | Combinations of the above; s25's note says "No new piece". |
 
@@ -320,19 +331,20 @@ The box says *what* the new thing is and *why it matters*; the guide says *where
 
 **Count.** 1 added. **Files.** `src/core/load.ts`, `src/core/load.test.ts`. **Must not:** `words.ts`, the guide's checks, any other folder. Beside M1 (it edits `load.test.ts` too).
 
-#### T2a · Tips for s01 to s03 (puzzle-designer). Branch `ticket/084t2a-tips-01-03`, after D1, A1b and T1 merge
+#### T2a · Tips for s01 to s03 (puzzle-designer). Branch `ticket/084t2a-tips-01-03`, after D1, A1b, T1 and TI1 merge (TI1 added 28 Nov 2026, so its icon tokens are checked)
 **Goal.** The first three stages each open with a box that explains their one new idea, and s01's says the goal first.
-1. [ ] **A `tips` box in each of `s01-first-light`, `s02-this-way-or-that` and `s03-not-enough-for-all`**, explaining the mechanic in the table above. s01's first line is the goal (the priests want certain buildings lit; here, Building 1; get power from the feed to it), and its next line or lines the breaker. Titles in the form "New: the breaker" (s01 may read "Your first job"). **test** (existing): the fit sweep validates each file, tips included, through T1, and converts it through A1b.
-2. [ ] **The words** (these rules hold for every box, T2b's and E2's too): buildings by A1's numbers ("Building 1"), never a place name or a lamp id; plain words, no jargon the game does not show; the box explains the rule, never the winning move or the trap; no line over 160 characters. **no test**: the reviewer reads each box against the note's *The trap*.
-3. [ ] **Nothing else changes** in the three files: layout, guide (D1's), check block and analyzer numbers as they are. **no test**.
-4. [ ] **Notes and schema.** Each note gains a *Tips* section: the box's text and why each line is there. `puzzles/SCHEMA.md`'s city section gains the `tips` field (shape as T1 checks it; "only on a stage that brings in a new mechanic"), beside D1's `guide` lines. **no test**.
+1. [ ] **A `tips` box in each of `s01-first-light`, `s02-this-way-or-that` and `s03-not-enough-for-all`**, explaining the mechanic in the table above. s01's first line is the goal (the priests want certain buildings lit; here, Building 1; get power from the power source to it), and its next line or lines the breaker. Titles in the form "New: the breaker" (s01 may read "Your first job"). Each box carries icon tokens (TI) beside the words they name, at most two a line: s01 at least `{goal}`, `{feed}` and `{breaker}`; s02 `{switch}`; s03 `{feed-load}`. **test** (existing): the fit sweep validates each file, tips included, through T1, and converts it through A1b.
+2. [ ] **The words** (these rules hold for every box, T2b's and E2's too): buildings by A1's numbers ("Building 1"), never a place name or a lamp id; the source of power is "the power source", never "the feed" (Josh, 28 Nov 2026, on a card: "Power source (Recommended)"; the `{feed}` token stays, it is code); plain words, no jargon the game does not show; the box explains the rule, never the winning move or the trap; no line over 160 characters. **no test**: the reviewer reads each box against the note's *The trap*.
+3. [ ] **D1's guide steps say "power source"** (widened 28 Nov 2026 for Josh's "Power source (Recommended)"). D1 merged with "feed" in s01's and s03's steps (for example s01's "The box with the lightning bolt is the feed."); each such step is reworded to "power source", and s02's "Now it feeds Building 2." to a form without "feed" (for example "Now it sends power to Building 2."). No other word of a step changes, no step is added, moved or removed, and each stays within `GUIDE_TEXT_MAX` (140); the note's *Guide* section shows each changed step before and after. **test** (existing): the fit sweep validates each file through A1. **no test** for the words: the reviewer reads every step for "feed".
+4. [ ] **Notes and schema.** Each note gains a *Tips* section: the box's text and why each line is there. `puzzles/SCHEMA.md`'s city section gains the `tips` field (shape as T1 checks it; "only on a stage that brings in a new mechanic"), beside D1's `guide` lines, with the icon token form `{<kind>}`, the kinds (`TIP_ICONS`) and the limit of two a line (TI). **no test**.
 5. [ ] **Josh reads the words** in the notes before T3 ships them; his words go under *What it taught us*. **no test**.
+6. [ ] **Nothing else changes** in the three files: layout, check block and analyzer numbers as they are, and the guide's steps beyond criterion 3. **no test**.
 
-**Count.** 0. **Files.** the three series files and notes, `puzzles/SCHEMA.md` (the `tips` lines). **Must not:** the guides, any other puzzle, any code.
+**Count.** 0. **Files.** the three series files and notes, `puzzles/SCHEMA.md` (the `tips` lines). **Must not:** the guides beyond criterion 3's rewording, any other puzzle, any code.
 
 #### T2b · Tips for s12, s15, s17, s18, s19 and s20 (puzzle-designer). Branch `ticket/084t2b-tips-12-20`, after A1b and T1 merge, beside T2a
 **Goal.** Each later stage that brings in a new piece opens with a box explaining it.
-1. [ ] **A `tips` box in each of `s12-draw-the-line`, `s15-the-fuse-above`, `s17-the-back-door`, `s18-make-before-break`, `s19-the-cell` and `s20-turn-and-turn-about`**, explaining the mechanic in the table, under T2a criterion 2's rules. Nothing else in the files changes. **test** (existing): the fit sweep validates and converts each.
+1. [ ] **A `tips` box in each of `s12-draw-the-line`, `s15-the-fuse-above`, `s17-the-back-door`, `s18-make-before-break`, `s19-the-cell` and `s20-turn-and-turn-about`**, explaining the mechanic in the table, under T2a criterion 2's rules ("power source", not "feed", included: Josh, 28 Nov 2026, "Power source (Recommended)"; the six boxes are being reworded for it on their own branch, PR #140). Nothing else in the files changes. **test** (existing): the fit sweep validates and converts each.
 2. [ ] **Notes.** Each note gains a *Tips* section, as T2a's. **no test**.
 3. [ ] **Josh reads the words** before T3 ships; his words go under *What it taught us*. **no test**.
 
@@ -347,6 +359,50 @@ The box says *what* the new thing is and *why it matters*; the guide says *where
 5. [ ] **A first play.** Clear progress; s01: the box opens with the goal and the breaker, "Got it", then the guide starts; finish it, then the callouts. Replay s01: no box at start, Tips opens it. s04 (once E2a has its box) or s12: box, then callouts. s20: the timed breaker does not flip while the box is open. Nothing opens during the Relight or on the win splash. Also in the itch build on s01. **browser**.
 
 **Count.** 2 added. **Files.** `src/ui/onboarding.ts` and its test, `src/ui/index.ts` (the box, the Tips button), `src/main.ts` (the start, the order with the guide, the dt hold), `index.html` only if the box needs a style rule beside the existing ones. **Must not:** `src/render3d/`, `src/core/`, `src/play/`, `puzzles/`. May not share a PR with D2 or E1 (it waits on D2; E1's cases with it would be 8, under the cap, but they touch the same lines of `main.ts` for different reasons).
+
+#### TI · Icons in the tips box (added 28 Nov 2026). Four PRs: TI1 (lead-architect), TI2 (renderer), TI3 (ui), TI4 (puzzle-designer)
+**G1 (Josh, 28 Nov 2026, on a card, relayed by the main session):** "Approve (Recommended)".
+
+**Josh, 28 Nov 2026, in chat:** "I would like to include images in the tool tips so that people can see exactly what they're talking about in the tool tips."
+**His answers on cards, the same day:**
+- Image kind: "The real on-screen icons (Recommended)". Drawn by the same code as the overlay (the bolt box, the breaker, "2 of 3", "+2"), so they always match what the player sees, placed inline beside the line that mentions them.
+- Where: "Tips box (Recommended)". Only the tips box: not C's callouts, not D's guide steps.
+
+**Goal.** A tips line that talks about a breaker, the feed or the "2 of 3" reading shows that very icon, drawn by the overlay's own code, right where the words mention it, so the player can match the box to the screen.
+
+**How a line names an icon (the architect's call).** A token in the line's text, `{<kind>}`, where `<kind>` is one of `TIP_ICONS`, the overlay's own `SymbolKind`s (`src/core/onboarding.ts`, written with this cut): `"Click a breaker {breaker} to close it."`. One list serves the renderer's symbol anchors, C's callouts and the tips, so a kind cannot mean two things. A token, not an `icon` per line, because Josh asked for the icon beside the words that mention it, and a line may mention two things ("the feed {feed} and its reading {feed-load}"). `lines` stays a list of strings, so T1's shape and T2b's files stay as they are. At most `TIPS_ICONS_PER_LINE` (2) tokens a line; `TIPS_LINE_MAX` (160) is counted with the tokens taken out. The validator's `tipLineParts(line)` splits a line into words and icons, and the ui draws from that, so the loader and the box read a token the same way.
+
+**Who draws it, by folder.** The ui owns the box; the renderer owns the drawing code (`glyphs.ts`, and the label and break drawing in `cityview.ts`'s `paintOverlay`). The renderer exposes one function, `drawTipIcon(c, kind, size)`, in a new `src/render3d/tipicon.ts`. It draws a kind centred in a `size` px square on any 2D context, through the same functions `paintOverlay` calls, which TI2 factors out so that both use them. The ui does not import `src/render3d/`: `src/main.ts` (the ui's wiring file, which already holds the renderer) passes it in as `UIDeps.drawTipIcon`, and the box draws each icon onto its own small canvas. So a change to how the overlay draws a breaker changes the tips box too, and each folder keeps to its owner.
+
+**Each kind's look** (one fixed look each, the one a player usually meets first). `feed`: live. `breaker`: open, live. `timer`: a breaker with its ring at a fixed hand. `switch`: live, output 0. `relay`: live. `spring`: live. `fusebox`: live, whole. `blown-fuse`: broken. `junction`: whole. `dead-junction`: broken. `battery`: half charge. `building`: a lamp, lit. `dead-lamp`: a lamp with its fault mark. `goal`: B's goal marker star (no name pill). `break`: the red X, its sparks frozen. `feed-load` and `fuse-load`: "2 of 3" in the label's font and halo. `load-delta`: "+2" in the same font and halo.
+
+**The work on the text.** T2b's six boxes are open as PR #140 (unmerged) and stay as they are: #140 is reviewed on its words, and a token in it would pass T1 unchecked and show as raw text until TI3 ships. TI4 adds the tokens to those six once #140 and TI1 merge. T2a (s01 to s03) and the E2 boxes (s04, s05, s06, s08) are not written yet, so they write tokens from the start, and they now wait on TI1 so their tokens are checked.
+
+#### TI1 · Icon tokens checked in core (lead-architect). Branch `ticket/084ti1-tip-icons-core`, after G1 on TI
+1. [ ] **`checkTips` reads the tokens.** In each line, every `{` opens a token `{<kind>}` with `<kind>` in `TIP_ICONS`, and it closes on the same line; anything else gives `tips: line N: "{...}" is not an icon`. More than `TIPS_ICONS_PER_LINE` tokens gives `tips: line N: at most 2 icons`. The length check counts the line without its tokens. **`tipLineParts(line): TipLinePart[]`** is exported from `src/core/load.ts`: the line split in order into `{ text }` and `{ icon }` parts, no empty text parts. **test**: 1 case in `load.test.ts`: `tipLineParts` splits a line with two tokens into five parts in order; a fixture whose lines hold an unknown kind, three tokens, and 158 characters of text plus a token (which passes) gives exactly the first two messages.
+
+**Count.** 1 added. **Files.** `src/core/load.ts`, `src/core/load.test.ts`. **Must not:** the types in `onboarding.ts` (this cut's), any other folder.
+
+#### TI2 · Tip icons drawn by the overlay's code (renderer). Branch `ticket/084ti2-tip-icons-draw`, after B merges
+1. [ ] **`drawTipIcon(c: GlyphContext, kind: TipIcon, size: number): void`** in a new `src/render3d/tipicon.ts`. It draws the kind's look (the list above) centred at `(size / 2, size / 2)`, sets and restores its own styles, and keeps what it draws inside the square. **test**: 1 case with a recording fake context: every kind in `TIP_ICONS` draws at least one stroke or fill and nothing outside the square; `feed-load` writes "2 of 3" and `load-delta` "+2".
+2. [ ] **The same code as the overlay.** The label drawing in `paintOverlay` (the halo, then the text, then the clock glyph if any) becomes `drawOverlayLabel` in `glyphs.ts`, and the break icon (the red X and its sparks) `drawBreakIcon`. `paintOverlay` and `drawTipIcon` both call them, and node kinds go through `drawNodeGlyph` with the overlay's `GlyphSpec`. The overlay looks the same as before. **test**: 1 case: with a recording fake, `drawTipIcon(c, "breaker", 30)` makes the same calls, in order, as `drawNodeGlyph` with the open, live breaker spec at the square's centre, and the same holds for `drawOverlayLabel` and `feed-load`. **browser**: the overlay on `s06-behind-the-fuse` before and after, screenshots in the reply.
+
+**Count.** 2 added. **Files.** `src/render3d/tipicon.ts` and its test (new), `glyphs.ts` (`drawOverlayLabel`, `drawBreakIcon`), `cityview.ts` (`paintOverlay` calls them), `overlay.ts` only if B's goal star needs to be shared. **Must not:** `src/ui/`, `src/main.ts`, `src/core/`, the existing overlay tests' cases.
+
+#### TI3 · Icons in the tips box (ui). Branch `ticket/084ti3-tip-icons-box`, after T3, TI1 and TI2 merge
+1. [ ] **The icons drawn inline.** The box builds each line from `tipLineParts`: words as text, each icon as a `<canvas>` of `TIP_ICON_PX` (exported, about 22) CSS px, at the device's pixel ratio (2 at most, as the overlay does), sitting on the text's baseline, drawn once through `UIDeps.drawTipIcon` (optional, so existing fakes compile). `src/main.ts` passes the renderer's `drawTipIcon` there. Without it, an icon shows as its word. **browser** (criterion 3).
+2. [ ] **Read aloud.** Each icon canvas has `role="img"` and an `aria-label` from `TIP_ICON_WORDS` (a pure map in `src/ui/onboarding.ts`, one plain word or two per kind, e.g. `feed-load` "power source reading", never "feed" (T's rules)), so a screen reader reads the line whole. **test**: 1 case: `tipLineView(line)` (pure, in `src/ui/onboarding.ts`) gives, for a line with two tokens, the text and icon parts in order, each icon with its word; every kind in `TIP_ICONS` has a word.
+3. [ ] **Seen.** `npm run dev`, s12 to s20 once TI4 has merged (and s01 once T2a has): each icon in the box matches its symbol on screen, sharp on a high-DPI screen, beside its words, with nothing clipped at the box's width. Callouts and guide steps show no icons. **browser**.
+
+**Count.** 1 added. **Files.** `src/ui/onboarding.ts` and its test, `src/ui/index.ts` (the box's lines, `UIDeps.drawTipIcon`), `src/main.ts` (passing the function). **Must not:** `src/render3d/`, `src/core/`, `puzzles/`, C's callouts and D2's guide bubble.
+
+#### TI4 · Icon tokens in s12, s15, s17, s18, s19 and s20 (puzzle-designer). Branch `ticket/084ti4-tip-icons-12-20`, after T2b (PR #140) and TI1 merge
+1. [ ] **Tokens in the six boxes** T2b wrote, beside the words each one names (for example s12 `{feed}` and `{feed-load}`, s15 `{fusebox}` and `{fuse-load}`, s17 `{relay}`, s18 `{spring}`, s19 `{battery}`, s20 `{timer}`), at most two a line. No other word changes, unless a line must be reworded to put an icon beside its mention; the note's *Tips* section then shows the line before and after. **test** (existing): the fit sweep validates each file through TI1.
+2. [ ] **Josh reads the changed lines** if any were reworded; his words go under *What it taught us*. **no test**.
+
+**Count.** 0. **Files.** those six series files and notes. **Must not:** every other puzzle, `puzzles/SCHEMA.md` (T2a's), any code.
+
+**T2a and E2 write tokens from the start** (criterion changes below). `puzzles/SCHEMA.md`'s `tips` lines (T2a's) also give the token form and the kinds.
 
 ---
 
@@ -409,7 +465,7 @@ Josh: "Ask Alice first (Recommended)". Nothing is built. The main session asks A
 ---
 
 ## Files
-Per section, above (M1 to M6 included). This cut: `tickets/084-first-play.md`, `src/core/onboarding.ts` (new: `SymbolKind`, `SymbolAnchor`, `GuideUntil`, `GuideStep`, `GUIDE_TEXT_MAX`), `src/core/citycircuit.ts` (`CityPuzzle.guide?`), `src/core/index.ts` (the export), `tickets/rules-coverage.md` (two rows). The re-cut of 28 Nov 2026 (T, A1b): this file, `src/core/onboarding.ts` (adds `PuzzleTips`, `TIPS_TITLE_MAX`, `TIPS_LINE_MAX`, `TIPS_MAX_LINES`), `src/core/citycircuit.ts` (`CityPuzzle.tips?`), `tickets/rules-coverage.md` (the Relight row names 084 T3).
+Per section, above (M1 to M6 included). This cut: `tickets/084-first-play.md`, `src/core/onboarding.ts` (new: `SymbolKind`, `SymbolAnchor`, `GuideUntil`, `GuideStep`, `GUIDE_TEXT_MAX`), `src/core/citycircuit.ts` (`CityPuzzle.guide?`), `src/core/index.ts` (the export), `tickets/rules-coverage.md` (two rows). The re-cut of 28 Nov 2026 (T, A1b): this file, `src/core/onboarding.ts` (adds `PuzzleTips`, `TIPS_TITLE_MAX`, `TIPS_LINE_MAX`, `TIPS_MAX_LINES`), `src/core/citycircuit.ts` (`CityPuzzle.tips?`), `tickets/rules-coverage.md` (the Relight row names 084 T3). The TI re-cut (28 Nov 2026): this file and `src/core/onboarding.ts` (adds `TipIcon`, `TIP_ICONS`, `TipLinePart`, `TIPS_ICONS_PER_LINE`).
 
 ## Interfaces
 - **In core now (this cut):** `src/core/onboarding.ts` as listed, exported from `src/core/index.ts`; `CityPuzzle.guide?: readonly GuideStep[]`. Typechecked (`npx tsc --noEmit`, clean). The validator for `guide` and `buildingNames` are A1's, after G1.
@@ -418,8 +474,15 @@ Per section, above (M1 to M6 included). This cut: `tickets/084-first-play.md`, `
 - **No new event, no new dependency.** The guide listens to the existing `breaker:thrown`, `switch:thrown` and `repair:completed`.
 - **In core now (the T re-cut):** `PuzzleTips { title: string; lines: readonly string[] }`, `TIPS_TITLE_MAX` (40), `TIPS_LINE_MAX` (160), `TIPS_MAX_LINES` (4) in `src/core/onboarding.ts` (exported through `src/core/index.ts`'s existing `export *`); `CityPuzzle.tips?: PuzzleTips`. Typechecked (`npx tsc --noEmit`, clean). The validator is T1's; the conversion's drop is A1b's.
 - **Added by T3, in the ui's own file:** `firstPlayOrder` and `tipsBox` in `src/ui/onboarding.ts`. No new event: the clock hold is a dt of 0 in `main.ts`'s frame loop. No new dependency.
+- **In core now (the TI re-cut):** `TipIcon` (= `SymbolKind`), `TIP_ICONS` (every kind, in `SymbolKind`'s order), `TipLinePart = { text } | { icon }`, `TIPS_ICONS_PER_LINE` (2) in `src/core/onboarding.ts`. Typechecked (`npx tsc --noEmit`, clean). `tipLineParts(line)` and the token checks are TI1's, in `load.ts`.
+- **Added by TI2, in the renderer's files:** `drawTipIcon(c: GlyphContext, kind: TipIcon, size: number): void` in `src/render3d/tipicon.ts`; `drawOverlayLabel` and `drawBreakIcon` in `glyphs.ts`.
+- **Added by TI3:** `UIDeps.drawTipIcon?: (c: CanvasRenderingContext2D, kind: TipIcon, size: number) => void`, which `main.ts` fills from TI2; `TIP_ICON_PX`, `TIP_ICON_WORDS` and `tipLineView` in `src/ui/onboarding.ts`. The ui never imports `src/render3d/`. No new event, no new dependency.
 
 ## Open questions (for Josh)
 The first four were answered or settled on 28 Nov 2026 (see *Josh's answers* at the top): 1 "It goes too (Recommended)"; 2 "Remove them too"; 3 not asked, his earlier "Idle pulse (Recommended)" stands, breakers and switches only; 4 "Replace (Recommended)".
 
 Section T: closed on 28 Nov 2026, on cards (see the top of section T): T-1, s09 and s10, "Leave them out (Recommended)"; T-2, the clock while the box is open, "Holds, always (Recommended)"; T-3, a stage already won, "Until won (Recommended)". The cut was written to these defaults, so no section changes.
+
+"Power source": the ruling is for player-facing text; it does not say whether the HUD's "Powersource" (one word, `powersourceName` in `src/core/words.ts`) should become "Power source", two words, to match. Not cut; for Josh if he wants it (a small `words.ts` change and its test rewrites, in its own section).
+
+Section TI: none. The token form, the kinds and each kind's look are the architect's calls, written above; Josh tunes the looks by eye in TI3's browser check.

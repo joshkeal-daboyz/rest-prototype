@@ -92,7 +92,7 @@ The camera opens on both blocks, `block:7:5` above. **The school is the dark bui
 
 **Opening `br_1` to take the bell tower off North drops the spring: when South arrives it finds the tannery, and its fuse box blows.**
 
-This is the hand-over as every earlier puzzle taught it. In puzzle 15 the long house left West for North by opening one breaker and then closing the other, and joining first was the mistake. In puzzle 17 the relay was set, the back door shut, and the front opened, with a dark gap between. Here the same order, the spring thrown, `br_1` opened, then the relay and the tie, fails in the gap: the spring snaps back to the tannery the moment it is dark. Nothing is red when `br_1` is opened (it reads −1, white). The red comes two clicks later, on the tie's mend: **+6, red**, naming South's box.
+This is the hand-over as every earlier puzzle taught it. In puzzle 15 the long house left West for North by opening one breaker and then closing the other, and joining first was the mistake. In puzzle 17 the relay was set, the back door shut, and the front opened, with a dark gap between. Here the same order, the spring thrown, `br_1` opened, then the relay and the tie, fails in the gap: the spring snaps back to the tannery the moment it is dark. Nothing is red when `br_1` is opened (it reads −1, white). The red comes two clicks later, on the tie's mend: **+6, red**: more than South's box has room for.
 
 **It is readable:** the spring's ribbon springs back when `br_1` opens; the mend's red; then the bolt along the tie's street to the box, and the street dark. **It is recovered by a part and the right order:** close `br_1` (North wakes the spring, with a flicker: it is carrying the tie's street as well), throw the spring, fit the spare fuse in South's box (white now), open `br_1`.
 
@@ -166,7 +166,7 @@ None. 6 clicks, 1 hidden fact, 3 faults, 6 own buildings, 2 blocks.
 
 Loads, replayed on the conversion: start North 8 of 8, South 3 of 12, `fb_e` 2 of 11; the spring North 3; the relay South 8, `fb_e` 7; the tie's mend no change; `br_1` North 2, South 9, `fb_e` 8; the bell tower's bulb South 12 of 12, `fb_e` 11 of 11; the school's bulb North 5 of 8, win. The trap: 13 on `fb_e`'s 11.
 
-**The obvious wrong first move** is not the first click: every first move is safe, and the spring's throw is right. It is the second: `br_1`, opened to take load off North. Read: the spring falls back; two clicks on, the tie's mend is red and names South's box. If the red is pushed, the box blows: recovered by **the spare fuse**, after North has woken the spring and it has been thrown again. The dead-end states are the ones with the fuse spent while the spring is at rest. The check block replays the early break, the fuse fitted at once, both bulbs on North, and the tie mended first.
+**The obvious wrong first move** is not the first click: every first move is safe, and the spring's throw is right. It is the second: `br_1`, opened to take load off North. Read: the spring falls back; two clicks on, the tie's mend is red, against the room South's box shows. If the red is pushed, the box blows: recovered by **the spare fuse**, after North has woken the spring and it has been thrown again. The dead-end states are the ones with the fuse spent while the spring is at rest. The check block replays the early break, the fuse fitted at once, both bulbs on North, and the tie mended first.
 
 **Where it stands against 17, said plainly.** By the analyzer it is easier: 108 winning click orders against 16, and 12.5% dead-end states against 63.7%. No first move is a dead end. It reads as deep (8 facts against 8), and it has what 17 does not: the wrong order is the order the last three puzzles taught, and nothing is red when the mistake is made. Its bite is softer on purpose: this is the first spring, and the fall-back has to be seen, understood and survived once. Whether that is enough of a climb is Josh's to say when he plays it.
 
@@ -216,5 +216,25 @@ Salvage, trips and walking: n/a (map scope).
 - Whether the same breaker reading white or red by where the spring stands is noticed.
 - Whether the relay and the spring, left side by side in the failed state (one kept its place, one did not), teach the difference.
 - Whether four parts in hand is too many to hold.
+
+## Tips
+
+Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field.
+
+**New: the spring switch**
+
+1. A spring switch stays thrown only while power reaches it.
+2. The moment it goes dark, it falls back to where it started. Nobody has to click it.
+3. It is the relay's opposite: a relay keeps its place in the dark, a spring switch loses it.
+
+Why each line is there:
+
+1. The rule.
+2. What the player will see happen with no click of their own, so the fall-back reads as the piece and not as a fault.
+3. The level has both, a block apart. This tells them apart by the one thing that differs.
+
+**What it keeps back.** It does not say that a second feed must reach the spring before the first lets go, or anything about the order of a hand-over. The trap is the earlier puzzles' order (let go, then join) failing in the dark gap: the box gives the rule that makes it fail and leaves the order to the player.
+
+Josh reads these words before the box ships (T2b criterion 3); his verdict goes under *What it taught us*.
 
 ## What it taught us
