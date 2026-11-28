@@ -406,6 +406,10 @@ describe("goal markers (084 B)", () => {
     const lit = { ...state, lit: new Set(["lamp1"]) } as GridState;
     expect([at(0, lit).pulse, at(0.4, lit).pulse]).toEqual([1, 1]);
     expect(at(0, { ...lit, brownout: true } as GridState).pulse).not.toBe(at(GOAL_PULSE_S / 2, { ...lit, brownout: true } as GridState).pulse);
+    // "Never under the HUD" (Josh, 28 Nov 2026): a point inside the free area whose name pill would reach under the HUD's top inset is an arrow, not a marker.
+    const hud = { ...free, top: 190 };
+    expect(goalMarkers(converted, state, spots, above, ctxOf(layer), hud)[0]!.onScreen).toBe(false);
+    expect(goalMarkers(converted, state, spots, above, ctxOf(layer), { ...free, top: 100 })[0]!.onScreen).toBe(true);
   });
 
   it("an off-screen goal is an arrow clamped inside the free area's edge, flipped when behind the camera", () => {

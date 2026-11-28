@@ -34,7 +34,7 @@ import { lampFlicker } from "./look";
 import { DIM_SHARE, STREET_LIGHTS_MAX, buildingHeights, buildingGlow, dimBuildings, dimPieces, glowCardMesh, glowCards, roofOffsets, setDimWindows, lampBuildings, lightPlaces, litGlass, sceneryLamps, setBuildingGlow, setStreetLights, streetLights, targetBuildings, type BuildingGlow, type BuildingLamp, type GlowCards, type LitGlass, type StreetLights } from "./windows";
 import { WORLD_PER_METRE } from "./models";
 import { meshParts, sharedTileModels, type ModelSet } from "./models3d";
-import { FOCUS_RING_R, FOCUS_RING_WIDTH_PX, GOAL_STAR_R_PX, IDLE_RING_ALPHA_MAX, IDLE_RING_ALPHA_MIN, IDLE_RING_R, IDLE_RING_WIDTH_PX, OVERLAY_HIT_PX, OVERLAY_POST_Y_M, TIMER_RING_R, poleTopM, goalArrowHit, goalMarkers, goalSpots, overlayLabels, overlayHit, overlayIcons, overlayBreakHit, overlayBreaks, overlaySymbols, placePoint, type GoalMarker, type OverlayBreak, type OverlayIcon, type OverlayLabel, type Project } from "./overlay";
+import { GOAL_PILL_H_PX, FOCUS_RING_R, FOCUS_RING_WIDTH_PX, GOAL_STAR_R_PX, IDLE_RING_ALPHA_MAX, IDLE_RING_ALPHA_MIN, IDLE_RING_R, IDLE_RING_WIDTH_PX, OVERLAY_HIT_PX, OVERLAY_POST_Y_M, TIMER_RING_R, poleTopM, goalArrowHit, goalMarkers, goalSpots, overlayLabels, overlayHit, overlayIcons, overlayBreakHit, overlayBreaks, overlaySymbols, placePoint, type GoalMarker, type OverlayBreak, type OverlayIcon, type OverlayLabel, type Project } from "./overlay";
 import type { LoadPreview } from "../core/preview";
 import { CUE_THICK, createCueLayer } from "./controlcue";
 import { cueIds, createFlipTracker } from "./timerring";
@@ -691,7 +691,7 @@ function drawFocusRing(c: CanvasRenderingContext2D, x: number, y: number, r: num
 }
 
 const PILL_BG = "rgba(10,12,18,0.82)";
-const PILL_H = 20;
+const PILL_H = GOAL_PILL_H_PX;
 
 /** A five-point star path centred on (x, y), outer radius r. */
 function starPath(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {

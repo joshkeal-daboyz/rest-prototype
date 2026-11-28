@@ -67,6 +67,13 @@ export const GOAL_ARROW_INSET_PX = 30;
 export const GOAL_PULSE_S = 1.6;
 /** The marker's star radius, CSS px, at pulse 0.5. */
 export const GOAL_STAR_R_PX = 10;
+/** A goal's name pill: its height, its gap under the star, its side padding and the width it is taken to have per character (the pure test cannot measure text; a little wide is safe). CSS px. */
+export const GOAL_PILL_H_PX = 20;
+export const GOAL_PILL_GAP_PX = 4;
+export const GOAL_PILL_PAD_PX = 16;
+export const GOAL_CHAR_PX = 7;
+/** The star's largest radius, CSS px (a lit goal's). */
+export const GOAL_STAR_MAX_R_PX = GOAL_STAR_R_PX * 1.15;
 /** An edge arrow's hit circle across, CSS px (for `goalArrowAt`). */
 export const GOAL_ARROW_HIT_PX = 44;
 /** A breaker's or switch's idle pulse cycle, seconds. */
@@ -408,12 +415,15 @@ export function goalMarkers(converted: CityPuzzleConverted, state: GridState, sp
     s.y = cy;
     const front = project(spot.x, spot.y, spot.z, s);
     const py = s.y - GOAL_MARKER_UP_PX;
-    if (front && s.x >= free.left && s.x <= free.right && py >= free.top && py <= free.bottom) {
+    // Josh, 28 Nov 2026, on a card: "Never under the HUD (Recommended)": on screen only when the whole marker, star and name pill, fits in the free area.
+    const half = Math.max(GOAL_STAR_MAX_R_PX, (name.length * GOAL_CHAR_PX + GOAL_PILL_PAD_PX) / 2);
+    if (front && s.x - half >= free.left && s.x + half <= free.right && py - GOAL_STAR_MAX_R_PX - GOAL_PILL_GAP_PX - GOAL_PILL_H_PX >= free.top && py + GOAL_STAR_MAX_R_PX <= free.bottom) {
       out.push({ id, name, x: s.x, y: py, onScreen: true, pulse, angle: 0 });
       continue;
     }
-    let dx = front ? s.x - cx : cx - s.x;
-    let dy = front ? py - cy : cy - py;
+    // Behind the camera the projection is mirrored through the canvas centre, so flip around that.
+    let dx = front ? s.x - cx : ctx.width / 2 - s.x;
+    let dy = front ? py - cy : ctx.height / 2 - s.y;
     if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) {
       dx = 0;
       dy = 1;
