@@ -1,6 +1,6 @@
 ticket: 084-first-play (sections A5 and M2, one PR, #139)
-assessment: partly
-must-fix: 2
+assessment: meets
+must-fix: 0
 
 ## What the ticket asked for, as I understood it
 A5: no grid-simulator test reads `puzzles/city/city-two-ways-round`; P0 is read from `puzzles/fixtures/`, and check.test.ts's no-argument case names a series file instead of P0. M2: the grid-simulator's tests and tools stop reading the schematic panels in `puzzles/` (paths to `puzzles/fixtures/`, rule 8's feeds sweep kept on the fixtures, the Undo table on kept shapes, the ladder and D1-gate sweeps removed, fitrun's default `--out` and the usage lines updated). That is 5 rewritten cases in all.
@@ -41,3 +41,20 @@ Diff read against `origin/main` (a4ac9ae, the merge base). The local `main` is b
 1. Ticket wording (for the architect, not this branch): M2 criterion 5's "usage lines ... name `puzzles/city/<id>.city.json`" should exempt fitrun's first form, whose input is a schematic. The branch's `<schematic>.json` is correct.
 2. Once M6 has run, `raiseFile`'s schematic branch (fitrun.ts lines 68 to 69, 81 to 82) can never fire. A later cut can drop it, or point it at `puzzles/fixtures/`, along with the `from` wording in the file's top comment. It is harmless as it stands.
 3. `tools/check.ts`'s top comment still says "With no arguments it checks every puzzle in puzzles/ whose note has a block". After M6 that list is empty, so "(none after 084 M6)" would read truer. This is optional.
+
+## Round 2 (fix commit 86727b2)
+The header above is round 2's. Round 1's body is kept as it was, and its "partly, must-fix 2" is superseded by this section.
+
+Diff read against `origin/main` (merge base a4ac9ae). Both files are now in it, in commit 86727b2.
+
+1. Round 1 must-fix 1, `src/city/circuit/convert.test.ts`. Done. Line 25 reads `puzzles/fixtures/city-two-ways-round.city.json`, line 117 `puzzles/fixtures/city-two-ways-round.md`, and line 120 `puzzles/fixtures/city-two-ways-round.json`. All three files exist in `puzzles/fixtures/`. Only the paths changed. A5 criterion 1 and M2 criterion 1 are now met. A grep of `src/grid/`, `src/city/circuit/` and `tools/` test files finds no other read of the panels or of `puzzles/city/city-two-ways-round`.
+2. Round 1 must-fix 2, `src/grid/feeds.test.ts`. Done. The describe is now "every map in puzzles/fixtures/ behaves as before on one feed". It sweeps `puzzles/fixtures/`, filters to `.json` but not `.city.json` (12 files: the 10 numbered panels, `city-two-ways-round.json` and `lamp-row.grid.json`), and the floor is `toBeGreaterThanOrEqual(10)`. M2 criterion 2 is met, and rule 8 keeps its sweep after M6.
+
+**Test count.** 5 rewritten (check.test.ts criterion 6, the 3 Undo table rows in analyze.test.ts, feeds.test.ts "finds the maps"), 0 added. Removed cases (the 2 ladder cases and the D1-gate describe) do not count. That is within the cap and matches the ticket.
+
+**Run.** I ran the 11 changed test files with `--maxWorkers=2`. All 227 cases passed, and the slowest file was check.test.ts at about 10 s. It is not a new file.
+
+No new rule conflicts. Round 1's could-improve items still stand, and none of them blocks.
+
+## Must fix (round 2)
+none
