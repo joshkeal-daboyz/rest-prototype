@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { loadCityPuzzle, loadPuzzle, puzzleFeeds, validateCityPuzzle, validatePuzzle } from "./load";
+import { loadCityPuzzle, loadPuzzle, puzzleFeeds, tipLineParts, validateCityPuzzle, validatePuzzle } from "./load";
 
 const PUZZLES = join(__dirname, "..", "..", "puzzles", "fixtures");
 const files = readdirSync(PUZZLES).filter((f) => f.endsWith(".json"));
@@ -343,6 +343,21 @@ describe("city puzzles (081 C1)", () => {
       "tips: must have exactly the keys title, lines",
       "tips: title must be a non-empty string of at most 40 characters",
       "tips: lines must be a list of 1 to 4 strings",
+    ]);
+  });
+
+  it("tips icons (084 TI1): a line splits into words and icons; an unknown kind and a third token are one message each; tokens do not count toward the length", () => {
+    expect(tipLineParts("The feed {feed} and its reading {feed-load}.")).toEqual([
+      { text: "The feed " },
+      { icon: "feed" },
+      { text: " and its reading " },
+      { icon: "feed-load" },
+      { text: "." },
+    ]);
+    const lines = ["A {lamp} here.", "{feed} {breaker} {switch}", `${"a".repeat(158)}{feed}`];
+    expect(errorsOf({ ...good(), tips: { title: "New: the breaker", lines } })).toEqual([
+      'tips: line 1: "{lamp}" is not an icon',
+      "tips: line 2: at most 2 icons",
     ]);
   });
 });
