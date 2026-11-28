@@ -355,5 +355,13 @@
       "kind": "damaged-cable",
       "span": "span:pole:z:9:lo:105.00~pole:z:9:lo:92.50"
     }
-  ]
+  ],
+  "tips": {
+    "title": "New: a second power source",
+    "lines": [
+      "This district has two power sources. Each has its own limit and its own \"x of y\" reading.",
+      "Room on one power source is no use to a building on the other. Joining their wires does not add the two limits together.",
+      "Where two power sources meet on one wire, each building is carried by the one nearer to it along the wire."
+    ]
+  }
 }

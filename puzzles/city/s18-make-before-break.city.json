@@ -307,5 +307,13 @@
       "kind": "damaged-cable",
       "span": "span:pole:x:8:hi:402.50~pole:x:8:lo:402.50"
     }
-  ]
+  ],
+  "tips": {
+    "title": "New: the spring switch",
+    "lines": [
+      "A spring switch stays thrown only while power reaches it.",
+      "The moment it goes dark, it falls back to where it started. Nobody has to click it.",
+      "It is the relay's opposite: a relay keeps its place in the dark, a spring switch loses it."
+    ]
+  }
 }
