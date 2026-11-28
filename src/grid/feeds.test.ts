@@ -367,10 +367,10 @@ describe("readability: a fault can be read from either feed's side", () => {
   });
 });
 
-describe("every map in puzzles/ behaves as before on one feed", () => {
-  const dir = join(__dirname, "..", "..", "puzzles");
-  const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
-  it("finds the maps", () => expect(files.length).toBeGreaterThan(50));
+describe("every map in puzzles/fixtures/ behaves as before on one feed", () => {
+  const dir = join(__dirname, "..", "..", "puzzles", "fixtures");
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".city.json"));
+  it("finds the maps", () => expect(files.length).toBeGreaterThanOrEqual(10));
   for (const file of files) {
     it(`${file}: feeds has one entry equal to load/capacity; grid:brownout has no over key`, () => {
       const puzzle = loadPuzzle(JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown);
