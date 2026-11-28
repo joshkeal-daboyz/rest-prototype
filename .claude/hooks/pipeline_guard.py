@@ -3,7 +3,7 @@
 Stops mistakes, not adversaries: the rules in CLAUDE.md are the real boundary.
 
 Blocks, for every session and agent:
-  * writing anything under puzzles/locked/ (Josh replaces locked puzzles himself)
+  * writing anything under puzzles/city/locked/ or puzzles/locked/ (Josh replaces locked puzzles himself)
 Blocks, for any agent (main session excepted):
   * git merge / push / rebase onto main, gh pr merge, gh issue close: the main session does these on Josh's word
   * git branch -d/-D, git worktree remove/prune, git tag -d, git update-ref -d: only the main session deletes, on Josh's word
@@ -34,7 +34,7 @@ def deny(reason):
 
 def check_shell(cmd, agent):
     c = cmd.replace("\\", "/")
-    if re.search(r"(>>?|Set-Content|Out-File|cp|mv|copy|move|Copy-Item|Move-Item)\s[^|;&]*puzzles/locked/", c):
+    if re.search(r"(>>?|Set-Content|Out-File|cp|mv|copy|move|Copy-Item|Move-Item)\s[^|;&]*puzzles/(city/)?locked/", c):
         deny("puzzles/locked/ is never written by agents or scripts. Josh replaces a locked puzzle himself.")
     if not agent:
         return
@@ -52,7 +52,7 @@ def check_shell(cmd, agent):
 
 def check_write(path, agent):
     p = path.replace("\\", "/").lower()
-    if "/puzzles/locked/" in p or p.startswith("puzzles/locked/"):
+    if re.search(r"(^|/)puzzles/(city/)?locked/", p):
         deny("puzzles/locked/ is never written by agents. A change is a new puzzle file.")
     if not agent:
         return

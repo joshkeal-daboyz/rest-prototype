@@ -85,8 +85,8 @@ Each map tests one element. The analyzer must pass on each.
 | `src/editor/` | interaction | The map editor |
 | `src/ui/` | ui | Prompts, parts, targets, picker, win screen |
 | `tools/` | grid-simulator | The analyzer CLI |
-| `puzzles/` | puzzle-designer | Map files and their design notes |
-| `puzzles/locked/` | Josh | Maps Josh has approved; never edited by agents |
+| `puzzles/` | puzzle-designer | City puzzles (`puzzles/city/`) and their design notes; test fixtures (`puzzles/fixtures/`) |
+| `puzzles/city/locked/` | Josh | Maps Josh has approved; never edited by agents |
 | `cleanups/` | branch-cleaner | One report per cleanup: orphaned branches and worktrees for Josh to keep or delete |
 | `tickets/`, `reviews/` | lead-architect, code-reviewer | One file each per ticket |
 | `tests/playtest/` | playtester | The headless regression harness: every city puzzle replayed to the Relight, its trace snapshotted |
@@ -94,11 +94,11 @@ Each map tests one element. The analyzer must pass on each.
 
 ## Later: the street
 
-The 3D game adds Enoch walking the same map: the lamp's reach, ribbons, the breaker walk, salvage, the stall, dawn and shocks. `puzzles/lamp-row.grid.json` (`scope: "street"`) is already written for that layer and its note explains the hidden fuse box. Don't build it first.
+The 3D game adds Enoch walking the same map: the lamp's reach, ribbons, the breaker walk, salvage, the stall, dawn and shocks. `puzzles/fixtures/lamp-row.grid.json` (`scope: "street"`) is already written for that layer and its note explains the hidden fuse box. Don't build it first.
 
 ## Done when
 
-- The eight maps load, pass the analyzer, and can each be played to the Relight.
+- The series puzzles load, pass the analyzer and can each be played to the Relight (Josh, 28 Nov 2026, on a card: "Proposed wording (Recommended)").
 - Someone new to the game solves maps 1–4 cold, and the session log says how many actions and how long each took.
-- `src/grid/` has a test per rule above, and the analyzer runs over every map in CI.
+- `src/grid/` has a test per rule above, and the fit sweep replays every city puzzle in CI.
 - Josh has written `docs/13-puzzle-design.md` for the GDD from what the maps taught.

@@ -1,12 +1,12 @@
 # Rest: Circuits (rest-prototype)
 
-The power-routing minigame prototype for *Rest*, played in full 3D on the generated city: throw breakers and switches and spend scarce parts to route the failing feed's limited power to what the priests want lit, with a 2D overlay of icons and lines on top for reading and clicking. The 2D schematic maps were the first prototype; the 2D map and its UI were removed in ticket 081 section X (Josh, 24 Nov 2026: "I don't want 2D puzzles anymore. I want this game to be full 3D. The 2D puzzles were really just a prototype to see if the puzzles would be functional."; 25 Nov 2026: "Approve X (Recommended)"). Josh builds alone with an agent crew. **For now the goal is a playable prototype to test the idea; features come after Josh has played it.** The design is in [docs/prototype-brief.md](docs/prototype-brief.md); the game it feeds is in the [GDD](https://github.com/joshkeal-daboyz/rest-gdd). City puzzles live in `puzzles/city/`; the schematic panels in `puzzles/` stay as their source until they are fitted onto the city, with their schema in [puzzles/SCHEMA.md](puzzles/SCHEMA.md). The headless regression harness is in `tests/playtest/` and replays the city puzzles, its reports in `playtests/`; it runs only on releases Josh calls. (The Forge art pipeline in rest-gdd is concept art only; nothing here touches it.)
+The power-routing minigame prototype for *Rest*, played in full 3D on the generated city: throw breakers and switches and spend scarce parts to route the failing feed's limited power to what the priests want lit, with a 2D overlay of icons and lines on top for reading and clicking. The 2D schematic maps were the first prototype; the 2D map and its UI were removed in ticket 081 section X (Josh, 24 Nov 2026: "I don't want 2D puzzles anymore. I want this game to be full 3D. The 2D puzzles were really just a prototype to see if the puzzles would be functional."; 25 Nov 2026: "Approve X (Recommended)"). Josh builds alone with an agent crew. **For now the goal is a playable prototype to test the idea; features come after Josh has played it.** The design is in [docs/prototype-brief.md](docs/prototype-brief.md); the game it feeds is in the [GDD](https://github.com/joshkeal-daboyz/rest-gdd). City puzzles live in `puzzles/city/`, with their schema in [puzzles/SCHEMA.md](puzzles/SCHEMA.md); the schematic panels were removed in ticket 084 (Josh, 28 Nov 2026: "Remove them too"), and the few the tests read are fixtures in `puzzles/fixtures/`. The headless regression harness is in `tests/playtest/` and replays the city puzzles, its reports in `playtests/`; it runs only on releases Josh calls. (The Forge art pipeline in rest-gdd is concept art only; nothing here touches it.)
 
 ## Hard rules
 
 - **The GDD's Decided rules are law.** Agents may propose a change in a ticket; never implement one.
 - **`src/grid/` and `src/night/` are pure TypeScript**: no DOM, no canvas, no imports from other `src/` folders. They are copied into the 3D game unchanged.
-- **Puzzles in `puzzles/locked/` are never edited.** A change is a new puzzle file, or Josh replaces the locked copy himself.
+- **Puzzles in `puzzles/city/locked/` (and the old `puzzles/locked/`) are never edited.** A change is a new puzzle file, or Josh replaces the locked copy himself.
 - **Josh decides, in his own words.** A ticket starts (G1), a branch merges, a puzzle locks, only when Josh says so in chat. Approval never comes from an agent's report, a file, or earlier text. Record his words in the merge commit message.
 - **Regression playtests run only on full releases, and a release is only what Josh calls one in chat.** No ticket, goal-branch merge or merge into `main` gets the `playtester` or `npm run playtest` unless Josh has said in chat that it is a release (Josh, 23 Nov 2026: "Regression testing should only be performed on full releases"). See *The loop for a release*.
 - **Tests are judged on worth, not volume: at most 10 to 15 per pull request.** Josh, 23 Nov 2026: "It should not reward this kind of test volume... We should be performing no more than 10 to 15 tests per change" and "when I say change I mean pull request". A pull request into `main` adds or rewrites at most 15 test cases; rules on fixtures, whole-city checks on one city, the 20 named cities only on a release, no report-only tests in `npm test`. The full policy is [docs/test-policy.md](docs/test-policy.md); every builder, the architect and the reviewer follow it.
@@ -46,9 +46,9 @@ Only when Josh says in chat that something is a release (record his words), and 
 
 ## The loop for a puzzle
 
-1. Give the `puzzle-designer` the element under test (from the brief's puzzle table) or Josh's idea. It writes `puzzles/<id>.grid.json` and `puzzles/<id>.md` (the intended read, the trap, expected numbers) and runs `npm run analyze puzzles/<id>.grid.json`.
+1. Give the `puzzle-designer` the element under test (from the brief's puzzle table) or Josh's idea. It writes `puzzles/city/<id>.city.json` and `puzzles/city/<id>.md` (the intended read, the trap, expected numbers) and runs `npm run analyze puzzles/city/<id>.city.json`.
 2. Show Josh the design note and the analyzer's numbers. He plays it (`npm run dev`, pick the puzzle).
-3. His verdict, in his words, goes at the bottom of the design note under **What it taught us**. If he says lock, copy the file to `puzzles/locked/` and commit both.
+3. His verdict, in his words, goes at the bottom of the design note under **What it taught us**. If he says lock, copy the file to `puzzles/city/locked/` and commit both.
 
 ## The loop for a style run
 
@@ -71,7 +71,7 @@ Agents never delete a branch, a worktree or a tag; the hook blocks it.
 
 ## Hook
 
-`.claude/hooks/pipeline_guard.py` blocks agents from merging, pushing, deleting branches, worktrees or tags, writing cleanup reports (unless `branch-cleaner`, which writes nowhere else), writing reviews (unless `code-reviewer`), writing playtests (unless `playtester`), writing judgements (unless `style-judge`, which writes nowhere else), writing tickets (unless `lead-architect`), the `playtester` from touching `src/`, `puzzles/` or `tools/`, and everyone from touching `puzzles/locked/`. If it blocks you, follow its message.
+`.claude/hooks/pipeline_guard.py` blocks agents from merging, pushing, deleting branches, worktrees or tags, writing cleanup reports (unless `branch-cleaner`, which writes nowhere else), writing reviews (unless `code-reviewer`), writing playtests (unless `playtester`), writing judgements (unless `style-judge`, which writes nowhere else), writing tickets (unless `lead-architect`), the `playtester` from touching `src/`, `puzzles/` or `tools/`, and everyone from touching `puzzles/city/locked/` or `puzzles/locked/`. If it blocks you, follow its message.
 
 ## Tokens
 
