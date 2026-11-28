@@ -85,8 +85,8 @@ The camera opens on both blocks, `block:4:8` on the left. **The glassworks is on
 
 1. West's wire comes in at the left, past the shrine, through a fuse box (**5 of 6**), past the well house to the corner. North up the east street: the homes, a breaker, the long house, and an **open breaker** with North's wire waiting on its far side. East across `z:5`: a second fuse box on the crossing pole, **buzzing**: blown. Past it the street to the glassworks is dark. West 7 of 8. North 1 of 4. A fuse and a wire in hand.
 2. Fit the fuse in the small box (+1, white). One house lights past it. The small box reads **1 of 4**. The box up the wire now reads **6 of 6**.
-3. The glassworks' breaker reads **+3, red**. The small box has room for 3. The red names the other box: the mother.
-4. Close the breaker anyway to look (puzzle 10 and puzzle 12 taught that a red breaker on a dark road may have nothing to blow): a **spark**, one span on. The glassworks' road is broken, and its mend reads **+3, red**, naming the mother. The wire is for this, and not yet.
+3. The glassworks' breaker reads **+3, red**. The small box has room for 3. The red says only that the move goes over. The box that is short is the other one, the mother: its own bar reads 6 of 6.
+4. Close the breaker anyway to look (puzzle 10 and puzzle 12 taught that a red breaker on a dark road may have nothing to blow): a **spark**, one span on. The glassworks' road is broken, and its mend reads **+3, red**, for the same reason: the mother is full. The wire is for this, and not yet.
 5. What hangs under the mother: the well house, the homes, the long house, and this street. Nothing on this street can come off. The well house and the homes have no breaker. The long house is 3, it has a breaker either side, and beyond the far one is North, with room for 3.
 6. Open `br_k` (−3). The long house goes dark. The mother reads 3 of 6. Then close `br_n` (+3, white): the long house lights from North. North 4 of 4. (The other order is the free trap below.)
 7. Mend the glassworks' road (+3, white). The small box 4 of 4, the mother 6 of 6, West 8 of 8, North 4 of 4. **Win.**
@@ -97,7 +97,7 @@ The camera opens on both blocks, `block:4:8` on the left. **The glassworks is on
 
 **The small box, once fused, shows 1 of 4, and the glassworks' road reads red anyway: the room has to be made under the fuse above, on the other street.**
 
-A player who reads only the box nearest the target sees room, takes the red for the number reading high (it did in puzzle 14), and mends the road. The mother blows: a bolt down both streets to the box by the shrine, the well house, the homes and the long house all dark, and the only fuse is already in the child. It is readable before (the red names `fb_m`, and its bar is full) and after (the blown mother). **One Undo** takes it back.
+A player who reads only the box nearest the target sees room, takes the red for the number reading high (it did in puzzle 14), and mends the road. The mother blows: a bolt down both streets to the box by the shrine, the well house, the homes and the long house all dark, and the only fuse is already in the child. It is readable before (the mend is red, and the mother's bar is full, 6 of 6; the red itself does not mark which box) and after (the blown mother). **One Undo** takes it back.
 
 **The free trap:** close `br_n` before opening `br_k`. The two feeds meet, and North, the nearer feed, takes the homes as well as the long house: North 5 of 4, a brownout. Open `br_k` and North is left with the long house alone. Puzzle 12 taught this: joined is not pooled, and a breaker draws the line.
 
@@ -113,7 +113,7 @@ A player who reads only the box nearest the target sees room, takes the red for 
 ## The numbers (section V) and the hover cue
 
 - At the start: the fuse +1 white; `br_g` +0 (its road is dead); `br_k` −3; `br_n` +0 **red** (North would be at 5 of 4).
-- After the fuse: `br_g` +3 **red**, blows `fb_m`. After `br_g`: the road's mend +3 **red**, blows `fb_m`. **The red names the mother, not the child.** Whether the fuse label's red (section Y2) makes that readable from the camera is the thing to watch.
+- After the fuse: `br_g` +3 **red**, blows `fb_m`. After `br_g`: the road's mend +3 **red**, blows `fb_m`. **The red is the mother's, not the child's, and nothing on screen marks which**: the preview number is red when the move goes over and shows no box (review of T2b, 28 Nov 2026). The player has the two bars to go on, the child's 1 of 4 and the mother's 6 of 6. Whether that is enough from the camera is the thing to watch.
 - After `br_k`: everything is white (`br_n` +3, the mend +3).
 - After `br_n` first: a brownout, and `br_k` reads +0 white (it gives the homes back to West).
 - The hover cue on `br_k` lights the span to the long house; on `br_n`, the span from North.
@@ -163,7 +163,7 @@ None. 5 clicks, 1 hidden fact, 2 faults, 5 own buildings.
 
 Loads, replayed on the conversion: start West 7 of 8, North 1 of 4, `fb_m` 5 of 6; the fuse West 8, `fb_m` 6 of 6, `fb_1` 1 of 4; `br_k` West 5, `fb_m` 3; `br_n` North 4 of 4; `br_g` no change; the mend West 8 of 8, `fb_m` 6 of 6, `fb_1` 4 of 4, win.
 
-**The obvious wrong first move** is not the first click: the fuse is right, and the look is free. It is the third: `repair:l_glass` with the long house still under the mother. Read: the red on the mend names the mother; then the bolt, and both streets dark. Recovered by **one Undo**. The check block replays it, the free trap and the half-answer.
+**The obvious wrong first move** is not the first click: the fuse is right, and the look is free. It is the third: `repair:l_glass` with the long house still under the mother. Read: the red on the mend, with the mother's bar at 6 of 6; then the bolt, and both streets dark. Recovered by **one Undo**. The check block replays it, the free trap and the half-answer.
 
 **Where it is easier than 14, and why it follows it:** fewer dead-end states (25.8% against 48.3%), because the only blow is one red repair. It has fewer winning click orders (36 against 40), it reads deeper (6 facts against 5), and its blow is the first in the series with no part to recover it.
 
@@ -201,7 +201,7 @@ Salvage, trips and walking: n/a (map scope).
 ## To watch when Josh plays it
 
 - Whether the mother reads as "above" the child at all from the fixed camera: it is 46 m back along the wire, round a corner.
-- Whether the red on the glassworks' road is read as the mother's. If the player can't tell which box a red names, this puzzle is unfair, and that is a renderer finding.
+- Whether the red on the glassworks' road is read as the mother's. The game does not mark which box a red is about; the player has only the two bars. If they can't tell from those, this puzzle is unfair, and that is a renderer finding.
 - Whether meeting puzzle 1's corner again is noticed.
 
 ## Tips
@@ -212,13 +212,13 @@ Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to ea
 
 1. A fuse box can stand behind another fuse box. Each has its own limit and its own "x of y" reading.
 2. A building behind two boxes counts against both. If either is short of room for it, that box's fuse blows.
-3. Room in the nearer box says nothing about the box above it. A red number names the box that is short.
+3. Room in the nearer box says nothing about the box above it. A red number can be about either box: read each box's "x of y".
 
 Why each line is there:
 
 1. What is new on screen: two rated boxes on one wire, each with its own bar.
 2. The rule: two limits over one building, and either can blow.
-3. The table's second half, and how to read which box a red number is about (the game shows the name; the box only says to look).
+3. The table's second half, and where to look when a number is red. The game's red says only that the move goes over; it does not mark which box would blow (review of T2b, must-fix 1), so the line points at what is on screen: each box's "x of y".
 
 **What it keeps back.** It does not say what hangs under the upper box, that load must come off it on the other street, or where that load can go. The trap is a player who reads only the nearer box and mends on red: the box states the rule that makes the red true, and leaves finding the room to the player. The third line is the nearest any of the six boxes comes to its trap; it is there because the ticket's table asks for it in those words, and it is Josh's to judge.
 

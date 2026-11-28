@@ -82,7 +82,7 @@ The camera opens on both blocks, `block:0:10` on the left. **The signal house is
 
 1. West's wire is lit down the left edge and along the bottom to the cell: **West 9 of 9**. Past the cell everything is dark: the corner, the relay, the brewery, the signal house, and the bottom street as far as an **open breaker**. At the bottom right East's fuse box **buzzes**: blown. East 1 of 10. The cell reads **4 s**. A fuse and a wire in hand.
 2. Fit the fuse (+1, white). One house lights past the box. The box reads 1 of 9.
-3. `br_x` reads **+10, red**, and names the box it has just been fused. East's current would run to the corner and up to the relay, and the relay points at the brewery: 6, with the four houses on the way. There is no other fuse.
+3. `br_x` reads **+10, red**: more than the box that has just been fused can carry (1 of 9). East's current would run to the corner and up to the relay, and the relay points at the brewery: 6, with the four houses on the way. There is no other fuse.
 4. The relay cannot be thrown: it is dead (puzzle 17). There is no second box to wake it from. West is full, and its wire stops at the cell.
 5. **Hover the cell.** Its far wire lights: across `z:2` to the corner, along the bottom street to `br_x`, up to the relay and into the brewery. It reads **4 s**, and no red. The cell's current trips no fuse.
 6. Four seconds. Enough for one unhurried click. **Release the cell**, and **throw the relay** while the brewery burns. The brewery goes dark, and a **spark** shows one span past the relay. A moment later the cell is flat and the corner is dark again. The relay stays where it was thrown.
@@ -173,7 +173,7 @@ At 3 s a click the release and the throw still fit: the cell has 1 s left when t
 
 Loads, replayed on the conversion: start West 9 of 9, East 1 of 10 (`fb_e` blown); the fuse East 2, `fb_e` 1 of 9; the release and the throw change no load; `br_x` East 6, `fb_e` 5; the mend East 10 of 10, `fb_e` 9 of 9, win. The trap: 11 on `fb_e`'s 9.
 
-**The obvious wrong first move** is the second click: `br_x` on its red, after the fuse. Read: the red +10 naming the box, then the bolt and the empty kit. Recovered by **one Undo** (the fuse comes back; no time is lost that matters, because the cell was not running). **A wasted release is recovered by a wait**, not by Undo: 4 s of filling gives back what was spent. The dead-end states are the ones with the box blown and no fuse in hand. The check block replays the red breaker, the window run out, the signal house lit by the cell alone, and the fuse fitted onto a closed road.
+**The obvious wrong first move** is the second click: `br_x` on its red, after the fuse. Read: the red +10 against the box's 1 of 9, then the bolt and the empty kit. Recovered by **one Undo** (the fuse comes back; no time is lost that matters, because the cell was not running). **A wasted release is recovered by a wait**, not by Undo: 4 s of filling gives back what was spent. The dead-end states are the ones with the box blown and no fuse in hand. The check block replays the red breaker, the window run out, the signal house lit by the cell alone, and the fuse fitted onto a closed road.
 
 **Where it stands against 18:** it reads as deep (8 facts against 8), has far fewer winning click orders (14 against 108) and three times the share of dead-end states (36.4% against 12.5%). It is the first puzzle with a move Undo cannot take back.
 

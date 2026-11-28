@@ -342,7 +342,7 @@
     "lines": [
       "A fuse box can stand behind another fuse box. Each has its own limit and its own \"x of y\" reading.",
       "A building behind two boxes counts against both. If either is short of room for it, that box's fuse blows.",
-      "Room in the nearer box says nothing about the box above it. A red number names the box that is short."
+      "Room in the nearer box says nothing about the box above it. A red number can be about either box: read each box's \"x of y\"."
     ]
   }
 }

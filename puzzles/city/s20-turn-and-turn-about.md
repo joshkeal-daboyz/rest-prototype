@@ -107,7 +107,7 @@ A player who reads all of it in the opening view wins in the first B window, at 
 
 **In B's window `r_b` is live and one throw from the far corner: thrown while `r_1` still points at the smelter, B's current meets the smelter and the fuse box blows.**
 
-This is what a player does who used A's first window to look: threw the spring, watched the smelter light, and let the clocks turn. In B's window `r_b` reads **+20, red**, and names the box. Thrown, a bolt runs the link to the smelter, the box shows its ✕, and B's wire is dark past it. The cistern, before the box, still shows.
+This is what a player does who used A's first window to look: threw the spring, watched the smelter light, and let the clocks turn. In B's window `r_b` reads **+20, red**: more than the fuse box's 19. Thrown, a bolt runs the link to the smelter, the box shows its ✕, and B's wire is dark past it. The cistern, before the box, still shows.
 
 **It is readable:** the red beforehand, the bolt, the ✕, and the blown fuse's own number, +21 red, for as long as `r_1` points at the smelter.
 
@@ -134,7 +134,7 @@ This is what a player does who used A's first window to look: threw the spring, 
 - `r_1` in A's window, with the spring thrown: **−2** (the smelter off, the clock house counted as sound until its socket is read); then the bulb **+3**.
 - `r_b` in B's window: **+20 red**, blows `fb`, with `r_1` at the smelter; **+18 white** with `r_1` at the clock house and its bulb in. The number chooses, and what it turns on is a relay at the far corner of the other block that B cannot touch.
 - The cistern's bulb: +3 white, in B's window only (it has no entry in A's).
-- **The timed breakers' own next-flip numbers** (TB1b): on the intended road they are white before every turn. They read red, naming `fb`, only before the flip that would blow it (the last trap).
+- **The timed breakers' own next-flip numbers** (TB1b): on the intended road they are white before every turn. They read red only before the flip that would blow it (the last trap).
 - **The timer's ring** shows each clock's share and which is closed. The cue on hovering a timed breaker is its next flip's.
 
 ## The tribe's bakery
@@ -247,13 +247,13 @@ Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to ea
 
 1. A timed breaker is thrown by a clock, never by you. It stays closed for 8 seconds, then open for 8, and so on.
 2. There are two here, and they take turns: when one opens, the other closes. The clocks start on your first move.
-3. What is dark cannot be read, switched or mended until its turn comes. Undo does not turn the clocks back.
+3. What is dark waits for its turn: nothing there can be read or mended, and no relay or spring switch moves. Undo does not turn the clocks back.
 
 Why each line is there:
 
 1. The rule, with this level's numbers (both breakers are 8 closed, 8 open).
 2. What the player will see on screen, and that nothing runs until they act (the game says "starts on your first move").
-3. The table's "what is dark waits for its turn", and time is not undoable.
+3. The table's "what is dark waits for its turn", and time is not undoable. It names relays and spring switches because a plain switch can be thrown in the dark; this level has none.
 
 **What it keeps back.** It does not say what to do in which window, that one clock must carry both targets, or that anything must be set before a turn. The trap (the relay thrown in the second window while the other still points at the smelter, Building 5) is not touched.
 
