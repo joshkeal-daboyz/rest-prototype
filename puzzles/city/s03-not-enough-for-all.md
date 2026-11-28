@@ -89,6 +89,22 @@ The camera opens on `block:8:1` and its four streets. **The infirmary is half wa
 3. The numbers by the breakers: `br_stall` −1 and `br_shed` −2, both red (still over); `br_row` −3, white; `br_inf` −6, white. Two moves fit, and one of them is the infirmary's own breaker.
 4. Open `br_row`. The home and the kiln go dark, the flicker stops, 6 of 6, and the infirmary burns gold. **Win.**
 
+## Guide (ticket 084 D1)
+
+The file's `guide` walks a first-time player through this puzzle's one idea: the brownout and shedding. It runs until the stage has been won once (084 D2 shows it; until D2 merges the field is checked on load and nothing draws it). Each step points at one thing, says one thing, and waits. No step throws anything for the player or asks for a throw: steps 1 to 4 explain and wait for Next, and the last waits for the job to complete, so the one choice in the puzzle is the player's.
+
+Buildings are named by number, as the goal list names them (084 A1): `infirmary` is Building 1 (the target), `home` is Building 2 (priority), `kiln` is Building 3, `shed` is Building 4, `stall` is Building 5. The rest of this note keeps the lamp ids.
+
+| # | Points at | Text | Waits for | Why it is there |
+| --- | --- | --- | --- | --- |
+| 1 | `feed` | "The feed reads 9 of 6: more load than it can carry. That is a brownout. Every light flickers and none counts as lit." (116) | Next | The view opens flickering, so the guide starts at the feed's label, read as puzzle 1 taught it, and names what the flicker is. |
+| 2 | `infirmary` | "The priests want Building 1 lit. It has power, but it will not count until the load is 6 or less." (97) | Next | The goal, and why it is not already won: the target has power from the start, which is the confusing part of a brownout. |
+| 3 | `br_stall` | "Clicking a closed breaker opens it and sheds what is past it. A number like −1 beside one is the load opening it would take off." (128) | Next | Explains shedding and the "−n" on the smallest breaker, and asks for no click (Josh, 28 Nov 2026, on a card: "Explain only (Recommended)"). The first cut of this step waited for the player to throw `br_stall`, which walked them into the first half of the trap; now the trap is theirs to meet or miss. It says "a number like −1", not "this one reads −1", so it holds if the player has already opened something. |
+| 4 | `feed` | "A red number means that move alone would still leave the feed over. A white number means the load would fit." (108) | Next | The one reading rule for the numbers, as the overlay draws them: red when the feed would still be over after that move, white when it would not. It names no building and no sum, so it is true whatever the player has thrown before it shows. (The first cut said "Building 5 went dark, and 1 was too little", which was false after `br_shed`, which darkens the stall first, or after `br_inf`, 3 of 6.) It does not say which white number to take: two are white, and step 5 leaves that to the player. |
+| 5 | `infirmary` | "Your turn. Open the breaker that makes the load fit and leaves Building 1 lit. Clicking a breaker again closes it." (114) | the job completes | The player finishes. Two numbers are white, `br_row` and `br_inf`, and the step's "leaves Building 1 lit" is the read that decides between them; it does not point at either. The last sentence is the way back from `br_inf`. |
+
+The texts quote what is on screen at that step (the feed's label and the number by the control). If the layout, a load or the capacity changes, the guide's numbers change with it.
+
 ## The trap
 
 **Shedding the two small unmarked houses still leaves it over; the pair on one breaker, a home among them, has to go.** As the plan's row. The shed and the stall are the cheap things to lose, they have a street to themselves, and both together are 2: 7 of 6, still flickering. The second wrong instinct is the biggest number: `br_inf` clears the flicker at 3 of 6, with the infirmary dark. Every state is undone by throwing a breaker back.
