@@ -4,7 +4,9 @@ Draft 5 (ticket 015) allows **more than one feed** (powersource) on a map, each 
 
 Draft 4 adds the **battery** node and the **relay** switch (ticket 008), and the optional **spring** flag on switches (ticket 013; no version bump, files without it are unchanged); `version` is 3 or 4. An absent or empty `target` means every lamp.
 
-A puzzle is one JSON file in `puzzles/`. The same graph describes a **map** (the power-routing minigame: a town section seen whole) and a **street** (the later layer where Enoch walks it); `scope` says which. In the 3D game a map file becomes `levels/<name>.grid.json`. Nothing in it refers to 2D drawing except `pos`.
+This schema is the plain map `src/grid/` plays. The files the game loads are city puzzles in `puzzles/city/` (see *City puzzles*); schematic files remain only as test fixtures in `puzzles/fixtures/` (084 M6; Josh, 28 Nov 2026: "Remove them too").
+
+A puzzle is one JSON file (a fixture in `puzzles/fixtures/`, or a city file's converted map). The same graph describes a **map** (the power-routing minigame: a town section seen whole) and a **street** (the later layer where Enoch walks it); `scope` says which. In the 3D game a map file becomes `levels/<name>.grid.json`. Nothing in it refers to 2D drawing except `pos`.
 
 ```jsonc
 {
@@ -129,7 +131,7 @@ Ticket 015; the rules below are **Draft**, Josh's to tune after playing. The sim
 
 ## Design checks (ticket 027)
 
-A design note (`puzzles/<id>.md`) may carry one **check block**: a fenced code block tagged `check` holding JSON. It is the designer's claim about the map, made executable. `npm run check puzzles/<id>.json` (027 D1) replays it on the real simulator, and the gate replays every note's block, so a later simulator change that breaks a map fails CI. It lives in the note, not in a `.json` file, because every `.json` in `puzzles/` is loaded as a map. Types, the parser and the validator are in `src/core/check.ts` (`parseCheckBlock`, `validateCheck`, `parseCheckMove`); only the **first** block tagged `check` in a note is read.
+A design note (`puzzles/city/<id>.md`) may carry one **check block**: a fenced code block tagged `check` holding JSON. It is the designer's claim about the map, made executable. `npm run check puzzles/city/<id>.city.json` (027 D1) replays it on the real simulator, and the gate replays every note's block, so a later simulator change that breaks a map fails CI. It lives in the note, not in a `.json` file, because every `.json` in `puzzles/` is loaded as a map. Types, the parser and the validator are in `src/core/check.ts` (`parseCheckBlock`, `validateCheck`, `parseCheckMove`); only the **first** block tagged `check` in a note is read.
 
 ````md
 ```check
