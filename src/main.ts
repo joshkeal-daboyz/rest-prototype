@@ -2,7 +2,7 @@
 // No game rules here: each layer owns its own. Picking another map rebuilds the stack.
 import { buildingNames, EventBus, ITCH_BUILD_MODE, puzzleFeeds, type CityPuzzleView, type LoadPreview, type Puzzle } from "./core";
 import { createGrid, type Grid, type GridState } from "./grid";
-import type { MapBlockers, MapCentre, MapPanView, MapPlaces, MapRenderer } from "./render3d/maprender";
+import type { MapBlockers, MapCentre, MapPanView, MapPlaces, MapRenderer, MapSymbols } from "./render3d/maprender";
 import { planRelight } from "./render3d/relightplan";
 import { attachPan, createMapPlay, type MapPlay } from "./play";
 import { createAudio } from "./audio";
@@ -10,7 +10,8 @@ import { mountUI, restoreAudio, type UI } from "./ui";
 import { brownoutNotices, nextMap, noticeFor, placeHighlight, splashDue, startScreen, type StorageLike } from "./ui/logic";
 import { clearProgress, loadProgress, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
 import { mountScreens, type Screens } from "./ui/screens";
-import { measureBlockers } from "./ui/blockers";
+import { measureBlockers, type Rect as BlockRect } from "./ui/blockers";
+import { loadSeen, mountCallout, saveSeen, type CalloutHost } from "./ui/onboarding";
 import { collectCityMaps, type CityMapEntry } from "./ui/maps";
 import { assetGalleryRequested } from "./ui/assetgallerylogic";
 import { pageView } from "./ui/view3d";
@@ -24,6 +25,12 @@ function browserStorage(): StorageLike | null {
   } catch {
     return null;
   }
+}
+
+/** The renderer's symbol reports and goal arrows (084 B), when it has them. A narrow check: the 3D renderer's type does not name them. */
+function symbolsOf(renderer: object): MapSymbols | null {
+  const r = renderer as Partial<MapSymbols>;
+  return typeof r.symbols === "function" && typeof r.goalArrowAt === "function" ? (renderer as MapSymbols) : null;
 }
 
 /** The local calendar date as `YYYY-MM-DD`, for the first win's date (ticket 081 T2). */
@@ -90,6 +97,8 @@ if (entries.length === 0) {
   // Progress (ticket 081 T2, T-Q4): one record per puzzle id in this browser, read at load. Storage that is missing or refused reads as none.
   const storage = browserStorage();
   let progress: Progress = loadProgress(storage);
+  // The first-time callouts already shown (084 C3): saved with the progress and cleared with it on the stage select.
+  const seen = loadSeen(storage);
   // The splash, title and stage select (ticket 081 T3), up until a stage opens. Null once play has started.
   let screens: Screens | null = null;
 
@@ -116,6 +125,10 @@ if (entries.length === 0) {
     centred: boolean;
     /** 081 V4: computes the load preview for this state (once per state change) and hands it to the renderer. */
     refreshPreview: (state: GridState, relighting: boolean) => void;
+    /** 084 B: the renderer's symbol reports and goal arrows, or null. 084 C: the first-time callout bubble, and the HUD's rects it keeps clear of. */
+    symbols: MapSymbols | null;
+    callout: CalloutHost;
+    hudBlockers: BlockRect[];
     detach: () => void;
   }
   let session: Session | null = null;
@@ -220,6 +233,28 @@ if (entries.length === 0) {
     // The HUD and the parts panel exist only after mountUI, so measure again now that they are in place.
     renderer.setInsets({ top: hudTopInset(), bottom: bottomInset() });
 
+    // First-time callouts (084 C). The bubble is mounted after mountUI, which clears the ui root. A thrown breaker or switch (not a timer's flip or a
+    // spring's return) or a repair marks the shown callout seen; so does its "Got it".
+    const symbols = symbolsOf(renderer);
+    const callout = mountCallout(uiRoot as HTMLElement, names, seen, (s) => saveSeen(storage, s));
+    const offCallout = [
+      bus.on("breaker:thrown", (e) => {
+        if (!e.timer) callout.dismiss();
+      }),
+      bus.on("switch:thrown", (e) => {
+        if (!e.spring) callout.dismiss();
+      }),
+      bus.on("repair:completed", () => callout.dismiss()),
+    ];
+    // A click on an edge arrow centres its building, as the goal list does (084 C). Not during the Relight or on the win splash.
+    const onArrowClick = (e: MouseEvent): void => {
+      if (!symbols || play.view().relightT !== null || session?.winShown) return;
+      const r = (canvas as HTMLCanvasElement).getBoundingClientRect();
+      const lampId = symbols.goalArrowAt(e.clientX - r.left, e.clientY - r.top);
+      if (lampId !== null) renderer.centreOn(lampId);
+    };
+    (canvas as HTMLCanvasElement).addEventListener("click", onArrowClick);
+
     // The load preview (ticket 081 V4). `known` is the faults the player has read in this play: Reset clears it, Undo keeps it (V-Q6). The numbers are on when the map opens;
     // V hides and shows them for this open only (not saved). Hidden, the renderer gets null; the fuse and feed labels are the renderer's own and stay.
     let known: ReadonlySet<string> = new Set();
@@ -305,9 +340,12 @@ if (entries.length === 0) {
       (canvas as HTMLCanvasElement).removeEventListener("pointermove", onCanvasMove);
       (canvas as HTMLCanvasElement).removeEventListener("pointerleave", onCanvasLeave);
       (canvas as HTMLCanvasElement).removeEventListener("click", onPanelClick);
+      (canvas as HTMLCanvasElement).removeEventListener("click", onArrowClick);
       document.removeEventListener("keydown", onLoadKey);
       offLoadReset();
       for (const off of offs) off();
+      for (const off of offCallout) off();
+      callout.dispose();
     };
     session = {
       grid,
@@ -324,6 +362,9 @@ if (entries.length === 0) {
       winShown: false,
       centred: false,
       refreshPreview,
+      symbols,
+      callout,
+      hudBlockers: [],
       detach,
     };
   }
@@ -353,6 +394,9 @@ if (entries.length === 0) {
       onClear: () => {
         clearProgress(storage);
         progress = new Map();
+        // The first-time callouts start again with the progress (084 C3).
+        saveSeen(storage, new Set());
+        seen.clear();
       },
     });
     return true;
@@ -431,14 +475,22 @@ if (entries.length === 0) {
         showWin(s, view.elapsed, state.actions);
       }
       audio.update(state, dt, now / 1000);
-      const overlay: { hover?: string | null; relightT?: number; highlight?: string | null } = {
+      const overlay: { hover?: string | null; relightT?: number; highlight?: string | null; focus?: string | null } = {
         hover: view.hover,
         highlight: s.highlight(),
       };
       if (view.relightT !== null) overlay.relightT = view.relightT;
+      // First-time callouts (084 C): the symbols of the last frame drawn, so the bubble and its focus ring are one frame behind at most. No callout
+      // during the Relight, on the win splash or on the splash and select screens (those have no session).
+      overlay.focus = s.callout.update({
+        anchors: s.symbols?.symbols() ?? [],
+        blocked: view.relightT !== null || s.winShown,
+        avoid: s.hudBlockers,
+      });
       s.renderer.draw(state, overlay, now / 1000);
       s.ui.update();
-      s.renderer.setBlockers(measureBlockers(uiRoot as HTMLElement, canvas as HTMLCanvasElement));
+      s.hudBlockers = measureBlockers(uiRoot as HTMLElement, canvas as HTMLCanvasElement);
+      s.renderer.setBlockers([...s.hudBlockers, ...s.callout.blockers()]);
       // The HUD is filled by the first ui.update(), so measure the insets and centre the map once, now.
       if (!s.centred) {
         s.centred = true;
