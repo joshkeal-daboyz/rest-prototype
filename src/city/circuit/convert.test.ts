@@ -22,7 +22,7 @@ beforeAll(() => {
   const r = runCity({ blocksX: 6, blocksZ: 6, seed: 1 }, "circuit", upto.slice(0, upto.findIndex((d) => d.name === "circuit") + 1));
   if (!r.ok) throw new Error(r.failure.reason);
   plan = r.plan;
-  puzzle = loadCityPuzzle(JSON.parse(readFileSync(join(ROOT, "puzzles", "city", "city-two-ways-round.city.json"), "utf8")));
+  puzzle = loadCityPuzzle(JSON.parse(readFileSync(join(ROOT, "puzzles", "fixtures", "city-two-ways-round.city.json"), "utf8")));
 }, 60_000);
 
 const layer = () => plan.layers.circuit!;
@@ -114,10 +114,10 @@ describe("a city puzzle on the circuit (081 K2c)", () => {
   });
 
   it("plays the same, raised (081 S1): P0 hangs 22 scenery buildings, and its check block replays as the schematic's does but for the feed's load, 2 + 22 of 25", () => {
-    const md = readFileSync(join(ROOT, "puzzles", "city-two-ways-round.md"), "utf8");
+    const md = readFileSync(join(ROOT, "puzzles", "fixtures", "city-two-ways-round.md"), "utf8");
     const parsed = parseCheckBlock(md);
     expect(parsed?.ok).toBe(true);
-    const schematic = loadPuzzle(JSON.parse(readFileSync(join(ROOT, "puzzles", "city-two-ways-round.json"), "utf8")));
+    const schematic = loadPuzzle(JSON.parse(readFileSync(join(ROOT, "puzzles", "fixtures", "city-two-ways-round.json"), "utf8")));
     const converted = convertCityPuzzle(puzzle, plan).puzzle;
     const reports = [schematic, converted].map((p) => {
       const v = validateCheck((parsed as { json: unknown }).json, p);
