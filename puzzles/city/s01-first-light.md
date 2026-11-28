@@ -73,7 +73,7 @@ Buildings are named by number, as the goal list names them (084 A1): `shrine` is
 
 | # | Points at | Text | Waits for | Why it is there |
 | --- | --- | --- | --- | --- |
-| 1 | `shrine` | "This is Building 1, under the gold marker. The priests want it lit. That is the whole job." (90) | Next | The goal marker first: Alice could not tell which building the job named. It also says there is one thing to do, so the rest reads as how. |
+| 1 | `shrine` | "This is Building 1, under the marker. The priests want it lit. That is the whole job." (85) | Next | The goal marker first: Alice could not tell which building the job named. It also says there is one thing to do, so the rest reads as how. It says "the marker" with no colour, since 084 B has not fixed one. |
 | 2 | `feed` | "The box with the lightning bolt is the feed. All the power starts here and runs out along the wires." (100) | Next | The feed's icon: "the box with a lightning bolt" in her words, so the step uses them. It gives the wires a direction to be read in. |
 | 3 | `feed` | "The feed reads 2 of 5: the load it carries now, of the most it can carry. Every lit building adds its load." (107) | Next | The "x of y" label, with the numbers on screen at the start (two scenery houses are lit: 2 of 5). Nothing binds here; puzzle 3 is where it does, and its guide starts from this sentence. |
 | 4 | `br_shrine` | "This is a breaker. It is open, so the wire past it is dark. Clicking it closes it and lets the power through." (109) | Next | The puzzle's own concept, on the breaker the lesson needs. It waits for Next, not a throw, so the player reads what a breaker is before anything moves. |
