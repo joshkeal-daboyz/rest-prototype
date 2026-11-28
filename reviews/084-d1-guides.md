@@ -57,3 +57,28 @@ none
 2. **`puzzles/city/s03-not-enough-for-all.md`, step 4 row.** Either drop the claim that step 4 "does not go stale", or word step 4 so it holds whatever was opened first (for example, "Red means that breaker alone is not enough. White means it is."). D2 may also want to know that `throw: br_stall` can be met by a throw that changes nothing.
 3. **`puzzles/city/s01-first-light.city.json`, step 1.** Re-read "gold marker" against B's marker once B lands, or say "the marker" without the colour.
 4. **`puzzles/SCHEMA.md`.** The `lit` kind is glossed as "and nothing is browned out". That is D2's semantics (A1 only checks that the id is a file lamp). It is fine, but it should be named as D2's so a later D2 change edits the schema with it.
+
+## Round 2 (commit 82e466d)
+Josh decided on a card, 28 Nov 2026: s03 is "Explain only (Recommended)", and "gold marker" becomes "the marker". This round checks the fix commit against those words.
+
+**s01 step 1.** It now reads "This is Building 1, under the marker. The priests want it lit. That is the whole job." (85 characters). It names no colour, which closes round 1's could-improve 3. `shrine` is still Building 1. The step is the first one shown, at the start state, and the text claims nothing a throw could change.
+
+**s03 step 3.** It now reads "Clicking a closed breaker opens it and sheds what is past it. A number like −1 beside one is the load opening it would take off." (128 characters). It waits for `{ "next": true }`, so it asks for no click and the player is not walked into `br_stall`. That is Josh's "Explain only". I checked it holds in every state the player can reach in steps 1 and 2:
+- All four breakers (`br_inf`, `br_row`, `br_shed`, `br_stall`) start closed. The sentence about closed breakers is a general rule and stays true after any throws.
+- "A number like −1" is an example, not a reading of `br_stall`. It stays true if `br_stall` is already open (it would then read +1) or if the stall is already dark behind `br_shed` (a plain zero is not drawn, per `overlayLabels`).
+
+**s03 step 4.** It now reads "A red number means that move alone would still leave the feed over. A white number means the load would fit." (108 characters). This matches `overlayLabels` and `previewDelta` in `src/render3d/overlay.ts`, which colour a delta red when `e.over` and cream otherwise. It names no building and no sum, so round 1's false cases are gone: after `br_shed` the stall is already dark, and after `br_inf` the load is 3 of 6. A closing move ("+n") follows the same rule, so the step is true in every reachable state. It does not say which white number to take, so step 5's choice stays the player's.
+
+**The s03 note.** Its *Guide* intro and rows 3 and 4 say what changed and why, quote Josh's card, and drop round 1's "does not go stale" claim. That closes could-improve 1 and 2. `puzzles/SCHEMA.md` now names the `lit` reading as D2's, which closes could-improve 4.
+
+**Building numbering.** It is unchanged since round 1. s01's step 1 and s03's steps 2 and 5 name only Building 1 (`shrine`, `infirmary`), and the new s03 steps 3 and 4 name no building. s02 is untouched.
+
+**Layouts and check blocks.**
+- **Layouts.** I parsed each `.city.json` on the branch and on `origin/main` and removed `guide`. The rest is identical for s01, s02 and s03.
+- **Check blocks.** The `.md` diffs against `origin/main` remove no line, so the check blocks are untouched.
+- **Guide shape.** s01 has 6 steps, s02 has 5 and s03 has 5. The longest text is 128 characters, and every guide ends on `{ "complete": true }`.
+- **`npm run check`.** It passes on all three files: s01 4 of 5, s02 3 of 4, s03 6 of 6, and every trap holds and recovers.
+
+**Tests.** The branch still adds or changes no test file.
+
+Round 2 must-fix: 0. The assessment stays "meets".
