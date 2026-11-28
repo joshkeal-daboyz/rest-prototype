@@ -21,8 +21,7 @@ import type { MapOverlay, MapSymbols } from "./maprender";
 import type { GridNode } from "../core";
 import type { SymbolAnchor } from "../core/onboarding";
 import type { Insets, Rect } from "./maprender";
-import { drawNodeGlyph, drawX, FONT, ALARM, WARM, TARGET } from "./glyphs";
-import { hash01 } from "./motion";
+import { drawBreakIcon, drawGoalStar, drawNodeGlyph, drawOverlayLabel, drawTimerRing, FONT, WARM, TARGET } from "./glyphs";
 import { circuitDraws, circuitGroup, COMPONENT_H_M, type CircuitDraws, type CircuitDrawn, type CircuitJob } from "./circuitdraw";
 import { createDayToggle, pageDayToggleHost, type DayToggle, type DayToggleHost } from "./daytoggle";
 import type { Vec3 } from "./kitunits";
@@ -622,26 +621,12 @@ function paintOverlay(c: CanvasRenderingContext2D, ratio: number, w: number, h: 
   c.setTransform(ratio, 0, 0, ratio, 0, 0);
   c.clearRect(0, 0, w, h);
   for (const k of breaks) {
-    c.strokeStyle = ALARM;
-    c.lineWidth = 3;
-    drawX(c, k.x, k.y, 8);
-    if (k.sparking) {
-      c.strokeStyle = "#fff3c9";
-      c.lineWidth = 2;
-      for (let n = 0; n < 4; n++) {
-        const a = hash01(Math.floor(time * 12) * 4 + n) * Math.PI * 2;
-        const r = 10 + hash01(n + Math.floor(time * 12)) * 8;
-        c.beginPath();
-        c.moveTo(k.x + Math.cos(a) * 9, k.y + Math.sin(a) * 9);
-        c.lineTo(k.x + Math.cos(a) * r, k.y + Math.sin(a) * r);
-        c.stroke();
-      }
-    }
+    drawBreakIcon(c, k.x, k.y, k.sparking, time);
     if (k.faultId === focus || k.lineId === focus) drawFocusRing(c, k.x, k.y, 22);
   }
   for (const o of icons) {
     drawNodeGlyph(c, o.spec, o.x, o.y, o.size * (1 + 0.18 * (o.pulse ?? 0)));
-    if (o.ring) drawTimerRing(c, o);
+    if (o.ring) drawTimerRing(c, o.x, o.y, o.size, o.ring, o.pulse ?? 0, TIMER_RING_R);
     if (o.id === focus) drawFocusRing(c, o.x, o.y, o.size * FOCUS_RING_R);
     else if (o.idle !== undefined) {
       // 084 B: the idle pulse, a soft ring that swells and fades; it reads by its motion and size, never by colour.
@@ -662,19 +647,7 @@ function paintOverlay(c: CanvasRenderingContext2D, ratio: number, w: number, h: 
     }
   }
   // The numbers (081 V3): a dark halo under each so they read on any ground; red is never the only cue, the sign and the "of" carry the sense.
-  c.font = FONT;
-  c.textAlign = "left";
-  c.textBaseline = "middle";
-  c.lineJoin = "round";
-  c.lineWidth = 3;
-  c.strokeStyle = "rgba(10,12,18,0.85)";
-  for (const l of labels) {
-    const tx = l.clock ? l.x + 15 : l.x;
-    c.strokeText(l.text, tx, l.y);
-    c.fillStyle = l.red ? ALARM : "#f2ead7";
-    c.fillText(l.text, tx, l.y);
-    if (l.clock) drawClockGlyph(c, l.x + 6, l.y, l.red ? ALARM : "#f2ead7");
-  }
+  for (const l of labels) drawOverlayLabel(c, l.text, l.x, l.y, l.red, l.clock === true);
   for (const m of markers) {
     if (m.onScreen) drawGoalMarker(c, m, m.id === focus);
     else drawGoalArrow(c, m, m.id === focus, w, h);
@@ -692,18 +665,6 @@ function drawFocusRing(c: CanvasRenderingContext2D, x: number, y: number, r: num
 
 const PILL_BG = "rgba(10,12,18,0.82)";
 const PILL_H = GOAL_PILL_H_PX;
-
-/** A five-point star path centred on (x, y), outer radius r. */
-function starPath(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-  c.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const d = i % 2 === 0 ? r : r * 0.45;
-    if (i === 0) c.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-    else c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-  }
-  c.closePath();
-}
 
 /** A dark rounded pill centred on (cx, cy) holding `text`. */
 function drawPill(c: CanvasRenderingContext2D, text: string, cx: number, cy: number, alpha: number): void {
@@ -727,21 +688,7 @@ function drawGoalMarker(c: CanvasRenderingContext2D, m: GoalMarker, focused: boo
   const r = GOAL_STAR_R_PX * (0.85 + 0.3 * m.pulse);
   if (focused) drawFocusRing(c, m.x, m.y, r + 8);
   c.globalAlpha = 0.6 + 0.4 * m.pulse;
-  starPath(c, m.x, m.y, r);
-  c.lineJoin = "round";
-  c.lineWidth = 5;
-  c.strokeStyle = "rgba(10,12,18,0.9)";
-  c.stroke();
-  if (lit) {
-    c.fillStyle = WARM;
-    c.fill();
-  } else {
-    c.fillStyle = "rgba(10,12,18,0.7)";
-    c.fill();
-    c.strokeStyle = TARGET;
-    c.lineWidth = 2;
-    c.stroke();
-  }
+  drawGoalStar(c, m.x, m.y, r, lit);
   drawPill(c, m.name, m.x, m.y - r - PILL_H / 2 - 4, 0.6 + 0.4 * m.pulse);
   c.globalAlpha = 1;
 }
@@ -771,73 +718,6 @@ function drawGoalArrow(c: CanvasRenderingContext2D, m: GoalMarker, focused: bool
   const py = Math.min(Math.max(m.y - sa * (PILL_H / 2 + 16), PILL_H / 2 + 4), h - PILL_H / 2 - 4);
   drawPill(c, m.name, px, py, 0.65 + 0.35 * m.pulse);
   c.globalAlpha = 1;
-}
-
-const TIMER_OPEN_ARC = "#2a3345";
-const TWO_PI = Math.PI * 2;
-
-/** 081 TB3: a timed breaker's ring round its icon: the closed share thick and warm, the open share thin and dark (so it reads without colour), the hand where the clock stands, the seconds to the next flip, and one expanding ring at a flip. */
-function drawTimerRing(c: CanvasRenderingContext2D, o: OverlayIcon): void {
-  const ring = o.ring!;
-  const r = o.size * TIMER_RING_R;
-  const top = -Math.PI / 2;
-  c.lineCap = "butt";
-  c.lineWidth = Math.max(2, o.size * 0.06);
-  c.strokeStyle = TIMER_OPEN_ARC;
-  c.beginPath();
-  c.arc(o.x, o.y, r, top + ring.closedEnd, top + TWO_PI);
-  c.stroke();
-  c.lineWidth = Math.max(4, o.size * 0.13);
-  c.strokeStyle = WARM;
-  c.beginPath();
-  c.arc(o.x, o.y, r, top, top + ring.closedEnd);
-  c.stroke();
-  const a = top + ring.hand;
-  c.lineCap = "round";
-  c.lineWidth = 2.5;
-  c.strokeStyle = "#f2ead7";
-  c.beginPath();
-  c.moveTo(o.x + Math.cos(a) * r * 0.7, o.y + Math.sin(a) * r * 0.7);
-  c.lineTo(o.x + Math.cos(a) * r * 1.18, o.y + Math.sin(a) * r * 1.18);
-  c.stroke();
-  if (ring.label !== null) {
-    c.font = FONT;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.lineJoin = "round";
-    c.lineWidth = 3;
-    c.strokeStyle = "rgba(10,12,18,0.85)";
-    const tx = o.x - r * 0.95;
-    const ty = o.y - r * 0.95;
-    c.strokeText(ring.label, tx, ty);
-    c.fillStyle = "#f2ead7";
-    c.fillText(ring.label, tx, ty);
-    c.textAlign = "left";
-  }
-  const p = o.pulse ?? 0;
-  if (p > 0) {
-    c.globalAlpha = p;
-    c.lineWidth = 3;
-    c.strokeStyle = WARM;
-    c.beginPath();
-    c.arc(o.x, o.y, r * (1.1 + 0.7 * (1 - p)), 0, TWO_PI);
-    c.stroke();
-    c.globalAlpha = 1;
-  }
-}
-
-/** A small clock: a ring with two hands, 10 px across, centred on (x, y). It marks a number as the clock's next flip. */
-function drawClockGlyph(c: CanvasRenderingContext2D, x: number, y: number, colour: string): void {
-  c.strokeStyle = colour;
-  c.lineWidth = 1.5;
-  c.lineCap = "round";
-  c.beginPath();
-  c.arc(x, y, 5, 0, TWO_PI);
-  c.moveTo(x, y);
-  c.lineTo(x, y - 3.5);
-  c.moveTo(x, y);
-  c.lineTo(x + 2.5, y + 1);
-  c.stroke();
 }
 
 /** The camera's projection as E1 takes it: a world point in metres to canvas CSS px, false when it is behind the camera. */
