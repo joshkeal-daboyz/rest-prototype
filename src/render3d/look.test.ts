@@ -4,7 +4,7 @@ import { EventBus, loadPuzzle, type Puzzle } from "../core";
 import { createGrid } from "../grid";
 import { lampFlicker, nodeLook, wireLook } from "./look";
 
-const puzzle: Puzzle = loadPuzzle(JSON.parse(readFileSync("puzzles/09-shrine-circuit.json", "utf8")));
+const puzzle: Puzzle = loadPuzzle(JSON.parse(readFileSync("puzzles/fixtures/09-shrine-circuit.json", "utf8")));
 const lamps = puzzle.nodes.filter((n) => n.type === "lamp").map((n) => n.id);
 
 function fresh() {
