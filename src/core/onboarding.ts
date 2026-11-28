@@ -101,3 +101,42 @@ export const TIPS_TITLE_MAX = 40;
 export const TIPS_LINE_MAX = 160;
 /** The most paragraphs a tips box may hold (084 T1 checks it). */
 export const TIPS_MAX_LINES = 4;
+
+/**
+ * Icons in a tips box (084 TI). Josh, 28 Nov 2026: "I would like to include images in the tool tips so that people can see exactly what they're talking about in the tool tips."
+ * On cards: "The real on-screen icons (Recommended)" (drawn by the overlay's own code, inline beside the words that mention them) and "Tips box (Recommended)" (not the
+ * callouts, not the guide steps).
+ *
+ * A tips line names an icon with a token, `{<kind>}`, where `<kind>` is one of `TIP_ICONS` (the overlay's `SymbolKind`s); the box draws that icon where the token stands,
+ * e.g. `"Click a breaker {breaker} to close it."`. At most `TIPS_ICONS_PER_LINE` tokens a line; a `{` that does not open a known token is an error. The line's length
+ * (`TIPS_LINE_MAX`) is counted with its tokens taken out. Checked by `validateCityPuzzle` from 084 TI1, which also gives `tipLineParts`.
+ */
+export type TipIcon = SymbolKind;
+
+/** Every kind a tips token may name, in `SymbolKind`'s order (084 TI1 checks tokens against it). */
+export const TIP_ICONS: readonly TipIcon[] = [
+  "feed",
+  "feed-load",
+  "fuse-load",
+  "load-delta",
+  "breaker",
+  "timer",
+  "switch",
+  "relay",
+  "spring",
+  "fusebox",
+  "blown-fuse",
+  "junction",
+  "dead-junction",
+  "battery",
+  "building",
+  "dead-lamp",
+  "goal",
+  "break",
+];
+
+/** One piece of a tips line, in order: words, or an icon to draw where its token stood (084 TI1's `tipLineParts`). */
+export type TipLinePart = { readonly text: string } | { readonly icon: TipIcon };
+
+/** The most icon tokens one tips line may hold (084 TI1 checks it). */
+export const TIPS_ICONS_PER_LINE = 2;
