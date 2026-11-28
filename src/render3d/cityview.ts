@@ -17,7 +17,9 @@ import { BUILT_STAGES, runCity } from "../city/pipeline";
 import { streetsStageWith } from "../city/streets/stage";
 import type { CityStageDef } from "../city/pipeline/types";
 import type { GridState } from "../grid";
-import type { MapOverlay } from "./maprender";
+import type { MapOverlay, MapSymbols } from "./maprender";
+import type { GridNode } from "../core";
+import type { SymbolAnchor } from "../core/onboarding";
 import type { Insets, Rect } from "./maprender";
 import { drawNodeGlyph, drawX, FONT, ALARM, WARM, TARGET } from "./glyphs";
 import { hash01 } from "./motion";
@@ -32,7 +34,7 @@ import { lampFlicker } from "./look";
 import { DIM_SHARE, STREET_LIGHTS_MAX, buildingHeights, buildingGlow, dimBuildings, dimPieces, glowCardMesh, glowCards, roofOffsets, setDimWindows, lampBuildings, lightPlaces, litGlass, sceneryLamps, setBuildingGlow, setStreetLights, streetLights, targetBuildings, type BuildingGlow, type BuildingLamp, type GlowCards, type LitGlass, type StreetLights } from "./windows";
 import { WORLD_PER_METRE } from "./models";
 import { meshParts, sharedTileModels, type ModelSet } from "./models3d";
-import { OVERLAY_HIT_PX, OVERLAY_POST_Y_M, TIMER_RING_R, poleTopM, overlayLabels, overlayHit, overlayIcons, overlayBreakHit, overlayBreaks, placePoint, type OverlayBreak, type OverlayIcon, type OverlayLabel, type Project } from "./overlay";
+import { GOAL_PILL_H_PX, FOCUS_RING_R, FOCUS_RING_WIDTH_PX, GOAL_STAR_R_PX, IDLE_RING_ALPHA_MAX, IDLE_RING_ALPHA_MIN, IDLE_RING_R, IDLE_RING_WIDTH_PX, OVERLAY_HIT_PX, OVERLAY_POST_Y_M, TIMER_RING_R, poleTopM, goalArrowHit, goalMarkers, goalSpots, overlayLabels, overlayHit, overlayIcons, overlayBreakHit, overlayBreaks, overlaySymbols, placePoint, type GoalMarker, type OverlayBreak, type OverlayIcon, type OverlayLabel, type Project } from "./overlay";
 import type { LoadPreview } from "../core/preview";
 import { CUE_THICK, createCueLayer } from "./controlcue";
 import { cueIds, createFlipTracker } from "./timerring";
@@ -615,8 +617,8 @@ export function createOverlayLayer(source: HTMLCanvasElement, doc: Pick<Document
   return layer;
 }
 
-/** Draws the overlay: each break (a red X, with sparks only while live), then the icons, the hovered and highlighted one ringed. */
-function paintOverlay(c: CanvasRenderingContext2D, ratio: number, w: number, h: number, icons: readonly OverlayIcon[], breaks: readonly OverlayBreak[], labels: readonly OverlayLabel[], time: number, hover: string | null, highlight: string | null): void {
+/** Draws the overlay: each break (a red X, with sparks only while live), then the icons (the hovered and highlighted one ringed, a throwable one breathing, the focused one ringed steadily), the numbers, then the goal markers (084 B). */
+function paintOverlay(c: CanvasRenderingContext2D, ratio: number, w: number, h: number, icons: readonly OverlayIcon[], breaks: readonly OverlayBreak[], labels: readonly OverlayLabel[], time: number, hover: string | null, highlight: string | null, markers: readonly GoalMarker[] = [], focus: string | null = null): void {
   c.setTransform(ratio, 0, 0, ratio, 0, 0);
   c.clearRect(0, 0, w, h);
   for (const k of breaks) {
@@ -635,10 +637,22 @@ function paintOverlay(c: CanvasRenderingContext2D, ratio: number, w: number, h: 
         c.stroke();
       }
     }
+    if (k.faultId === focus || k.lineId === focus) drawFocusRing(c, k.x, k.y, 22);
   }
   for (const o of icons) {
     drawNodeGlyph(c, o.spec, o.x, o.y, o.size * (1 + 0.18 * (o.pulse ?? 0)));
     if (o.ring) drawTimerRing(c, o);
+    if (o.id === focus) drawFocusRing(c, o.x, o.y, o.size * FOCUS_RING_R);
+    else if (o.idle !== undefined) {
+      // 084 B: the idle pulse, a soft ring that swells and fades; it reads by its motion and size, never by colour.
+      c.globalAlpha = IDLE_RING_ALPHA_MIN + (IDLE_RING_ALPHA_MAX - IDLE_RING_ALPHA_MIN) * o.idle;
+      c.strokeStyle = WARM;
+      c.lineWidth = IDLE_RING_WIDTH_PX;
+      c.beginPath();
+      c.arc(o.x, o.y, o.size * IDLE_RING_R * (1 + 0.14 * o.idle), 0, Math.PI * 2);
+      c.stroke();
+      c.globalAlpha = 1;
+    }
     if (o.id === hover || o.id === highlight) {
       c.strokeStyle = o.id === highlight ? WARM : TARGET;
       c.lineWidth = 2.5;
@@ -661,6 +675,102 @@ function paintOverlay(c: CanvasRenderingContext2D, ratio: number, w: number, h: 
     c.fillText(l.text, tx, l.y);
     if (l.clock) drawClockGlyph(c, l.x + 6, l.y, l.red ? ALARM : "#f2ead7");
   }
+  for (const m of markers) {
+    if (m.onScreen) drawGoalMarker(c, m, m.id === focus);
+    else drawGoalArrow(c, m, m.id === focus, w, h);
+  }
+}
+
+/** 084 B: a steady, bright ring round the icon, break or marker a callout or guide step points at. */
+function drawFocusRing(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  c.strokeStyle = "#fff3c9";
+  c.lineWidth = FOCUS_RING_WIDTH_PX;
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.stroke();
+}
+
+const PILL_BG = "rgba(10,12,18,0.82)";
+const PILL_H = GOAL_PILL_H_PX;
+
+/** A five-point star path centred on (x, y), outer radius r. */
+function starPath(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const d = i % 2 === 0 ? r : r * 0.45;
+    if (i === 0) c.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    else c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  c.closePath();
+}
+
+/** A dark rounded pill centred on (cx, cy) holding `text`. */
+function drawPill(c: CanvasRenderingContext2D, text: string, cx: number, cy: number, alpha: number): void {
+  c.font = FONT;
+  const w = c.measureText(text).width + 16;
+  c.globalAlpha = alpha;
+  c.fillStyle = PILL_BG;
+  c.beginPath();
+  c.roundRect(cx - w / 2, cy - PILL_H / 2, w, PILL_H, PILL_H / 2);
+  c.fill();
+  c.fillStyle = "#f2ead7";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(text, cx, cy + 0.5);
+  c.textAlign = "left";
+}
+
+/** 084 B: a goal building's marker: the target star over its roof with the building's name in a pill above. A dark goal is an outlined star that swells and fades with `pulse`; a lit one is a filled star, steady. */
+function drawGoalMarker(c: CanvasRenderingContext2D, m: GoalMarker, focused: boolean): void {
+  const lit = m.pulse >= 1;
+  const r = GOAL_STAR_R_PX * (0.85 + 0.3 * m.pulse);
+  if (focused) drawFocusRing(c, m.x, m.y, r + 8);
+  c.globalAlpha = 0.6 + 0.4 * m.pulse;
+  starPath(c, m.x, m.y, r);
+  c.lineJoin = "round";
+  c.lineWidth = 5;
+  c.strokeStyle = "rgba(10,12,18,0.9)";
+  c.stroke();
+  if (lit) {
+    c.fillStyle = WARM;
+    c.fill();
+  } else {
+    c.fillStyle = "rgba(10,12,18,0.7)";
+    c.fill();
+    c.strokeStyle = TARGET;
+    c.lineWidth = 2;
+    c.stroke();
+  }
+  drawPill(c, m.name, m.x, m.y - r - PILL_H / 2 - 4, 0.6 + 0.4 * m.pulse);
+  c.globalAlpha = 1;
+}
+
+/** 084 B: the edge arrow of an off-screen goal: a chevron pointing at the building, the name in a pill on its inward side, the pill kept inside the canvas. */
+function drawGoalArrow(c: CanvasRenderingContext2D, m: GoalMarker, focused: boolean, w: number, h: number): void {
+  const ca = Math.cos(m.angle);
+  const sa = Math.sin(m.angle);
+  const r = 9 * (0.9 + 0.2 * m.pulse);
+  if (focused) drawFocusRing(c, m.x, m.y, r + 10);
+  c.globalAlpha = 0.65 + 0.35 * m.pulse;
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  c.beginPath();
+  c.moveTo(m.x - ca * r - sa * r, m.y - sa * r + ca * r);
+  c.lineTo(m.x + ca * r, m.y + sa * r);
+  c.lineTo(m.x - ca * r + sa * r, m.y - sa * r - ca * r);
+  c.strokeStyle = "rgba(10,12,18,0.9)";
+  c.lineWidth = 7;
+  c.stroke();
+  c.strokeStyle = m.pulse >= 1 ? WARM : TARGET;
+  c.lineWidth = 3.5;
+  c.stroke();
+  c.font = FONT;
+  const pw = c.measureText(m.name).width + 16;
+  const px = Math.min(Math.max(m.x - ca * (pw / 2 + 16), pw / 2 + 4), w - pw / 2 - 4);
+  const py = Math.min(Math.max(m.y - sa * (PILL_H / 2 + 16), PILL_H / 2 + 4), h - PILL_H / 2 - 4);
+  drawPill(c, m.name, px, py, 0.65 + 0.35 * m.pulse);
+  c.globalAlpha = 1;
 }
 
 const TIMER_OPEN_ARC = "#2a3345";
@@ -735,11 +845,12 @@ export function cameraProject(camera: PerspectiveCamera, size: { width: number; 
   const v = new Vector3();
   return (x, y, z, out) => {
     v.set(x * S, y * S, z * S).applyMatrix4(camera.matrixWorldInverse);
-    if (v.z >= 0) return false;
+    const front = v.z < 0;
     v.applyMatrix4(camera.projectionMatrix);
+    // 084 B: a point behind the camera still gets its (mirrored through the centre) screen position, for the goal arrows; every other caller skips on false.
     out.x = ((v.x + 1) / 2) * size.width;
     out.y = ((1 - v.y) / 2) * size.height;
-    return true;
+    return front;
   };
 }
 
@@ -768,7 +879,7 @@ const UP_AXIS = new Vector3(0, 1, 0);
 /**
  * The play view of a city puzzle: the plan with K3's circuit and the job, live, through the same `MapRenderer3d` the page already holds. A circuit with no plan layers it needs throws before anything is made.
  */
-export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasElement, view: CityPuzzleView, opts: CityPlayOptions): MapRenderer3d {
+export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasElement, view: CityPuzzleView, opts: CityPlayOptions): MapRenderer3d & MapSymbols {
   const { plan, converted } = view;
   const puzzle = converted.puzzle;
   const layer = plan.layers.circuit;
@@ -1072,6 +1183,13 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   const project = cameraProject(camera, size);
   let icons: readonly OverlayIcon[] = [];
   let breaks: readonly OverlayBreak[] = [];
+  // 084 B: the goal markers and the symbols of the last frame drawn, the goals' roof points (once) and the free area (the canvas less the HUD's insets).
+  let markers: readonly GoalMarker[] = [];
+  let symbolList: readonly SymbolAnchor[] = [];
+  const nodeById = new Map<string, GridNode>(puzzle.nodes.map((n) => [n.id, n] as const));
+  const targetSet = new Set<string>(puzzle.target ?? []);
+  const free: Rect = { left: 0, top: 0, right: 0, bottom: 0 };
+  let spots: ReadonlyMap<string, { x: number; y: number; z: number }> | null = null;
   let preview: LoadPreview | null = null;
   const ratings = new Map<string, number>();
   for (const n of puzzle.nodes) if (n.type === "fusebox" && n.rating !== undefined) ratings.set(n.id, n.rating);
@@ -1494,7 +1612,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   const cutPoint = new Map<string, { x: number; y: number; z: number }>();
   for (const w of wires) cutPoint.set(w.id, { x: w.pts[(SAMPLES / 2) * 3]! / S, y: w.pts[(SAMPLES / 2) * 3 + 1]! / S, z: w.pts[(SAMPLES / 2) * 3 + 2]! / S });
   const cutAt = (spanId: string): { x: number; y: number; z: number } | null => cutPoint.get(spanId) ?? null;
-  const iconCtx = { width: 0, height: 0, time: 0, layer, pxPerMetre: 0, pulseOf: flips.pulse };
+  const iconCtx = { width: 0, height: 0, time: 0, layer, pxPerMetre: 0, pulseOf: flips.pulse, hover: null as string | null, relighting: false };
   return {
     setLoadPreview(p: LoadPreview | null) {
       preview = p;
@@ -1541,9 +1659,22 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         iconCtx.height = size.height;
         iconCtx.time = timeSeconds;
         iconCtx.pxPerMetre = rig.getScale() * S;
+        iconCtx.hover = overlay.hover ?? null;
+        iconCtx.relighting = overlay.relightT !== undefined;
         icons = overlayIcons(converted, state, project, iconCtx);
         breaks = overlayBreaks(converted, state, cutAt, project, iconCtx);
-        paintOverlay(overlayLayer.ctx, Math.min(Math.max(dpr, 1), 2), size.width, size.height, icons, breaks, overlayLabels(icons, breaks, preview, state, ratings, overlay.relightT !== undefined, overlay.hover ?? null), timeSeconds, overlay.hover ?? null, overlay.highlight ?? null);
+        if (!spots) {
+          const heights = buildingHeights(plan);
+          spots = goalSpots(converted, layer, plan.layers.buildings?.buildings ?? [], (id) => heights.get(id)?.height_m ?? 6);
+        }
+        free.left = insets.left ?? 0;
+        free.top = insets.top ?? 0;
+        free.right = size.width - (insets.right ?? 0);
+        free.bottom = size.height - (insets.bottom ?? 0);
+        markers = goalMarkers(converted, state, spots, project, iconCtx, free);
+        const labels = overlayLabels(icons, breaks, preview, state, ratings, overlay.relightT !== undefined, overlay.hover ?? null);
+        symbolList = overlaySymbols(nodeById, icons, breaks, labels, markers, targetSet);
+        paintOverlay(overlayLayer.ctx, Math.min(Math.max(dpr, 1), 2), size.width, size.height, icons, breaks, labels, timeSeconds, overlay.hover ?? null, overlay.highlight ?? null, markers, overlay.focus ?? null);
         if (fxMode === "all") {
           // The measure-only notice, in the corner of the overlay canvas (the overlay is scaled by the same ratio as above).
           const c = overlayLayer.ctx;
@@ -1556,7 +1687,10 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         }
       }
     },
+    symbols: () => symbolList,
+    goalArrowAt: (x, y) => goalArrowHit(markers, x, y),
     hitTest(x, y) {
+      if (goalArrowHit(markers, x, y) !== null) return null;
       return cityHit(x, y, { width: size.width, height: size.height, blockers, icons, breaks, pick: (px, py) => picker.hitTest(px, py) });
     },
     resize,
@@ -1575,6 +1709,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       picker.setBlockers(rects);
     },
     placeAt(x, y) {
+      if (goalArrowHit(markers, x, y) !== null) return null;
       if (x < 0 || y < 0 || x > size.width || y > size.height) return null;
       for (const r of blockers) if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return null;
       let best: string | null = null;
