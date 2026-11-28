@@ -41,3 +41,35 @@ The diff against `origin/main` touches only `src/render3d/overlay.ts`, `overlay.
 2. **Overlapping pills** (Building 3 and 4 at 800x600). A cheap pass after `goalMarkers` would do: if two on-screen markers' pills overlap, stack the later one upward by `PILL_H + 4`. Or leave it for Josh to call after he has played it.
 3. **Arrows off the open sound popover.** Clamp the arrow (or skip to the next edge) when its hit circle meets a rect from `setBlockers`, which honours criterion 2's "off the HUD blockers" literally.
 4. Flip behind-camera points around the canvas centre (`size / 2`), not the free area's centre.
+
+## Round 2
+
+must-fix: 1
+
+Checked commit 556ffb6 against Josh's cards of 28 Nov 2026. The header's three lines are round 2's.
+
+**Frame cost (round 1 must-fix 1).** Josh chose "Measure when I'm back (Recommended)". It is open and Josh owns it, so it does not count this round. Criterion 5 stays unmeasured until he takes the s25 `perf=1` numbers.
+
+**"Never under the HUD (Recommended)": built correctly.** In `goalMarkers` (`src/render3d/overlay.ts`), a marker is on screen only when it is in front of the camera and its whole box fits in `free`:
+- horizontally, half of `max(star, name.length * GOAL_CHAR_PX + GOAL_PILL_PAD_PX)`;
+- the pill's top at `py - GOAL_STAR_MAX_R_PX - GOAL_PILL_GAP_PX - GOAL_PILL_H_PX`;
+- the star's bottom at `py + GOAL_STAR_MAX_R_PX`.
+
+This matches what `drawGoalMarker` draws. The pill's centre is at `m.y - r - PILL_H/2 - 4`, so its top is at `m.y - r - 24`, with `r` at most `GOAL_STAR_R_PX * 1.15`. `PILL_H` in `cityview.ts` now comes from `GOAL_PILL_H_PX`, so the two cannot drift apart. The width is an estimate: 7 px per character against `FONT` = 12px system-ui. That is a little wide, which is the safe direction. Anything wider than that falls back to an arrow.
+
+**Could-improve 4 (flip around the canvas centre): done.** Behind the camera, `dx = ctx.width/2 - s.x` and `dy = ctx.height/2 - s.y` mirror the raw projected point through the canvas centre. The behind-camera assertion still passes, with `ctxOf` width 2000 and height 600.
+
+**Case count: still 4 added.** `git diff origin/main...HEAD` on `*.test.ts` adds four `it(` lines and removes none. The new assertions are inside the existing case "floats above the roof...". `src/render3d/overlay.test.ts` passes, 23 of 23. The only slow case is the old `loadCityView` one, about 3.1 s, which predates the branch.
+
+**The rewritten test does not test the new rule.** In the fixture, the roof projects to y = 200, so the marker point is `py = 200 - GOAL_MARKER_UP_PX = 170`. The pill's top is at 170 - 11.5 - 4 - 20 = 134.5.
+- With `top: 190`, the point 170 is itself above `free.top`, so the old point-only test (`py >= free.top`) also gives `onScreen: false`.
+- With `top: 100`, both rules give true.
+
+So the assertion passes with or without the new rule. Reverting the rule to the point check would leave the suite green. The test comment ("a point inside the free area whose name pill would reach under the HUD's top inset") does not describe the fixture: at 190 the point is not inside. I worked this out from the constants (`GOAL_MARKER_UP_PX = 30`, `GOAL_STAR_R_PX = 10`) and the fake `above` projection. I did not revert the code to watch it pass.
+
+### Must fix
+1. **`src/render3d/overlay.test.ts`, the "Never under the HUD" assertion.** Use a `top` between 134.5 and 170 (for example `{ ...free, top: 150 }`), where the point is inside `free` but the pill is not. Then the case fails if `goalMarkers` goes back to checking only the point. The `top: 100` assertion can stay as the "fits" half. This is one number, with no new case.
+
+### Could improve
+1. The horizontal and bottom halves of the box check have no assertion. A second `free` with `right` just under `300 + half` would cover the side. That is optional, and it should be an assertion in the same case, not a new one.
+2. Round 1's could-improve items 2 (overlapping pills) and 3 (arrows under an open sound popover) still stand. Josh did not choose label dodging, so item 2 stays his to call after play.
