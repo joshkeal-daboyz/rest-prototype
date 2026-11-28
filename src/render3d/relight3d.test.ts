@@ -5,7 +5,7 @@ import { createGrid } from "../grid";
 import { FLARE_SECONDS, RELIGHT_LEAD_SECONDS, RELIGHT_TRAVEL_SECONDS, planRelight } from "./relightplan";
 import { createRelightClock, lampIgnition, lineFraction, nodeArrived } from "./relight3d";
 
-const shrine: Puzzle = loadPuzzle(JSON.parse(readFileSync("puzzles/09-shrine-circuit.json", "utf8")));
+const shrine: Puzzle = loadPuzzle(JSON.parse(readFileSync("puzzles/fixtures/09-shrine-circuit.json", "utf8")));
 function won() {
   const g = createGrid(shrine, new EventBus());
   g.throwSwitch("sw_1");

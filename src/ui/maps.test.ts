@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import shrine from "../../puzzles/09-shrine-circuit.json";
+import shrine from "../../puzzles/fixtures/09-shrine-circuit.json";
 import { collectCityMaps } from "./maps";
 
 /** A small city puzzle in C1's shape (a feed, a breaker, a lamp on a building; a damaged cable). In-test, so the picker tests need no real city file. */
