@@ -7,7 +7,7 @@
  */
 
 import type { CityPuzzle } from "./citycircuit";
-import { GUIDE_TEXT_MAX, TIPS_LINE_MAX, TIPS_MAX_LINES, TIPS_TITLE_MAX } from "./onboarding";
+import { GUIDE_TEXT_MAX, TIP_ICONS, TIPS_ICONS_PER_LINE, TIPS_LINE_MAX, TIPS_MAX_LINES, TIPS_TITLE_MAX, type TipIcon, type TipLinePart } from "./onboarding";
 import { FAULT_RULES, TIMER_LIMITS, type FaultKind, type GridNode, type NodeType, type Part, type Puzzle, type Vec2 } from "./schema";
 import { powersourceName } from "./words";
 
@@ -390,6 +390,8 @@ const TIPS_KEYS = ["title", "lines"] as const;
 /**
  * A city puzzle's `tips` (084 T1; `PuzzleTips`, `src/core/onboarding.ts`): exactly `{ title, lines }`; `title` a non-empty string of at most `TIPS_TITLE_MAX`
  * characters; `lines` a list of 1 to `TIPS_MAX_LINES` non-empty strings of at most `TIPS_LINE_MAX` characters each. One message per problem, `tips: ...`.
+ * Icon tokens (084 TI1): every `{` in a line opens a `{<kind>}` with `<kind>` in `TIP_ICONS`, closed on the same line; at most `TIPS_ICONS_PER_LINE` a line;
+ * the length is counted with the tokens taken out.
  */
 function checkTips(tips: unknown, err: (m: string) => void): void {
   const e = (m: string) => err(`tips: ${m}`);
@@ -400,8 +402,56 @@ function checkTips(tips: unknown, err: (m: string) => void): void {
   const lines = tips["lines"];
   if (!Array.isArray(lines) || lines.length < 1 || lines.length > TIPS_MAX_LINES) { e(`lines must be a list of 1 to ${TIPS_MAX_LINES} strings`); return; }
   for (const [i, line] of lines.entries()) {
-    if (!isStr(line) || line.length > TIPS_LINE_MAX) e(`line ${i + 1} must be a non-empty string of at most ${TIPS_LINE_MAX} characters`);
+    if (!isStr(line)) { e(`line ${i + 1} must be a non-empty string of at most ${TIPS_LINE_MAX} characters`); continue; }
+    const { parts, bad } = scanTipLine(line);
+    for (const token of bad) e(`line ${i + 1}: "${token}" is not an icon`);
+    const icons = parts.filter((part) => "icon" in part).length;
+    if (icons > TIPS_ICONS_PER_LINE) e(`line ${i + 1}: at most ${TIPS_ICONS_PER_LINE} icons`);
+    const textLength = parts.reduce((n, part) => n + ("text" in part ? part.text.length : 0), 0);
+    if (textLength > TIPS_LINE_MAX) e(`line ${i + 1} must be a non-empty string of at most ${TIPS_LINE_MAX} characters`);
   }
+}
+
+/**
+ * Reads a tips line's icon tokens (084 TI1): the line split in order into words and icons, and each `{` that does not open a known `{<kind>}` closed on the
+ * same line (from the `{` to its `}`, or to the next `{` or the line's end if it is not closed). A bad token stays in the words.
+ */
+function scanTipLine(line: string): { parts: TipLinePart[]; bad: string[] } {
+  const parts: TipLinePart[] = [];
+  const bad: string[] = [];
+  let text = "";
+  let i = 0;
+  while (i < line.length) {
+    const open = line.indexOf("{", i);
+    if (open < 0) { text += line.slice(i); break; }
+    text += line.slice(i, open);
+    const close = line.indexOf("}", open + 1);
+    const next = line.indexOf("{", open + 1);
+    if (close < 0 || (next >= 0 && next < close)) {
+      const end = next >= 0 ? next : line.length;
+      bad.push(line.slice(open, end));
+      text += line.slice(open, end);
+      i = end;
+      continue;
+    }
+    const kind = line.slice(open + 1, close);
+    if ((TIP_ICONS as readonly string[]).includes(kind)) {
+      if (text) parts.push({ text });
+      text = "";
+      parts.push({ icon: kind as TipIcon });
+    } else {
+      bad.push(line.slice(open, close + 1));
+      text += line.slice(open, close + 1);
+    }
+    i = close + 1;
+  }
+  if (text) parts.push({ text });
+  return { parts, bad };
+}
+
+/** A tips line split in order into `{ text }` and `{ icon }` parts, no empty text parts (084 TI1); the box draws from this, so it reads a token as the loader does. */
+export function tipLineParts(line: string): TipLinePart[] {
+  return scanTipLine(line).parts;
 }
 
 /** A feed as every part reads it: its id, its display name, and the limit it is judged against (ticket 015). */
