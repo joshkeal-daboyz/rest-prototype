@@ -256,10 +256,10 @@
   "tips": {
     "title": "New: the battery",
     "lines": [
-      "A battery fills, one second each second, while a feed's power reaches it. The number beside it is the seconds it holds.",
+      "A battery fills, one second each second, while a power source reaches it. The number beside it is the seconds it holds.",
       "Click it to let it out. It lights the wires on its far side for as long as it holds, then it is flat.",
-      "Its light trips no fuse and counts against no feed. It also wins nothing: a building counts as lit only when a feed lights it.",
-      "Undo does not refill a battery. Only a feed does, with time."
+      "Its light trips no fuse and counts against no power source. It also wins nothing: a building counts as lit only when a power source lights it.",
+      "Undo does not refill a battery. Only a power source does, with time."
     ]
   }
 }

@@ -225,14 +225,14 @@ Salvage, trips and walking: n/a (map scope).
 
 ## Tips
 
-Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field.
+Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field. The box says "power source", the HUD's word, where this note says "feed" (Josh, 28 Nov 2026, on a card: "Power source (Recommended)").
 
 **New: the battery**
 
-1. A battery fills, one second each second, while a feed's power reaches it. The number beside it is the seconds it holds.
+1. A battery fills, one second each second, while a power source reaches it. The number beside it is the seconds it holds.
 2. Click it to let it out. It lights the wires on its far side for as long as it holds, then it is flat.
-3. Its light trips no fuse and counts against no feed. It also wins nothing: a building counts as lit only when a feed lights it.
-4. Undo does not refill a battery. Only a feed does, with time.
+3. Its light trips no fuse and counts against no power source. It also wins nothing: a building counts as lit only when a power source lights it.
+4. Undo does not refill a battery. Only a power source does, with time.
 
 Why each line is there:
 

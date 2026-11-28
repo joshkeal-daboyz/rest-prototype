@@ -207,13 +207,13 @@ Salvage, trips and walking: n/a (map scope).
 
 ## Tips
 
-Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field.
+Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field. The box says "power source", the HUD's word, where this note says "feed" (Josh, 28 Nov 2026, on a card: "Power source (Recommended)").
 
-**New: a second feed**
+**New: a second power source**
 
-1. This district has two feeds. Each has its own limit and its own "x of y" reading.
-2. Room on one feed is no use to a building on the other. Joining their wires does not add the two limits together.
-3. Where two feeds meet on one wire, each building is carried by the feed nearer to it along the wire.
+1. This district has two power sources. Each has its own limit and its own "x of y" reading.
+2. Room on one power source is no use to a building on the other. Joining their wires does not add the two limits together.
+3. Where two power sources meet on one wire, each building is carried by the one nearer to it along the wire.
 
 Why each line is there:
 

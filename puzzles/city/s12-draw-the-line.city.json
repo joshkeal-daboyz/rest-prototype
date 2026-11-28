@@ -357,11 +357,11 @@
     }
   ],
   "tips": {
-    "title": "New: a second feed",
+    "title": "New: a second power source",
     "lines": [
-      "This district has two feeds. Each has its own limit and its own \"x of y\" reading.",
-      "Room on one feed is no use to a building on the other. Joining their wires does not add the two limits together.",
-      "Where two feeds meet on one wire, each building is carried by the feed nearer to it along the wire."
+      "This district has two power sources. Each has its own limit and its own \"x of y\" reading.",
+      "Room on one power source is no use to a building on the other. Joining their wires does not add the two limits together.",
+      "Where two power sources meet on one wire, each building is carried by the one nearer to it along the wire."
     ]
   }
 }
