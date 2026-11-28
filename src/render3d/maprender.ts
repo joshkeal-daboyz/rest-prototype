@@ -4,6 +4,7 @@
  */
 
 import type { Events } from "../core";
+import type { SymbolAnchor } from "../core/onboarding";
 import type { GridState } from "../grid";
 
 export interface Pan {
@@ -35,6 +36,8 @@ export interface MapOverlay {
   relightT?: number;
   /** Lamp id whose place and lamp to pick out with a focus-coloured outline (ticket 024); null or undefined = none. */
   highlight?: string | null;
+  /** 084 B: the id a first-time callout or guide step points at (an icon, a break's fault or line id, or a goal's lamp id); it gets a brighter, steady ring instead of the idle pulse. Null or undefined = none. */
+  focus?: string | null;
 }
 
 export interface MapRenderer {
@@ -93,3 +96,11 @@ export interface MapCentre {
   centreOn(nodeId: string): Pan;
 }
 
+
+/** Ticket 084 B: where the last frame drew each symbol, and the goal arrows. Separate from MapRenderer so existing fakes still compile. */
+export interface MapSymbols {
+  /** The symbols of the last frame drawn, in draw order, each as `SymbolKind`'s doc classifies it; nothing for what was not drawn. CSS px from the canvas's top-left. */
+  symbols(): readonly SymbolAnchor[];
+  /** The lamp id of the goal's edge arrow under the point (CSS px), else null. `hitTest` and `placeAt` return null there. */
+  goalArrowAt(x: number, y: number): string | null;
+}

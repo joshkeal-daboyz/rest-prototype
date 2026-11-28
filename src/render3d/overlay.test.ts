@@ -15,7 +15,9 @@ import { createGrid } from "../grid";
 import type { LoadPreview } from "../core/preview";
 import { nodeLook } from "./look";
 import { GROUND_POLE_ATTACH_UP_M } from "../core/powerpoles";
-import { OVERLAY_HIT_PX, OVERLAY_POLE_Y_M, OVERLAY_NUDGE, overlayBreakHit, overlayBreaks, overlayIcons, overlayLabels, placePoint, type OverlayBreak, type OverlayContext, type OverlayIcon, type Project } from "./overlay";
+import { GOAL_ARROW_INSET_PX, GOAL_MARKER_UP_PX, GOAL_PULSE_S, OVERLAY_HIT_PX, OVERLAY_POLE_Y_M, OVERLAY_NUDGE, goalMarkers, overlayBreakHit, overlayBreaks, overlayIcons, overlayLabels, overlaySymbols, placePoint, type OverlayBreak, type OverlayContext, type OverlayIcon, type Project } from "./overlay";
+import type { GridNode } from "../core";
+import type { GridState } from "../grid";
 
 const puzzle = loadPuzzle(JSON.parse(readFileSync("puzzles/fixtures/09-shrine-circuit.json", "utf8")));
 
@@ -349,5 +351,92 @@ describe("a city puzzle played on the city (ticket 081 E2)", () => {
     expect(texts(new Map())).toEqual([]);
     expect(texts(null)).toEqual([]);
     expect(texts(new Map([['bat', e(0, false)]]), true)).toEqual([]);
+  });
+});
+
+// ---- 084 B: goal markers, the idle pulse and the symbols ----
+
+/** A hand-built converted puzzle and state: a feed, two plain breakers, a timed one, a dead and a live relay, a target lamp and a plain lamp, with two cuts (one readable). */
+function mini(): { converted: CityPuzzleConverted; layer: CityCircuitLayer; state: GridState; nodes: Map<string, GridNode> } {
+  const nodes = [
+    { id: "f", type: "feed" },
+    { id: "br", type: "breaker", closed: true },
+    { id: "br2", type: "breaker", closed: true },
+    { id: "tb", type: "breaker", closed: true, timer: { closed: 3, open: 3, offset: 0 } },
+    { id: "rd", type: "switch", relay: true },
+    { id: "rl", type: "switch", relay: true },
+    { id: "lamp1", type: "lamp" },
+    { id: "lamp2", type: "lamp" },
+  ] as unknown as GridNode[];
+  const poles = nodes.map((n, i) => ({ id: `p_${n.id}`, x_m: 10 + i * 10, z_m: 0 }));
+  const places = Object.fromEntries(nodes.map((n) => [n.id, { pole: `p_${n.id}` }]));
+  const layer = { stage: "circuit", poles, spans: [], drops: [], lights: [], posts: [], keep: [], poleModels: {} } as unknown as CityCircuitLayer;
+  const converted = { puzzle: { nodes, lines: [], target: ["lamp1"] }, places, runs: {}, cuts: { fc1: "s1", fc2: "s2" }, hidden: [] } as unknown as CityPuzzleConverted;
+  const state = {
+    powered: new Set(["f", "rl"]),
+    lit: new Set<string>(),
+    faults: [
+      { id: "fc1", kind: "damaged-cable", at: "l1" },
+      { id: "fc2", kind: "damaged-cable", at: "l2" },
+    ],
+    readableFaults: new Set(["fc1"]),
+    sparking: new Set<string>(),
+    breakers: new Map([["br", true], ["br2", true], ["tb", true]]),
+    switches: new Map<string, 0 | 1>([["rd", 0], ["rl", 0]]),
+    batteries: new Map(),
+    timers: new Map(),
+    fuseLoad: new Map(),
+    feeds: new Map(),
+    brownout: false,
+  } as unknown as GridState;
+  return { converted, layer, state, nodes: new Map(nodes.map((n) => [n.id, n] as const)) };
+}
+
+describe("goal markers (084 B)", () => {
+  const free = { left: 0, top: 0, right: 2000, bottom: 600 };
+  const spots = new Map([["lamp1", { x: 30, y: 10, z: 0 }]]);
+  const above: Project = (x, y, z, out) => ((out.x = x * 10), (out.y = 300 + z * 10 - y * 10), true);
+
+  it("floats above the roof, pulses while dark, is steady once lit, and pulses again in a brownout", () => {
+    const { converted, layer, state } = mini();
+    const at = (time: number, st: GridState = state) => goalMarkers(converted, st, spots, above, ctxOf(layer, { time }), free)[0]!;
+    const dark = at(0);
+    expect(dark).toMatchObject({ id: "lamp1", name: "Building 1", onScreen: true, x: 300, y: 200 - GOAL_MARKER_UP_PX });
+    expect(at(GOAL_PULSE_S / 2).pulse).not.toBe(dark.pulse);
+    const lit = { ...state, lit: new Set(["lamp1"]) } as GridState;
+    expect([at(0, lit).pulse, at(0.4, lit).pulse]).toEqual([1, 1]);
+    expect(at(0, { ...lit, brownout: true } as GridState).pulse).not.toBe(at(GOAL_PULSE_S / 2, { ...lit, brownout: true } as GridState).pulse);
+  });
+
+  it("an off-screen goal is an arrow clamped inside the free area's edge, flipped when behind the camera", () => {
+    const { converted, layer, state } = mini();
+    const right = goalMarkers(converted, state, new Map([["lamp1", { x: 300, y: 10, z: 0 }]]), above, ctxOf(layer), free)[0]!;
+    expect(right).toMatchObject({ onScreen: false, x: free.right - GOAL_ARROW_INSET_PX });
+    expect(Math.abs(right.angle)).toBeLessThan(0.2);
+    // Behind the camera the projection still fills the mirrored point (here raw right of centre), so the arrow points the other way.
+    const behind: Project = (_x, _y, _z, out) => ((out.x = 1500), (out.y = 300), false);
+    const left = goalMarkers(converted, state, spots, behind, ctxOf(layer), free)[0]!;
+    expect(left).toMatchObject({ onScreen: false, x: free.left + GOAL_ARROW_INSET_PX });
+    expect(Math.abs(left.angle)).toBeGreaterThan(3);
+  });
+});
+
+describe("the idle pulse and the symbol anchors (084 B)", () => {
+  const ids = (icons: readonly OverlayIcon[]) => icons.filter((i) => i.idle !== undefined).map((i) => i.id);
+
+  it("idles on a plain breaker and a live relay only, never on the hovered icon or in the Relight", () => {
+    const { converted, layer, state } = mini();
+    expect(ids(overlayIcons(converted, state, projector(), ctxOf(layer, { hover: "br2" })))).toEqual(["br", "rl"]);
+    expect(ids(overlayIcons(converted, state, projector(), ctxOf(layer, { relighting: true })))).toEqual([]);
+  });
+
+  it("reports each drawn symbol by kind, the readable break with its number, and nothing for the unreadable cut", () => {
+    const { converted, layer, state, nodes } = mini();
+    const icons = overlayIcons(converted, state, projector(), ctxOf(layer));
+    const breaks = overlayBreaks(converted, state, (id) => (id === "s1" || id === "s2" ? { x: 5, y: 7, z: 2 } : null), projector(), ctxOf(layer));
+    const preview: LoadPreview = new Map([["fc1", { kind: "breaker" as const, delta: 2, over: false, blows: [] }]]);
+    const labels = overlayLabels(icons, breaks, preview, state, new Map());
+    const got = overlaySymbols(nodes, icons, breaks, labels, [], new Set(["lamp1"])).map((a) => `${a.kind}:${a.id}`);
+    expect(got).toEqual(["break:fc1", "feed:f", "breaker:br", "breaker:br2", "timer:tb", "relay:rd", "relay:rl", "building:lamp2", "load-delta:fc1"]);
   });
 });

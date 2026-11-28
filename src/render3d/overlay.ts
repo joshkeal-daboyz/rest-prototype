@@ -6,7 +6,9 @@
 
 import type { CityCircuitLayer } from "../core/cityplan";
 import type { CityNodePlace, CityPuzzleConverted } from "../core/citycircuit";
-import type { GridNode } from "../core";
+import { buildingNames, type GridNode } from "../core";
+import type { SymbolAnchor, SymbolKind } from "../core/onboarding";
+import type { Rect } from "./maprender";
 import type { GridState } from "../grid";
 import type { LoadPreview } from "../core/preview";
 import type { GlyphSpec, GlyphType } from "./glyphs";
@@ -49,6 +51,38 @@ export interface OverlayContext {
   readonly pxPerMetre?: number;
   /** 081 TB3: a timed breaker's flip pulse, 0 to 1 (see `createFlipTracker`). Absent reads as 0. */
   readonly pulseOf?: (id: string, closed: boolean, clock: number | null, time: number) => number;
+  /** 084 B: the id under the pointer; its icon gets no idle pulse. */
+  readonly hover?: string | null;
+  /** 084 B: the Relight is running; no icon pulses and every goal marker is steady. */
+  readonly relighting?: boolean;
+}
+
+// ---- 084 B: the idle pulse and the goal markers (Josh, 28 Nov 2026, on cards: "Idle pulse (Recommended)", "Marker over building (Recommended)"). Tune by eye. ----
+
+/** A goal marker's point stands this far above the projected top of its building, CSS px. */
+export const GOAL_MARKER_UP_PX = 30;
+/** An edge arrow's point stands this far inside the free area's edge, CSS px. */
+export const GOAL_ARROW_INSET_PX = 30;
+/** A dark goal's pulse cycle, seconds. */
+export const GOAL_PULSE_S = 1.6;
+/** The marker's star radius, CSS px, at pulse 0.5. */
+export const GOAL_STAR_R_PX = 10;
+/** An edge arrow's hit circle across, CSS px (for `goalArrowAt`). */
+export const GOAL_ARROW_HIT_PX = 44;
+/** A breaker's or switch's idle pulse cycle, seconds. */
+export const IDLE_PULSE_S = 2.4;
+/** The idle ring: its radius as a share of the icon's size, its stroke width and its alpha range (so it breathes, never flashes). */
+export const IDLE_RING_R = 0.72;
+export const IDLE_RING_WIDTH_PX = 2;
+export const IDLE_RING_ALPHA_MIN = 0.12;
+export const IDLE_RING_ALPHA_MAX = 0.55;
+/** The ring a callout or guide step's `focus` gets: steady and brighter. */
+export const FOCUS_RING_R = 0.85;
+export const FOCUS_RING_WIDTH_PX = 3.5;
+
+/** 0 to 1 and back over `period` seconds, starting at 0. */
+export function breath(time: number, period: number): number {
+  return 0.5 - 0.5 * Math.cos((time / period) * Math.PI * 2);
 }
 
 export interface OverlayIcon {
@@ -68,6 +102,8 @@ export interface OverlayIcon {
   readonly ring?: TimerRing;
   /** 081 TB3: the timed breaker's flip pulse, 0 to 1; absent on every other icon. */
   readonly pulse?: number;
+  /** 084 B: the idle pulse, 0 to 1, on a breaker without a timer and a switch (a relay only while current reaches it); absent on the hovered icon, on every icon in the Relight and on every other type. */
+  readonly idle?: number;
 }
 
 /** A break icon over a damaged cable's cut span (E4). */
@@ -162,7 +198,11 @@ export function overlayIcons(converted: CityPuzzleConverted, state: GridState, p
     const readout = n.type === "breaker" && n.timer ? state.timers.get(n.id) : undefined;
     if (n.type === "breaker" && n.timer && readout) {
       out.push({ id: n.id, type: n.type, x, y, size, hit, look, spec, ring: timerRing(n.timer, readout, state.clock), pulse: ctx.pulseOf?.(n.id, readout.closed, state.clock, ctx.time) ?? 0 });
-    } else out.push({ id: n.id, type: n.type, x, y, size, hit, look, spec });
+    } else {
+      const throwable = (n.type === "breaker" && !n.timer) || (n.type === "switch" && (!n.relay || look.live));
+      if (throwable && !ctx.relighting && ctx.hover !== n.id) out.push({ id: n.id, type: n.type, x, y, size, hit, look, spec, idle: breath(ctx.time, IDLE_PULSE_S) });
+      else out.push({ id: n.id, type: n.type, x, y, size, hit, look, spec });
+    }
   }
   return out;
 }
@@ -224,6 +264,9 @@ export interface OverlayLabel {
   readonly red: boolean;
   /** 081 TB3: the number is the clock's next flip, drawn with a small clock glyph before it. */
   readonly clock?: boolean;
+  /** 084 B: which symbol this number is (feed-load, fuse-load, load-delta) and its icon's node id (a break's fault id), for `overlaySymbols`. Absent on a battery's seconds. */
+  readonly kind?: SymbolKind;
+  readonly id?: string;
 }
 
 /** The gap between an icon's edge and its number, CSS px. */
@@ -251,16 +294,16 @@ export function overlayLabels(icons: readonly OverlayIcon[], breaks: readonly Ov
       const rating = ratings.get(o.id);
       if (rating !== undefined) {
         const load = state.fuseLoad.get(o.id) ?? 0;
-        out.push({ text: `${load} of ${rating}`, x, y: o.y, red: load > rating });
+        out.push({ text: `${load} of ${rating}`, x, y: o.y, red: load > rating, kind: "fuse-load", id: o.id });
       }
     } else if (o.type === "feed") {
       const f = state.feeds.get(o.id);
-      if (f && f.capacity !== null) out.push({ text: `${f.load} of ${f.capacity}`, x, y: o.y, red: f.over });
+      if (f && f.capacity !== null) out.push({ text: `${f.load} of ${f.capacity}`, x, y: o.y, red: f.over, kind: "feed-load", id: o.id });
     } else if (o.ring) {
       // 081 TB3: a timed breaker's number is its next flip's, shown hovered and in the last 3 s, from an entry that is exact (see `timerNextExact`), marked as the clock's.
       if (!preview || relighting || !timerNextShows(o.id, hover, state.timers, state.clock)) continue;
       const e = preview.get(o.id);
-      if (e && (e.delta !== 0 || e.over)) out.push({ text: signedDelta(e.delta), x: x + o.size * 0.18, y: o.y, red: e.over, clock: true });
+      if (e && (e.delta !== 0 || e.over)) out.push({ text: signedDelta(e.delta), x: x + o.size * 0.18, y: o.y, red: e.over, clock: true, kind: "load-delta", id: o.id });
     } else if (o.type === "breaker" || o.type === "switch") {
       pushPreview(out, preview, relighting, o.id, x, o.y);
     } else if (o.type === "battery") {
@@ -269,7 +312,7 @@ export function overlayLabels(icons: readonly OverlayIcon[], breaks: readonly Ov
       const b = state.batteries.get(o.id);
       if (!e || !b) continue;
       out.push({ text: `${Math.ceil(b.charge)} s`, x, y: o.y, red: false });
-      if (e.delta !== 0 || e.over) out.push({ text: signedDelta(e.delta), x: x + BATTERY_DELTA_DX, y: o.y, red: e.over });
+      if (e.delta !== 0 || e.over) out.push({ text: signedDelta(e.delta), x: x + BATTERY_DELTA_DX, y: o.y, red: e.over, kind: "load-delta", id: o.id });
     }
   }
   for (const k of breaks) pushPreview(out, preview, relighting, k.faultId, k.x + 8 + OVERLAY_LABEL_GAP, k.y);
@@ -280,5 +323,153 @@ function pushPreview(out: OverlayLabel[], preview: LoadPreview | null, relightin
   if (!preview || relighting) return;
   const e = preview.get(id);
   if (!e || (e.delta === 0 && !e.over)) return;
-  out.push({ text: signedDelta(e.delta), x, y, red: e.over });
+  out.push({ text: signedDelta(e.delta), x, y, red: e.over, kind: "load-delta", id });
+}
+
+// ---- 084 B: goal markers ----
+
+/** One target building's marker. On screen: the star's point. Off the free area: the edge arrow's point and its direction. */
+export interface GoalMarker {
+  readonly id: string;
+  readonly name: string;
+  readonly x: number;
+  readonly y: number;
+  readonly onScreen: boolean;
+  /** 0 to 1; a dark goal breathes on `GOAL_PULSE_S`, a lit one (and every goal in the Relight) is 1. */
+  readonly pulse: number;
+  /** The arrow's direction in radians (`atan2(dy, dx)`, y down); 0 on an on-screen marker. */
+  readonly angle: number;
+}
+
+const namesOf = new WeakMap<object, ReadonlyMap<string, string>>();
+
+/** The generic name of every visible file lamp of a converted puzzle (084 A1's `buildingNames`; the conversion's hidden scenery lamps are left out). Cached per puzzle. */
+export function goalNames(converted: CityPuzzleConverted): ReadonlyMap<string, string> {
+  let names = namesOf.get(converted);
+  if (!names) {
+    const hidden = new Set(converted.hidden ?? []);
+    names = buildingNames(converted.puzzle.target, converted.puzzle.priority, converted.puzzle.nodes.filter((n) => n.type === "lamp" && !hidden.has(n.id)).map((n) => n.id));
+    namesOf.set(converted, names);
+  }
+  return names;
+}
+
+/**
+ * Where each target lamp's marker hangs, in metres: the centre of its building's footprint at its roof height (a `{ building }` lamp, or a `{ roof }` lamp's mast's building); a lamp on a pole or post
+ * has its own place's point. `buildings` are the plan's buildings (5 m cells), `roofM` each building's roof height. Computed once per puzzle.
+ */
+export function goalSpots(
+  converted: CityPuzzleConverted,
+  layer: CityCircuitLayer,
+  buildings: readonly { readonly id: string; readonly cells: readonly { readonly i: number; readonly j: number }[] }[],
+  roofM: (buildingId: string) => number,
+): Map<string, World> {
+  const out = new Map<string, World>();
+  for (const id of converted.puzzle.target ?? []) {
+    const place = converted.places[id];
+    if (!place) continue;
+    const base = "building" in place ? place.building : "roof" in place ? (layer.roofs ?? []).find((r) => r.id === place.roof)?.building : undefined;
+    const b = base === undefined ? undefined : buildings.find((x) => x.id === base);
+    if (b && b.cells.length > 0) {
+      let cx = 0;
+      let cz = 0;
+      for (const c of b.cells) {
+        cx += (c.i + 0.5) * 5;
+        cz += (c.j + 0.5) * 5;
+      }
+      out.set(id, { x: cx / b.cells.length, y: roofM(b.id), z: cz / b.cells.length });
+      continue;
+    }
+    const w: World = { x: 0, y: 0, z: 0 };
+    if (placePoint(place, layer, w)) out.set(id, w);
+  }
+  return out;
+}
+
+/**
+ * One marker per target lamp that has a spot, in `target` order. The point is `GOAL_MARKER_UP_PX` above the projected spot. Inside `free` (the canvas less the HUD's insets) it is on screen; otherwise it is clamped
+ * `GOAL_ARROW_INSET_PX` inside `free`'s edge on the line from `free`'s centre toward the spot. A point behind the camera is one `project` returns false for: it must still fill `out` with the point's
+ * perspective-divided position, which for a point behind the camera is mirrored through the screen centre, so the direction is flipped back here. A goal is lit when it is in `state.lit` and the section is not
+ * browned out; a dark one pulses, a lit one and every goal in the Relight is steady at 1.
+ */
+export function goalMarkers(converted: CityPuzzleConverted, state: GridState, spots: ReadonlyMap<string, World>, project: Project, ctx: OverlayContext, free: Rect): GoalMarker[] {
+  const names = goalNames(converted);
+  const out: GoalMarker[] = [];
+  const s = { x: 0, y: 0 };
+  const cx = (free.left + free.right) / 2;
+  const cy = (free.top + free.bottom) / 2;
+  for (const id of converted.puzzle.target ?? []) {
+    const spot = spots.get(id);
+    const name = names.get(id);
+    if (!spot || name === undefined) continue;
+    const lit = state.lit.has(id) && !state.brownout;
+    const pulse = lit || ctx.relighting ? 1 : breath(ctx.time, GOAL_PULSE_S);
+    s.x = cx;
+    s.y = cy;
+    const front = project(spot.x, spot.y, spot.z, s);
+    const py = s.y - GOAL_MARKER_UP_PX;
+    if (front && s.x >= free.left && s.x <= free.right && py >= free.top && py <= free.bottom) {
+      out.push({ id, name, x: s.x, y: py, onScreen: true, pulse, angle: 0 });
+      continue;
+    }
+    let dx = front ? s.x - cx : cx - s.x;
+    let dy = front ? py - cy : cy - py;
+    if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) {
+      dx = 0;
+      dy = 1;
+    }
+    const hx = Math.max((free.right - free.left) / 2 - GOAL_ARROW_INSET_PX, 1);
+    const hy = Math.max((free.bottom - free.top) / 2 - GOAL_ARROW_INSET_PX, 1);
+    const t = Math.min(dx === 0 ? Infinity : hx / Math.abs(dx), dy === 0 ? Infinity : hy / Math.abs(dy));
+    out.push({ id, name, x: cx + dx * t, y: cy + dy * t, onScreen: false, pulse, angle: Math.atan2(dy, dx) });
+  }
+  return out;
+}
+
+/** The lamp id of the edge arrow whose hit circle holds (x, y), or null. */
+export function goalArrowHit(markers: readonly GoalMarker[], x: number, y: number): string | null {
+  for (const m of markers) if (!m.onScreen && Math.hypot(x - m.x, y - m.y) <= GOAL_ARROW_HIT_PX / 2) return m.id;
+  return null;
+}
+
+// ---- 084 B: where each drawn symbol stands ----
+
+/**
+ * The symbols of one frame, in draw order (breaks, icons, numbers, goal markers), each classified by `SymbolKind`'s doc (`src/core/onboarding.ts`). Only what was drawn is reported, so an unreadable
+ * fault (no break icon, no `faulted` look) never is. A target lamp's own icon is not a `building`: its goal marker stands for it. `nodes` is the file's nodes by id.
+ */
+export function overlaySymbols(nodes: ReadonlyMap<string, GridNode>, icons: readonly OverlayIcon[], breaks: readonly OverlayBreak[], labels: readonly OverlayLabel[], markers: readonly GoalMarker[], targets: ReadonlySet<string>): SymbolAnchor[] {
+  const out: SymbolAnchor[] = [];
+  for (const k of breaks) out.push({ kind: "break", id: k.faultId, x: k.x, y: k.y, onScreen: true });
+  for (const o of icons) {
+    const n = nodes.get(o.id);
+    let kind: SymbolKind | null = null;
+    switch (o.type) {
+      case "feed":
+        kind = "feed";
+        break;
+      case "battery":
+        kind = "battery";
+        break;
+      case "breaker":
+        kind = n?.type === "breaker" && n.timer ? "timer" : "breaker";
+        break;
+      case "switch":
+        kind = n?.type === "switch" && n.relay ? "relay" : n?.type === "switch" && n.spring ? "spring" : "switch";
+        break;
+      case "fusebox":
+        kind = o.look.faulted ? "blown-fuse" : "fusebox";
+        break;
+      case "junction":
+        kind = o.look.faulted ? "dead-junction" : "junction";
+        break;
+      case "lamp":
+        kind = o.look.faulted ? "dead-lamp" : targets.has(o.id) ? null : "building";
+        break;
+    }
+    if (kind) out.push({ kind, id: o.id, x: o.x, y: o.y, onScreen: true });
+  }
+  for (const l of labels) if (l.kind && l.id !== undefined) out.push({ kind: l.kind, id: l.id, x: l.x, y: l.y, onScreen: true });
+  for (const m of markers) out.push({ kind: "goal", id: m.id, x: m.x, y: m.y, onScreen: m.onScreen });
+  return out;
 }
