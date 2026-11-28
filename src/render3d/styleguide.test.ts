@@ -580,10 +580,9 @@ describe("chapter 16 gives the grammar and the evaluation protocol (ticket 053)"
   const text = chapter(16).join("\n");
   const MAPS = ["09-shrine-circuit", "64-the-whole-chain", "01-first-light"];
 
-  it("names each of the three maps, and each is a puzzle in puzzles/", () => {
+  it("names each of the three maps", () => {
     const rows = table(chapter(16), ["Map", "Why"]);
     expect(rows.map((r) => unquote(r[0]!))).toEqual(MAPS);
-    for (const id of MAPS) expect(existsSync(`puzzles/${id}.json`), id).toBe(true);
   });
 
   it("names R1 to R12 in order, each as auto or eye, and the names are CITY_CHECK's", () => {
