@@ -239,4 +239,24 @@ Salvage, trips and walking: n/a (map scope).
 - Whether having exactly one thing to click at the start feels like a tutorial step or a relief.
 - Whether the bakery, the tribe's, dark at the win is noticed.
 
+## Tips
+
+Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field.
+
+**New: the timed breaker**
+
+1. A timed breaker is thrown by a clock, never by you. It stays closed for 8 seconds, then open for 8, and so on.
+2. There are two here, and they take turns: when one opens, the other closes. The clocks start on your first move.
+3. What is dark cannot be read, switched or mended until its turn comes. Undo does not turn the clocks back.
+
+Why each line is there:
+
+1. The rule, with this level's numbers (both breakers are 8 closed, 8 open).
+2. What the player will see on screen, and that nothing runs until they act (the game says "starts on your first move").
+3. The table's "what is dark waits for its turn", and time is not undoable.
+
+**What it keeps back.** It does not say what to do in which window, that one clock must carry both targets, or that anything must be set before a turn. The trap (the relay thrown in the second window while the other still points at the smelter, Building 5) is not touched.
+
+Josh reads these words before the box ships (T2b criterion 3); his verdict goes under *What it taught us*.
+
 ## What it taught us

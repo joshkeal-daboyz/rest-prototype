@@ -204,4 +204,24 @@ Salvage, trips and walking: n/a (map scope).
 - Whether the red on the glassworks' road is read as the mother's. If the player can't tell which box a red names, this puzzle is unfair, and that is a renderer finding.
 - Whether meeting puzzle 1's corner again is noticed.
 
+## Tips
+
+Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field.
+
+**New: a fuse box behind a fuse box**
+
+1. A fuse box can stand behind another fuse box. Each has its own limit and its own "x of y" reading.
+2. A building behind two boxes counts against both. If either is short of room for it, that box's fuse blows.
+3. Room in the nearer box says nothing about the box above it. A red number names the box that is short.
+
+Why each line is there:
+
+1. What is new on screen: two rated boxes on one wire, each with its own bar.
+2. The rule: two limits over one building, and either can blow.
+3. The table's second half, and how to read which box a red number is about (the game shows the name; the box only says to look).
+
+**What it keeps back.** It does not say what hangs under the upper box, that load must come off it on the other street, or where that load can go. The trap is a player who reads only the nearer box and mends on red: the box states the rule that makes the red true, and leaves finding the room to the player. The third line is the nearest any of the six boxes comes to its trap; it is there because the ticket's table asks for it in those words, and it is Josh's to judge.
+
+Josh reads these words before the box ships (T2b criterion 3); his verdict goes under *What it taught us*.
+
 ## What it taught us

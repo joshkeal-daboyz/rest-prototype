@@ -217,4 +217,24 @@ Salvage, trips and walking: n/a (map scope).
 - Whether the relay and the spring, left side by side in the failed state (one kept its place, one did not), teach the difference.
 - Whether four parts in hand is too many to hold.
 
+## Tips
+
+Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field.
+
+**New: the spring switch**
+
+1. A spring switch stays thrown only while power reaches it.
+2. The moment it goes dark, it falls back to where it started. Nobody has to click it.
+3. It is the relay's opposite: a relay keeps its place in the dark, a spring switch loses it.
+
+Why each line is there:
+
+1. The rule.
+2. What the player will see happen with no click of their own, so the fall-back reads as the piece and not as a fault.
+3. The level has both, a block apart. This tells them apart by the one thing that differs.
+
+**What it keeps back.** It does not say that a second feed must reach the spring before the first lets go, or anything about the order of a hand-over. The trap is the earlier puzzles' order (let go, then join) failing in the dark gap: the box gives the rule that makes it fail and leaves the order to the player.
+
+Josh reads these words before the box ships (T2b criterion 3); his verdict goes under *What it taught us*.
+
 ## What it taught us

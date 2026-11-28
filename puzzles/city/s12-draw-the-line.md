@@ -205,4 +205,24 @@ Salvage, trips and walking: n/a (map scope).
 - Whether the smokehouse changing hands on the join is noticed (West 15 to 11, East 4 to 8, no light changes).
 - Whether refusing the tribe's homes reads as the puzzle's point or as a mean trick.
 
+## Tips
+
+Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field.
+
+**New: a second feed**
+
+1. This district has two feeds. Each has its own limit and its own "x of y" reading.
+2. Room on one feed is no use to a building on the other. Joining their wires does not add the two limits together.
+3. Where two feeds meet on one wire, each building is carried by the feed nearer to it along the wire.
+
+Why each line is there:
+
+1. What is new on screen: a second feed and a second reading. Without this a player adds the two numbers together.
+2. The rule itself: two pools, and joined is not pooled. It does not say which feed should carry which building.
+3. How the game decides who carries what once the feeds are joined. It names no breaker and no place for the line between them: that is the puzzle.
+
+**What it keeps back.** It does not say that the pump house (Building 2) must change feeds, that a breaker draws the line, which breaker, or what the two wires are for. The trap (the white +2 by the homes, Building 3) is not touched: the box says nothing about parts or about room being spoken for.
+
+Josh reads these words before the box ships (T2b criterion 3); his verdict goes under *What it taught us*.
+
 ## What it taught us

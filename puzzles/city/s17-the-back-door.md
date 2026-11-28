@@ -224,4 +224,22 @@ Salvage, trips and walking: n/a (map scope).
 - The numbers are large for what they say: 16 houses hang on the ring. Whether "room for 9, exactly" can be read from 10 of 19, or is found by the white number alone.
 - Whether the chapel, across `x:7` from the pole it hangs on, reads as on the relay's wire.
 
+## Tips
+
+Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field.
+
+**New: the relay**
+
+1. A relay is a switch that moves only while power reaches it. In the dark a click does nothing, and the game says "No power at that relay".
+2. Once thrown, it keeps its place when the power goes. It is still there when power comes back.
+
+Why each line is there:
+
+1. The rule, and the message the player meets on the first click, so it reads as a rule and not as a bug.
+2. The second half of the rule. It does not say what to do with it.
+
+**What it keeps back.** Two lines only. It does not say that the relay wakes with what it points at on its line (the read's step 3, a deduction the puzzle asks for), which fuse box can wake it, or the hand-back. The trap (the white spark at the granary, Building 2) is not touched.
+
+Josh reads these words before the box ships (T2b criterion 3); his verdict goes under *What it taught us*.
+
 ## What it taught us

@@ -223,4 +223,26 @@ Salvage, trips and walking: n/a (map scope).
 - Whether West, full and going nowhere but the cell, reads as part of the puzzle or as clutter: its wire is most of the left half of the view.
 - Whether Undo not refilling the cell is noticed.
 
+## Tips
+
+Ticket 084 section T2b (Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics."). The box opens when the stage starts and explains the new piece, never the move that wins. It is the file's `tips` field.
+
+**New: the battery**
+
+1. A battery fills, one second each second, while a feed's power reaches it. The number beside it is the seconds it holds.
+2. Click it to let it out. It lights the wires on its far side for as long as it holds, then it is flat.
+3. Its light trips no fuse and counts against no feed. It also wins nothing: a building counts as lit only when a feed lights it.
+4. Undo does not refill a battery. Only a feed does, with time.
+
+Why each line is there:
+
+1. How it fills, and what the "4 s" by it means.
+2. How it is used and how it ends.
+3. The two rules that set battery light apart from a feed's. The second is the table's "wins nothing"; it says the rule, not that a breaker must be closed last.
+4. Time is not undoable, and a spent battery is not a dead end: it fills again.
+
+**What it keeps back.** It does not say what the battery's seconds are for (the relay), that the breaker into the dark stays red whatever is done on the other feed's side, or the order. The trap (the red breaker thrown on the only fuse) is not touched.
+
+Josh reads these words before the box ships (T2b criterion 3); his verdict goes under *What it taught us*.
+
 ## What it taught us
