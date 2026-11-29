@@ -206,3 +206,13 @@ Josh's photos of the 090 readout, 29 Nov 2026: Surface (Intel UHD 615), stage s0
 | Off | On | 60 | 17 ms | 2 ms | 15 ms | 2 (0, 1) | 0 | 0 |
 
 Reading: the scenery city is the whole cost. Script time is almost all `gl.render` (draw-call submission), and the wait is the GPU on 1.5 M triangles. The overlay and the frame's own script are about 1 to 2 ms. The Chromebook was not read (Josh, 29 Nov 2026: "The Chromebook is acting up. Just continue with the development").
+
+## 090 after G1a (Surface)
+
+Josh's photo of the 090 readout, 29 Nov 2026: Surface (Intel UHD 615), stage s06 before power, camera still, Fastest chosen by hand, window 1280 x 720 device px, with #181, #182, #183 and #184 merged.
+
+| City | Overlay | Tier | fps | Frame | Script | Wait | Draw (render, overlay) | Calls | Triangles |
+|---|---|---|---|---|---|---|---|---|---|
+| All | On | Fastest | 30 | 33 ms | 7 ms | 26 ms | 13 (11, 0) | 0 | 0.00 M |
+
+Reading: s06 holds the bar, 30 fps standing still. The 0 calls and 0.00 M triangles are a skipped frame (090 R draws only on change), and the wait is the 30 fps cap. Josh: "Massive boost on the surface". Fast (Auto) was not re-read on the Surface after G1a, and the Chromebook was not read (Josh: "The Chromebook is acting up. Just continue with the development"). 090 closed on this reading (Josh, on a card: "Close 090 (Recommended)").
