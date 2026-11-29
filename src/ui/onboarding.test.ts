@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { GuideStep, SymbolAnchor, SymbolKind } from "../core";
-import { calloutLine, createGuideRun, firstPlayOrder, guideStep, loadSeen, nextCallout, ONBOARDING_KEY, saveSeen, tipsBox, type TipsBoxState } from "./onboarding";
+import { TIP_ICONS, type GuideStep, type SymbolAnchor, type SymbolKind } from "../core";
+import { calloutLine, createGuideRun, firstPlayOrder, guideStep, loadSeen, nextCallout, ONBOARDING_KEY, saveSeen, tipLineView, tipsBox, type TipsBoxState } from "./onboarding";
 import type { StorageLike } from "./logic";
 
 function anchor(kind: SymbolKind, id: string, onScreen = true): SymbolAnchor {
@@ -143,5 +143,18 @@ describe("tipsBox", () => {
     // A stage already won starts closed, and Tips still opens it.
     expect(tipsBox(closed, { kind: "start", won: true }).open).toBe(false);
     expect(tipsBox(tipsBox(closed, { kind: "start", won: true }), { kind: "reopen" }).open).toBe(true);
+  });
+});
+
+describe("tipLineView", () => {
+  it("splits a tips line into its words and icons in order, each icon with its word in plain words (power source, never feed), and every kind has a word", () => {
+    expect(tipLineView("Click a breaker {breaker} to close the feed {feed}.")).toEqual([
+      { text: "Click a breaker " },
+      { icon: "breaker", word: "breaker" },
+      { text: " to close the feed " },
+      { icon: "feed", word: "power source" },
+      { text: "." },
+    ]);
+    for (const kind of TIP_ICONS) expect(tipLineView(`{${kind}}`)[0]).toEqual({ icon: kind, word: expect.any(String) });
   });
 });
