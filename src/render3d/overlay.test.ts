@@ -16,7 +16,7 @@ import type { LoadPreview } from "../core/preview";
 import { nodeLook } from "./look";
 import { GROUND_POLE_ATTACH_UP_M } from "../core/powerpoles";
 import { GOAL_ARROW_INSET_PX, GOAL_MARKER_UP_PX, GOAL_PULSE_S, OVERLAY_HIT_PX, OVERLAY_POLE_Y_M, OVERLAY_NUDGE, goalMarkers, overlayBreakHit, overlayBreaks, overlayIcons, overlayLabels, overlaySceneryIcons, overlaySymbols, placePoint, type OverlayBreak, type OverlayContext, type OverlayIcon, type Project } from "./overlay";
-import type { GridNode } from "../core";
+import { SOURCE_COLOURS, type GridNode } from "../core";
 import type { GridState } from "../grid";
 
 const puzzle = loadPuzzle(JSON.parse(readFileSync("puzzles/fixtures/09-shrine-circuit.json", "utf8")));
@@ -116,6 +116,18 @@ describe("overlay icons (ticket 081 E1)", () => {
     expect(draw({ ...base, type: "fusebox" })).not.toBe(draw({ ...base, type: "fusebox", broken: true }));
     expect(draw({ ...base, type: "lamp" })).not.toBe(draw({ ...base, type: "lamp", lit: true }));
     expect(draw({ ...base, type: "lamp" })).not.toBe(draw({ ...base, type: "lamp", target: true }));
+  });
+
+  it("on a map with two power sources each feed icon is ringed in its slot's colour; on one source there is no ring (088 A5)", () => {
+    const one = fixture();
+    const feedOne = overlayIcons(one.converted, createGrid(puzzle, new EventBus()).state(), projector(), ctxOf(one.layer)).filter((i) => i.type === "feed");
+    expect(feedOne.map((i) => i.spec.ring)).toEqual([undefined]);
+    const two = { ...puzzle, nodes: [...puzzle.nodes, { id: "feed_2", type: "feed" } as GridNode] };
+    const places = { ...one.converted.places, feed_2: { pole: "p_extra" } };
+    const layer = { ...one.layer, poles: [...one.layer.poles, { id: "p_extra", x_m: 5, z_m: 9 }] } as CityCircuitLayer;
+    const converted = { ...one.converted, puzzle: two, places } as unknown as CityPuzzleConverted;
+    const feeds = overlayIcons(converted, createGrid(puzzle, new EventBus()).state(), projector(), ctxOf(layer)).filter((i) => i.type === "feed");
+    expect(feeds.map((i) => i.spec.ring)).toEqual([SOURCE_COLOURS[0].css, SOURCE_COLOURS[1].css]);
   });
 
   it("a hit circle is at least OVERLAY_HIT_PX across at every zoom", () => {

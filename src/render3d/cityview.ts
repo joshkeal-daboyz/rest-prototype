@@ -18,7 +18,8 @@ import { streetsStageWith } from "../city/streets/stage";
 import type { CityStageDef } from "../city/pipeline/types";
 import type { GridState } from "../grid";
 import type { MapOverlay, MapRenderTest, MapSymbols } from "./maprender";
-import { RENDER_TEST_OFF, type GridNode, type RenderStats, type RenderTest } from "../core";
+import { RENDER_TEST_OFF, SOURCE_COLOURS, type GridNode, type RenderStats, type RenderTest, type SourceColour } from "../core";
+import { feedSlots, linePosition, sourceColour, wireSource } from "./sourcecolour";
 import type { SymbolAnchor } from "../core/onboarding";
 import type { Insets, Rect } from "./maprender";
 import { drawBreakIcon, drawGoalStar, drawNodeGlyph, drawOverlayLabel, drawTimerRing, FONT, WARM, TARGET } from "./glyphs";
@@ -751,7 +752,9 @@ export interface CityPlayOptions {
 
 const GROUND_MARGIN_M = 60;
 const FRAME_MARGIN_M = 16;
-const GLOW_COLOUR = new Color(0x4fd1ff);
+// 088 A: slot 0 is today's glow and pulse; each source's colours as three.js colours, made once.
+const SOURCE_THREE = new Map<SourceColour, { glow: Color; pulse: Color }>();
+const threeOf = (c: SourceColour): { glow: Color; pulse: Color } => SOURCE_THREE.get(c) ?? (SOURCE_THREE.set(c, { glow: new Color(c.glow), pulse: new Color(c.pulse) }), SOURCE_THREE.get(c)!);
 const WIRE_THICK_M = 0.16;
 
 const Z_AXIS = new Vector3(0, 0, 1);
@@ -1028,10 +1031,17 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
 
   const pulsesPer = liveWires.map((w) => Math.max(1, Math.ceil(w.len_m / PULSE_SPACING_M)));
   const pulseTotal = pulsesPer.reduce((a, b) => a + b, 0);
-  const pulseMat = new MeshBasicMaterial({ color: 0xe8fbff, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false });
+  const pulseMat = new MeshBasicMaterial({ color: 0xffffff, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false });
   mats.push(pulseMat);
   const pulseMesh = new InstancedMesh(unitBox, pulseMat, Math.max(pulseTotal, 1));
   pulseMesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  // 088 A: per-instance colour (the material is white); made now so the x-ray copy shares it.
+  for (let i = 0; i < Math.max(pulseTotal, 1); i++) pulseMesh.setColorAt(i, threeOf(SOURCE_COLOURS[0]).pulse);
+  const feedSlotOf = feedSlots(puzzle.nodes.filter((n) => n.type === "feed").map((n) => n.id));
+  const multiFeed = feedSlotOf.size >= 2;
+  const splitIds = new Map<string, { a: string; b: string }>();
+  for (const [id, ar] of around) splitIds.set(id, { a: puzzle.lines[ar.a]!.id, b: puzzle.lines[ar.b]!.id });
+  const sampleCol: (SourceColour | null)[] = new Array(SAMPLES).fill(null);
   pulseMesh.raycast = () => {};
   pulseMesh.frustumCulled = false;
   live.add(pulseMesh);
@@ -1465,7 +1475,9 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       for (let j = 0; j < SAMPLES; j++) {
         const mid = (w.cum_m[j]! + w.cum_m[j + 1]!) / 2;
         const on = lit.frac > 0 && mid >= litFrom && mid <= litTo;
-        glowMesh.setColorAt(wi * SAMPLES + j, on ? colour.copy(GLOW_COLOUR).multiplyScalar(0.55 * wob) : colour.setRGB(0, 0, 0));
+        const sc = on ? sourceColour(wireSource(state, feedSlotOf, w.line, linePosition(w.a0, w.a1, w.flip, mid / w.len_m), splitIds.get(w.line)), multiFeed) : null;
+        sampleCol[j] = sc;
+        glowMesh.setColorAt(wi * SAMPLES + j, sc ? colour.copy(threeOf(sc).glow).multiplyScalar(0.55 * wob) : colour.setRGB(0, 0, 0));
       }
       const n = pulsesPer[wi]!;
       for (let k = 0; k < n; k++) {
@@ -1478,11 +1490,13 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         }
         pointOnWire(w, lit.forward ? d : w.len_m - d, wp);
         const q = segQ[wi * SAMPLES + wp.seg]!;
+        pulseMesh.setColorAt(idx, threeOf(sampleCol[wp.seg] ?? SOURCE_COLOURS[0]).pulse);
         pulseMesh.setMatrixAt(idx, m4.compose(vScratch.set(wp.x, wp.y, wp.z), qScratch.copy(q), sScratch.set(WIRE_THICK_M * 2.2 * S, WIRE_THICK_M * 2.2 * S, 0.9 * S)));
       }
     });
     glowMesh.instanceColor!.needsUpdate = true;
     pulseMesh.instanceMatrix.needsUpdate = true;
+    pulseMesh.instanceColor!.needsUpdate = true;
     // Lit buildings: the windows and the shop glass.
     for (const b of litBuildings) {
       buildingGlow(plan_, state, b.lamps, relT, time, bg);
