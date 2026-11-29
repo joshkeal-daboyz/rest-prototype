@@ -1,7 +1,7 @@
 # 089 · The Relight chimes for every building it lights
 
 owner: ui (section A: `src/ui/relightcues.ts`, one line of `src/main.ts`), sound (section B: `src/audio/`)
-status: open (G1 pending)
+status: approved (G1, Josh, 29 Nov 2026, on a card: "Approve (Recommended)"). Q1: "Softer chime (Recommended)". Q2: "Rise to the top (Recommended)". Q3: "Lower crowded chimes (Recommended)".
 branch: ticket/089-relight-chimes (this cut). Builds: `ticket/089a-scenery-times` (A), `ticket/089b-rising-chimes` (B)
 
 ## Josh's words (29 Nov 2026, in chat)
@@ -38,7 +38,7 @@ When a stage is won, every building that lights in the Relight is heard lighting
 **Count.** 1 case rewritten, none added. **Files.** `src/ui/relightcues.ts`, `src/ui/relightcues.test.ts`, the one call in `src/main.ts`. **Must not:** `src/audio/`, `src/render3d/`, `src/core/`, anything else in `main.ts`.
 
 ## Section B · sound: a chime per building, rising to the chord. Branch `ticket/089b-rising-chimes`, now (beside A)
-The answers to Q1 to Q3 below are written in as the recommended ones; a different answer re-cuts B before it starts.
+Q1 to Q3 are answered as written in below (Josh, 29 Nov 2026, on a card: "Softer chime (Recommended)", "Rise to the top (Recommended)", "Lower crowded chimes (Recommended)").
 
 1. [ ] **Every building chimes.** `relightCues(igniteAt, duration, sceneryAt = [])` in `src/audio/cues.ts` takes both lists. The times are merged in one sorted line with `CHIME_MERGE` as today, so buildings lighting within 60 ms share one chime. A chime whose group holds a numbered lamp is a **named** chime (today's levels); a group of scenery lamps only is a **scenery** chime, `SCENERY_CHIME_DB` (exported, -6) under it on both voices (Q1). The bed runs to, and the close chord (`relightClose()`, unchanged) lands at, the **last time in either list**. With `sceneryAt` empty, the times, names and count of the cues are exactly today's. `engine.ts`'s `relight` passes the third argument through. **test**: 1 case on a fixture shaped like s25 (named at 0.85 and 2.17, scenery at 0.67, 0.70, 1.11 and 2.65): five chimes at 0.67, 0.85, 1.11, 2.17 and 2.65 (0.70 merged into 0.67), the 0.85 and 2.17 chimes named and the other three scenery, and the close at 2.65.
 2. [ ] **The notes rise to the end** (Q2). The chimes take their notes from `CHIME_SCALE` (exported), today's notes carried on up the same pentatonic set: E4 G4 A4 C5 E5 G5 A5, each from `noteHz` on the 432 grid. With `n` chimes, chime `i` takes step `round(i * (S - 1) / (n - 1))` of the `S` notes (one chime takes E4), so the notes never fall, the first is E4 and the last is always A5, just before the chord. The quiet fifth above each note stays (`CHIME_PARTNER_SEMITONES`, `CHIME_PARTNER_DB` unchanged). `relightChime`'s signature may change to take the note and the level. **test**: 1 case: for `n` of 1, 2, 5 and 12, the chimes' first-voice frequencies never fall, start at E4 and (for `n` > 1) end at A5, and every one is on `CHIME_SCALE`.
@@ -69,21 +69,25 @@ This cut: `tickets/089-relight-chimes.md`, `src/core/audio.ts` (`SoundEngine.rel
 - No event, no `SoundView` field, no new dependency. The ticket enforces no Decided GDD rule (the Relight still can't be interrupted; nothing here takes input), so `tickets/rules-coverage.md` is unchanged.
 
 ## Open questions
-One card, G1 first.
+None open. All four were answered on one card, 29 Nov 2026; Josh's answer follows each question.
 
 1. **G1.** Question: "Approve ticket 089: every building that lights in the win's Relight gets a chime, rising to the closing chord on the last one (two small PRs, ui and sound)?" Header: "089 G1". Options:
    - "Approve (Recommended)": both sections start now, with the answers below.
    - "Change it first": the architect re-cuts from your note before anyone builds.
    - "Not now": the ticket waits; the Relight keeps its one chime per numbered building.
+   **Answered** (Josh, 29 Nov 2026, on a card: "Approve (Recommended)").
 2. **Q1.** Question: "In the Relight, how should a scenery building (one with no number, lit only because it hangs on a live line) sound when it lights?" Header: "089 scenery". Options:
    - "Softer chime (Recommended)": the same chime on the same rising line, 6 dB quieter than a numbered building's, so the goals still stand out.
    - "Same as numbered": every building chimes at one level; no difference between goals and scenery.
    - "Faint tick, no note": scenery gives a quiet high tick; only numbered buildings carry the notes.
+   **Answered** (Josh, 29 Nov 2026, on a card: "Softer chime (Recommended)").
 3. **Q2.** Question: "How should the Relight's chime notes move as the buildings light one after another?" Header: "089 notes". Options:
    - "Rise to the top (Recommended)": the notes climb E4 to A5 spread over the whole cascade, so every win ends on the top note, then the chord.
    - "One step per light": each chime one note up from E4, holding A5 once reached; small stages rise only a little.
    - "Keep today's cycle": E4 G4 A4 C5 E5 repeating, as now, just with more chimes.
+   **Answered** (Josh, 29 Nov 2026, on a card: "Rise to the top (Recommended)").
 4. **Q3.** Question: "When many buildings light close together in the Relight (s15 and s23 start five chimes within 0.7 s), what should happen?" Header: "089 crowding". Options:
    - "Lower crowded chimes (Recommended)": every building still chimes; one that starts over others is turned down just enough to stay under the loudness ceiling.
    - "Cap at four ringing": a fifth chime that would sound over four others is left out, so that building lights silently.
    - "Let them all ring": no limit; crowded stretches are louder than a single chime.
+   **Answered** (Josh, 29 Nov 2026, on a card: "Lower crowded chimes (Recommended)").
