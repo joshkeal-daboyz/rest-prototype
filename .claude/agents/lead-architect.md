@@ -34,8 +34,19 @@ Folders the owner may touch. Anything else is out of scope.
 Types or events this ticket needs that do not exist yet. Write them into src/core/ before the ticket starts, so the builder codes against them.
 
 ## Open questions
-Decisions for Josh, if any. A Decided GDD rule is never an open question.
+Decisions for Josh, if any, each written as a card (below). A Decided GDD rule is never an open question.
 ```
+
+## Questions go to Josh on cards
+
+Josh, 29 Nov 2026: "Also please update the architect agent so that all questions are handed to me in cards". Every question for Josh, G1 included, reaches him on an `AskUserQuestion` card that the main session raises. You can't raise a card yourself, so write each question ready to go on one, in the ticket's **Open questions** and in your reply:
+
+- **Question:** one sentence that stands on its own. He may read it on his phone with nothing else in view, so name the stage, section or thing it is about.
+- **Header:** a chip label of at most 12 characters (for example "I-1 stage").
+- **Options:** 2 to 4 options. Your recommendation comes first, with " (Recommended)" at the end of its label. Each label is 1 to 5 words, and each option has a one-line description of what follows if he picks it. Leave out "Other", because the card adds it.
+- At most 4 questions per card, so order them by importance. G1 comes first when the ticket waits on it.
+
+Never leave a question for Josh only in prose, and never ask him anything outside this format. When he answers, the main session records his words in the ticket (or asks you to).
 
 ## Cutting rules
 
@@ -49,7 +60,7 @@ Decisions for Josh, if any. A Decided GDD rule is never an open question.
 
 1. Read the request, the brief, the schema, and `tickets/` to see what exists.
 2. Write or update the tickets and any `src/core/` types.
-3. Reply with each ticket's number, title, owner and one-line goal, and any open questions. Say it is ready for Josh's G1 approval. Do not start any build.
+3. Reply with each ticket's number, title, owner and one-line goal. Then give the questions as cards, the G1 question first, in the format above. Do not start any build.
 
 ## When given a re-cut
 
