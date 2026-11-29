@@ -223,6 +223,10 @@ export function popSound(): Voice[] {
 // ---- the Relight ----
 
 export const CHIME_HZ = [noteHz("E4"), noteHz("G4"), noteHz("A4"), noteHz("C5"), noteHz("E5")] as const;
+/** The Relight's rising line (ticket 089): today's notes carried on up the same pentatonic set. */
+export const CHIME_SCALE = [...CHIME_HZ, noteHz("G5"), noteHz("A5")] as const;
+/** A scenery chime (a building with no number) sits this far under a numbered one, on both voices. */
+export const SCENERY_CHIME_DB = -6;
 export const CHIME_MERGE = 0.06;
 export const RELIGHT_TAIL = 1.5;
 
@@ -239,12 +243,16 @@ export function relightBed(lastChime: number, openSeconds: number): Voice[] {
 export const CHIME_PARTNER_SEMITONES = 7;
 export const CHIME_PARTNER_DB = -30;
 
-export function relightChime(index: number): Voice[] {
-  const hz = CHIME_HZ[index % CHIME_HZ.length] ?? CHIME_HZ[0];
+export const CHIME_DB = -22;
+
+/** One chime on step `step` of CHIME_SCALE (clamped), both voices `offsetDb` under the named level. */
+export function relightChime(step: number, offsetDb = 0): Voice[] {
+  const i = Math.min(CHIME_SCALE.length - 1, Math.max(0, Math.round(step)));
+  const hz = CHIME_SCALE[i] ?? CHIME_SCALE[0];
   const env = { attack: 0.04, release: 0.6, duration: 0.7 };
   return [
-    osc("sine", hz, { ...env, gainDb: -22 }),
-    osc("sine", hz * Math.pow(2, CHIME_PARTNER_SEMITONES / 12), { ...env, gainDb: CHIME_PARTNER_DB }),
+    osc("sine", hz, { ...env, gainDb: CHIME_DB + offsetDb }),
+    osc("sine", hz * Math.pow(2, CHIME_PARTNER_SEMITONES / 12), { ...env, gainDb: CHIME_PARTNER_DB + offsetDb }),
   ];
 }
 

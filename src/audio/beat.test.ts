@@ -342,13 +342,6 @@ describe("node cleanup: the beat thumps for as long as a feed is powered", () =>
 });
 
 describe("the Relight chimes are soft dyads (ticket 032)", () => {
-  it("[0] is exactly 031's chime voice, for every index", () => {
-    for (let i = 0; i < 12; i++) {
-      expect(R.relightChime(i)[0]).toEqual({
-        kind: "osc", wave: "sine", freq: R.CHIME_HZ[i % 5], attack: 0.04, decay: 0, sustain: 1, release: 0.6, at: 0, duration: 0.7, gainDb: -22,
-      });
-    }
-  });
   it("[1] is a sine a fifth above on the grid, same envelope and timing, not louder; exactly 2 voices", () => {
     expect(R.CHIME_PARTNER_SEMITONES).toBe(7);
     for (let i = 0; i < 12; i++) {
@@ -371,8 +364,8 @@ describe("the Relight chimes are soft dyads (ticket 032)", () => {
     const chimes = cues.filter((c) => c.name.startsWith("relight:chime"));
     expect(chimes.map((c) => c.at)).toEqual([0.25, 0.9, 2.65]);
     for (const c of chimes) expect(c.voices.reduce((a, v) => a + R.dbToGain(v.gainDb), 0)).toBeLessThan(R.dbToGain(R.CUE_CEILING_DB));
-    expect(chimes.map((c) => c.voices[0]?.freq)).toEqual([noteHz("E4"), noteHz("G4"), noteHz("A4")]);
-    expect(R.CHIME_HZ).toEqual([noteHz("E4"), noteHz("G4"), noteHz("A4"), noteHz("C5"), noteHz("E5")]);
+    expect(chimes.map((c) => c.voices[0]?.freq)).toEqual([noteHz("E4"), noteHz("C5"), noteHz("A5")]);
+    expect(R.CHIME_SCALE).toEqual([noteHz("E4"), noteHz("G4"), noteHz("A4"), noteHz("C5"), noteHz("E5"), noteHz("G5"), noteHz("A5")]);
     expect(cues[0]?.name).toBe("relight:bed");
     expect(cues[cues.length - 1]?.name).toBe("relight:close");
     expect(cues[cues.length - 1]?.voices).toEqual(R.relightClose());

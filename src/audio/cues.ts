@@ -35,15 +35,50 @@ export function chimeTimes(igniteAt: readonly number[]): number[] {
   return out;
 }
 
-export function relightCues(igniteAt: readonly number[], durationSeconds: number): Cue[] {
-  const chimes = chimeTimes(igniteAt);
+/** The step of CHIME_SCALE for chime `i` of `n`: an even spread, first E4, last A5. */
+export function chimeStep(i: number, n: number): number {
+  return n <= 1 ? 0 : Math.round((i * (R.CHIME_SCALE.length - 1)) / (n - 1));
+}
+
+/**
+ * One chime per group of lamps within CHIME_MERGE (numbered and scenery in one sorted line), the notes rising to A5,
+ * a scenery-only group SCENERY_CHIME_DB softer, and a chime that starts over ringing ones turned down so the summed
+ * peaks stay under CUE_CEILING_DB. The close lands at the last chime.
+ */
+export function relightCues(igniteAt: readonly number[], durationSeconds: number, sceneryAt: readonly number[] = []): Cue[] {
+  const items = [...igniteAt.map((t) => ({ t, named: true })), ...sceneryAt.map((t) => ({ t, named: false }))]
+    .filter((x) => Number.isFinite(x.t) && x.t >= 0)
+    .sort((a, b) => a.t - b.t);
+  const groups: { t: number; named: boolean }[] = [];
+  for (const x of items) {
+    const g = groups[groups.length - 1];
+    if (g === undefined || x.t - g.t > R.CHIME_MERGE + 1e-9) groups.push({ t: x.t, named: x.named });
+    else if (x.named) g.named = true;
+  }
   const dur = Number.isFinite(durationSeconds) ? Math.max(0, durationSeconds) : 0;
-  const last = chimes[chimes.length - 1] ?? dur;
+  const last = groups[groups.length - 1]?.t ?? dur;
   const cues: Cue[] = [{ name: "relight:bed", at: 0, voices: R.relightBed(last, dur), ducks: true, group: "relight" }];
-  chimes.forEach((t, i) =>
-    cues.push({ name: `relight:chime:${i}`, at: t, voices: R.relightChime(i), ducks: true, group: "relight" }),
-  );
-  if (chimes.length > 0) cues.push({ name: "relight:close", at: last, voices: R.relightClose(), ducks: true, group: "relight" });
+  const target = R.dbToGain(R.CUE_CEILING_DB) * 0.999;
+  const sum = (vs: readonly { gainDb: number }[]): number => vs.reduce((a, v) => a + R.dbToGain(v.gainDb), 0);
+  const steps = groups.map((_, i) => chimeStep(i, groups.length));
+  const bases = groups.map((g) => (g.named ? 0 : R.SCENERY_CHIME_DB));
+  const full = groups.map((_, i) => R.relightChime(steps[i] ?? 0, bases[i] ?? 0));
+  // Every chime is lowered by the one cut that its tightest moment needs: at each chime's start, the chimes ringing
+  // share a cut that brings their summed peaks to the ceiling, and a chime takes the smallest such cut over the starts
+  // it rings through. So a crowded run is lowered together (none falls to silence) and a lone chime keeps its level.
+  const cut = groups.map(() => 1);
+  groups.forEach((g, i) => {
+    const ring: number[] = [];
+    for (let j = 0; j <= i; j++) if ((groups[j]?.t ?? 0) + (full[j]?.[0]?.duration ?? 0) > g.t + 1e-9) ring.push(j);
+    const f = Math.min(1, target / ring.reduce((a, j) => a + sum(full[j] ?? []), 0));
+    for (const j of ring) cut[j] = Math.min(cut[j] ?? 1, f);
+  });
+  groups.forEach((g, i) => {
+    const k = cut[i] ?? 1;
+    const voices = k < 1 ? R.relightChime(steps[i] ?? 0, (bases[i] ?? 0) + 20 * Math.log10(k)) : (full[i] ?? []);
+    cues.push({ name: g.named ? `relight:chime:${i}` : `relight:chime:${i}:scenery`, at: g.t, voices, ducks: true, group: "relight" });
+  });
+  if (groups.length > 0) cues.push({ name: "relight:close", at: last, voices: R.relightClose(), ducks: true, group: "relight" });
   return cues;
 }
 

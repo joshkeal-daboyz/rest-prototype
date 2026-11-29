@@ -4,7 +4,7 @@ import type { BatteryReadout, FeedReadout, SoundView } from "../core";
 import { FakeContext, asContext } from "./fakeContext";
 import type { FakeNode } from "./fakeContext";
 import { createAudio } from "./index";
-import { BATTERY_RUNOUT_HZ, BATTERY_WHINE_HZ, CHIME_HZ } from "./recipes";
+import { BATTERY_RUNOUT_HZ, BATTERY_WHINE_HZ, CHIME_SCALE } from "./recipes";
 import { noteHz } from "./tuning";
 
 const flush = async (): Promise<void> => {
@@ -394,7 +394,7 @@ describe("the Relight through the engine", () => {
     const s = setup();
     await s.unlock();
     s.audio.relight([0.25, 0.25, 0.9, 2.65], 3.25);
-    const chimes = [CHIME_HZ[0], CHIME_HZ[1], CHIME_HZ[2]].map((hz) => s.fake.all("osc").find((n) => n.frequency.calls[0]?.args[0] === hz && n.starts[0]?.when !== undefined && n.type === "sine"));
+    const chimes = [CHIME_SCALE[0], CHIME_SCALE[3], CHIME_SCALE[6]].map((hz) => s.fake.all("osc").find((n) => n.frequency.calls[0]?.args[0] === hz && n.starts[0]?.when !== undefined && n.type === "sine"));
     expect(chimes.map((c) => c?.starts[0]?.when)).toEqual([10.25, 10.9, 12.65]);
     const stopsBefore = s.fake.nodes.reduce((n, x) => n + x.stops.length, 0);
     s.bus.emit("job:completed", { puzzleId: "p", actions: 1 });
