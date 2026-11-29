@@ -13,10 +13,8 @@ import {
   CONTROL_ICON_VIEWBOX,
   escapeTarget,
   type PopoverEvent,
-  SPEAKER_ICON_SVG,
+  SETTINGS_ICON_SVG,
   soundPopover,
-  speakerIcon,
-  speakerLabel,
   splashCeiling,
 } from "./controls";
 import {
@@ -261,7 +259,6 @@ const SOUND_CSS = `
 #ui .action-tips[hidden] { display: none; }
 .sound-dock { position: absolute; right: 14px; bottom: 14px; box-sizing: border-box; width: 40px; height: 40px; color: var(--ink); background: #141b24; border: 0.5px solid #2a3644; border-radius: 10px; pointer-events: auto; }
 #ui .sound-dock .speaker { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); }
-#ui .sound-dock .speaker.muted { color: var(--ink-dim); }
 .speaker .icon { display: block; width: 26px; height: 26px; }
 .sound-popover { position: absolute; right: 0; bottom: 48px; box-sizing: border-box; width: 200px; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; color: var(--ink); background: #141b24; border: 0.5px solid #2a3644; border-radius: 10px; }
 #ui .sound-popover[hidden] { display: none; }
@@ -330,8 +327,9 @@ interface SoundControls {
 let removeSoundListeners: (() => void) | null = null;
 
 /**
- * The speaker (ticket 030): a button in the bottom-right corner whose icon shows the sound's state, and a popover
- * above it with the mute toggle and the volume slider. Both drive `audio` and save its prefs on each change.
+ * The settings gear (tickets 030, 087): a button in the bottom-right corner, named "Settings", and a popover above it
+ * with the mute toggle, the volume slider, Graphics and the frame-rate option. The toggle shows the mute state. Both
+ * drive `audio` and save its prefs on each change.
  */
 function mountSound(
   audio: AudioControl,
@@ -346,13 +344,14 @@ function mountSound(
   speaker.type = "button";
   speaker.setAttribute("aria-controls", SOUND_POPOVER_ID);
   speaker.setAttribute("aria-expanded", "false");
-  const speakerSvg = controlIcon(SPEAKER_ICON_SVG.silent, "icon", 26);
-  speaker.append(speakerSvg);
+  speaker.setAttribute("aria-label", "Settings");
+  speaker.title = "Settings";
+  speaker.append(controlIcon(SETTINGS_ICON_SVG, "icon", 26));
 
   const popover = el("div", "sound-popover");
   popover.id = SOUND_POPOVER_ID;
   popover.setAttribute("role", "group");
-  popover.setAttribute("aria-label", "Sound");
+  popover.setAttribute("aria-label", "Settings");
   popover.hidden = true;
 
   const toggle = el("button", "sound-toggle");
@@ -474,19 +473,8 @@ function mountSound(
     document.removeEventListener("keydown", onEscape, true);
   };
 
-  /** Shows the engine's state: the icon and label name it, the toggle's aria-pressed is true while sound is on, and the slider follows the volume. */
-  let shownIcon: string | null = null;
+  /** Shows the engine's state: the toggle's label and aria-pressed say whether sound is on, and the slider follows the volume. The gear does not change. */
   function render(): void {
-    const icon = speakerIcon(audio.muted, audio.volume);
-    if (icon !== shownIcon) {
-      shownIcon = icon;
-      speakerSvg.innerHTML = SPEAKER_ICON_SVG[icon];
-    }
-    const label = speakerLabel(audio.muted, audio.volume);
-    setAttr(speaker, "aria-label", label);
-    setProp(speaker, "title", label);
-    setClass(speaker, "muted", audio.muted);
-
     const toggleLabel = soundToggleLabel(audio.muted);
     setText(toggle, toggleLabel);
     setAttr(toggle, "aria-label", toggleLabel);
