@@ -58,6 +58,7 @@ import {
   writeQuality,
 } from "./quality";
 import type { QualityTier } from "../core";
+import { partsAnchor as anchorOfParts, type CalloutAnchor } from "./onboarding";
 
 export interface UIDeps {
   grid: Grid;
@@ -123,6 +124,10 @@ export interface UI {
   showTipsButton(on: boolean): void;
   /** The frames per second for the "Show frame rate" readout (084 F3). Drawn only while the option is on; main.ts calls it twice a second. */
   setFrameRate(fps: number): void;
+  /** The parts panel as a callout anchor (084 I): its right edge, halfway up, while the player carries a part; null otherwise. Measured each call. */
+  partsAnchor(): CalloutAnchor | null;
+  /** Brightens the parts panel's border and rings it while its callout shows (084 I); off when `on` is false. */
+  focusParts(on: boolean): void;
 }
 
 /** Styles for the HUD's line that names the load-numbers key (ticket 081 V4). */
@@ -163,6 +168,7 @@ const INVENTORY_CSS = `
 .inventory .row.empty { opacity: 0.4; }
 .inventory .icon { display: block; width: 26px; height: 26px; }
 .inventory .count { text-align: right; font-variant-numeric: tabular-nums; }
+.inventory.focus-parts { border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: 2px; }
 `;
 
 function ensureInventoryStyle(): void {
@@ -912,5 +918,24 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     setText(frameReadout, frameRateText(fps));
   }
 
-  return { update, notify, showWin, hideWin, highlight, showLoadNumbers, showTipsButton, setFrameRate };
+  // The parts callout (084 I): measured only while the player carries a part, so an empty panel costs no layout.
+  function partsAnchor(): CalloutAnchor | null {
+    const parts = deps.grid.state().parts;
+    if (parts.length === 0) return null;
+    const box = inventoryEl.getBoundingClientRect();
+    const bounds = root.getBoundingClientRect();
+    return anchorOfParts(
+      { left: box.left - bounds.left, top: box.top - bounds.top, right: box.right - bounds.left, bottom: box.bottom - bounds.top },
+      parts,
+    );
+  }
+
+  let partsRinged = false;
+  function focusParts(on: boolean): void {
+    if (on === partsRinged) return;
+    partsRinged = on;
+    setClass(inventoryEl, "focus-parts", on);
+  }
+
+  return { update, notify, showWin, hideWin, highlight, showLoadNumbers, showTipsButton, setFrameRate, partsAnchor, focusParts };
 }
