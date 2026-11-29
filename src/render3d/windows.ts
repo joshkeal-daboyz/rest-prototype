@@ -193,7 +193,7 @@ type Emissive = Material & { map?: Texture | null; emissive?: Color; emissiveMap
  * The window-lit twin of a building material (081 F1b): a clone (made once, when the city builds) whose emissive map is the window mask and whose shader multiplies the emissive by the instance's `windowLevel`,
  * so the emissive is mask x level x `WINDOW_LIT`. Only a material with an atlas `map` and an `emissive` colour has a twin; any other is returned as it is. The source is never written.
  */
-export function windowLit(source: Material): Material {
+export function windowLit(source: Material, levels?: DataTexture): Material {
   const src = source as Emissive;
   if (!src.map || !src.emissive) return source;
   const twin = source.clone() as Emissive;
@@ -202,8 +202,14 @@ export function windowLit(source: Material): Material {
   twin.emissiveIntensity = WINDOW_LIT;
   twin.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float windowLevel;\nvarying float vWindowLevel;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWindowLevel = windowLevel;");
+      .replace("#include <common>", levels ? "#include <common>\nuniform highp sampler2D windowLevels;\n#ifndef USE_BATCHING\nattribute float windowLevel;\n#endif\nvarying float vWindowLevel;" : "#include <common>\nattribute float windowLevel;\nvarying float vWindowLevel;")
+      .replace(
+        "#include <begin_vertex>",
+        levels
+          ? "#include <begin_vertex>\n#ifdef USE_BATCHING\nint wlId = int(getIndirectIndex(gl_DrawID));\nint wlSize = textureSize(windowLevels, 0).x;\nvWindowLevel = texelFetch(windowLevels, ivec2(wlId % wlSize, wlId / wlSize), 0).r;\n#else\nvWindowLevel = windowLevel;\n#endif"
+          : "#include <begin_vertex>\nvWindowLevel = windowLevel;",
+      );
+    if (levels) shader.uniforms["windowLevels"] = { value: levels };
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vWindowLevel;")
       .replace(
@@ -211,7 +217,7 @@ export function windowLit(source: Material): Material {
         `#include <emissivemap_fragment>\nif (vWindowLevel < 0.0) totalEmissiveRadiance = vec3(${GOLD_LINEAR}) * (max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)) / ${AMBER_PEAK});\ntotalEmissiveRadiance *= abs(vWindowLevel);`,
       );
   };
-  twin.customProgramCacheKey = () => "window-lit";
+  twin.customProgramCacheKey = () => (levels ? "window-lit-batched" : "window-lit");
   return twin;
 }
 
@@ -224,13 +230,28 @@ export function setBuildingGlow(draw: Pick<BuildingsDraw, "instances">, building
   if (!list) return;
   const v = (windowIntensity(g) / WINDOW_LIT) * (g.target === true ? -1 : 1); // a target building's level is written negative: the shader reads the sign as "gold"
   for (let at = 0; at < list.length; at++) {
-    const { mesh, index } = list[at]!;
+    const { mesh, index, also } = list[at]!;
     if (skip?.has(at)) continue;
-    const attr = mesh.geometry.getAttribute(WINDOW_LEVEL) as BufferAttribute | undefined;
-    if (!attr || attr.array[index] === Math.fround(v)) continue;
-    attr.array[index] = v;
-    attr.needsUpdate = true;
+    writeLevel(mesh, index, v);
+    if (also) for (const o of also) writeLevel(o.mesh, o.index, v);
   }
+}
+
+/** Write `v` into an instance's level: a batch's level texture (090 G1a; marked for upload only when the texel changed), or an instancer's `windowLevel` slot. A batch with no level texture has no twin and is skipped. */
+function writeLevel(mesh: Object3D & { geometry?: BufferGeometry }, index: number, v: number): void {
+  const tex = mesh.userData["windowLevels"] as DataTexture | undefined;
+  if (tex) {
+    const data = tex.image.data as Float32Array;
+    if (data[index] === Math.fround(v)) return;
+    data[index] = v;
+    tex.needsUpdate = true;
+    return;
+  }
+  if ((mesh as { isBatchedMesh?: boolean }).isBatchedMesh === true) return;
+  const attr = mesh.geometry?.getAttribute(WINDOW_LEVEL) as BufferAttribute | undefined;
+  if (!attr || attr.array[index] === Math.fround(v)) return;
+  attr.array[index] = v;
+  attr.needsUpdate = true;
 }
 
 const GLASS: ReadonlySet<CalibrationKey> = new Set(SHOP_GLASS);
@@ -529,10 +550,9 @@ export function setDimWindows(draw: Pick<BuildingsDraw, "instances">, picks: Rea
     if (!list) continue;
     for (const o of offsets) {
       const inst = list[o];
-      const attr = inst?.mesh.geometry.getAttribute(WINDOW_LEVEL) as BufferAttribute | undefined;
-      if (!inst || !attr) continue;
-      attr.array[inst.index] = DIM_LEVEL;
-      attr.needsUpdate = true;
+      if (!inst) continue;
+      writeLevel(inst.mesh, inst.index, DIM_LEVEL);
+      if (inst.also) for (const o of inst.also) writeLevel(o.mesh, o.index, DIM_LEVEL);
     }
   }
 }

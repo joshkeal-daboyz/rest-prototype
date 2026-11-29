@@ -19,7 +19,10 @@
  * No gates or passage floors are drawn.
  */
 
-import { BoxGeometry, BufferGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Quaternion, Scene, Vector3, type Material, type Texture, type WebGLRenderer, } from "three";
+import type { QualityTier } from "../core";
+import type { ReachKeep } from "./quality";
+import { batchesStatic, buildBatches, materialKey, type BatchInfo, type BatchInput, type BatchReach, type MergeStats } from "./merge";
+import { BatchedMesh, BoxGeometry, BufferGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Quaternion, Scene, Vector3, type Material, type Texture, type WebGLRenderer, } from "three";
 import { type AssetEntry, type CalibrationKey, type CityBuildingsLayer, type CityCell, type CityEra, type CityEraPiece, type CityEraRun, type CityEraStageFailure, type CityFacadesLayer, type CityGroundPieceKind, type CityGroundCell, type CityGroundPlace, type CityGroundProp, type CityHoldoutPieceKind, type CityWallBox, type CityKerbPath, type CityMassLayer, type CityPieceRole, type CityPlacement, type CityPlan, type CityPlanRun, type CityRuinPieceKind, type CitySide, type CityStageFailure, type CityStreetsLayer, type CityTechPieceKind, type CityTrafficPieceKind } from "../core";
 import { CITY_ERAS } from "../core";
 import { CityResolveError, resolvePlan, runCity, runCityEra, stableHash } from "../city/pipeline";
@@ -490,15 +493,32 @@ export interface GreyDraw {
 /** The side of a chunk of building pieces on the ground, in metres: about one block with its streets (081 F1a). A chunk is the unit one instancer is culled by. */
 export const BUILDING_CHUNK_M = 60;
 
-/** One instance of a building's piece: the instancer it is in, and its slot there. */
+/** One instance of a building's piece: the instancer it is in, and its slot there (090 G1a: or the batch it is drawn in, and its instance id). */
 export interface BuildingInstance {
-  readonly mesh: InstancedMesh;
+  readonly mesh: InstancedMesh | BatchedMesh;
   readonly index: number;
+  /** A piece with several materials, batched, is one instance per material: the first is this entry, the others are here. Offsets in the building's list are unchanged. */
+  readonly also?: readonly { mesh: BatchedMesh; index: number }[];
+}
+
+/** 090 G1a: how the play view asks for the batched draw. It batches when `mergesStatic(tier)`, `multiDraw` and `mergeBounds` is not null; every other caller passes nothing and draws as on main. */
+export interface PlanDrawOptions {
+  readonly tier: QualityTier;
+  /** The ground (world units, `minY` and `maxY` are z) any chunk that can come within reach lies in; a building with every piece outside it is not built. */
+  readonly mergeBounds: ReachKeep | null;
+  /** The page's WEBGL_multi_draw: without it three issues one call per instance, so nothing is batched. */
+  readonly multiDraw: boolean;
 }
 
 export interface BuildingsDraw {
-  /** One instancer per (key, colourway, sub-mesh, chunk), each culled on its own bounding sphere (081 F1a). Each carries a `windowLevel` attribute, one float per instance, 0 at build (081 F1b). */
+  /** One instancer per (key, colourway, sub-mesh, chunk), each culled on its own bounding sphere (081 F1a). Each carries a `windowLevel` attribute, one float per instance, 0 at build (081 F1b). Under 090 G1a, only the parts that could not be batched. */
   instancers: readonly InstancedMesh[];
+  /** 090 G1a: the batches (one `BatchedMesh` per shared material and attribute signature); empty unless the draw batched. */
+  batches: readonly BatchInfo[];
+  /** 090 G1a: one reach entry per (batch, chunk), which hides and shows only that chunk's instances. */
+  reach: readonly BatchReach[];
+  /** 090 G1a: what the batching did (dev diagnostic, read by `__restMerge()`); null when the draw did not batch. */
+  mergeStats: MergeStats | null;
   /** Where each instanced building's pieces are: floors first, in the list's order, then its ground pieces. */
   instances: ReadonlyMap<string, readonly BuildingInstance[]>;
   /** Every piece of every column, as listed; `pieces` of them are instanced (the rest are in columns that fell back to grey). */
@@ -525,7 +545,7 @@ const colId = (c: CityCell): string => `${c.i},${c.j}`;
  * pieces above the ground are not all loaded is one grey box from 0 to its roof piece's height, and none of its pieces is instanced, its ground piece included. Otherwise its ground piece is instanced (once,
  * for a `shopDouble`) when its root loaded and every column it fills is whole; when it is not drawn, the column has its ground slot as a grey box. A building's floors come first in its `instances`, then its ground pieces.
  */
-function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mass: CityMassLayer, roots: ReadonlyMap<CalibrationKey, Object3D>, colourways: ReadonlyMap<string, Texture> | undefined): BuildingsBuilt {
+function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mass: CityMassLayer, roots: ReadonlyMap<CalibrationKey, Object3D>, colourways: ReadonlyMap<string, Texture> | undefined, opts?: PlanDrawOptions): BuildingsBuilt {
   const draws = planPieceDraws(layer);
   const groundDraws = planGroundDraws(facades, layer);
   const columns = layer.columns!;
@@ -554,9 +574,23 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
   }
   const batches = new Map<string, Batch>();
   const taken = new Map<string, number>();
+  const bounds = opts && batchesStatic(opts.tier, opts.multiDraw) ? opts.mergeBounds : null;
+  const chunkOf = (pl: CityPlacement): string => `${Math.floor(pl.x_m / BUILDING_CHUNK_M)},${Math.floor(pl.z_m / BUILDING_CHUNK_M)}`;
+  // With bounds, a chunk is wanted when its square, grown by one chunk, meets them; a building is built whole when any of its pieces is in a wanted chunk, so its instance list keeps its offsets.
+  const wanted = (pl: CityPlacement): boolean => {
+    if (!bounds) return true;
+    const c = BUILDING_CHUNK_M * S;
+    const x0 = Math.floor(pl.x_m / BUILDING_CHUNK_M) * c;
+    const z0 = Math.floor(pl.z_m / BUILDING_CHUNK_M) * c;
+    return x0 + 2 * c >= bounds.minX && x0 - c <= bounds.maxX && z0 + 2 * c >= bounds.minY && z0 - c <= bounds.maxY;
+  };
+  const pending: { building: string; placement: CityPlacement }[] = [];
   const instanced = (building: string, placement: CityPlacement): void => {
+    pending.push({ building, placement });
+  };
+  const batchIn = (building: string, placement: CityPlacement): void => {
     const colourway = colourwayOf.get(building)!;
-    const id = `${placement.key}|${colourway}|${Math.floor(placement.x_m / BUILDING_CHUNK_M)},${Math.floor(placement.z_m / BUILDING_CHUNK_M)}`;
+    const id = `${placement.key}|${colourway}|${chunkOf(placement)}`;
     let batch = batches.get(id);
     if (!batch) {
       batch = { key: placement.key, colourway, placements: [] };
@@ -594,6 +628,8 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
     instanced(g.building, g.placement);
     groundPieces++;
   });
+  const live = new Set(pending.filter((x) => wanted(x.placement)).map((x) => x.building));
+  for (const x of pending) if (!bounds || live.has(x.building)) batchIn(x.building, x.placement);
   mesh.count = used;
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
@@ -621,30 +657,82 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
   };
   const yAxis = new Vector3(0, 1, 0);
   const at4 = new Matrix4();
+  interface Job {
+    id: string;
+    n: number;
+    batch: Batch;
+    placed: Matrix4[];
+    part: ReturnType<typeof meshParts>[number];
+    /** The part's material after painting (not yet its window-lit twin). */
+    material: Material | Material[];
+  }
+  // 090 G1a: materials that are the same in effect become one before painting, so the paint cache and the twins give one material per key. Only when batching; High is as on main.
+  const canonical = new Map<string, Material>();
+  const canon = (m: Material | Material[]): Material | Material[] => {
+    if (!bounds) return m;
+    const one = (x: Material): Material => {
+      const k = materialKey(x);
+      let c = canonical.get(k);
+      if (!c) canonical.set(k, (c = x));
+      return c;
+    };
+    return Array.isArray(m) ? m.map(one) : one(m);
+  };
+  const jobs: Job[] = [];
   for (const [id, batch] of batches) {
     const placed = batch.placements.map(({ placement: pl }) => new Matrix4().compose(new Vector3(pl.x_m * S, pl.y_m * S, pl.z_m * S), new Quaternion().setFromAxisAngle(yAxis, (pl.yaw_deg * Math.PI) / 180), new Vector3(S, S, S)));
     meshParts(roots.get(batch.key)!).forEach((part, n) => {
-      const painted = paintOf(part.mesh.material, batch.colourway);
-      const geo = new BufferGeometry();
-      for (const [name, attr] of Object.entries(part.mesh.geometry.attributes)) geo.setAttribute(name, attr);
-      geo.setIndex(part.mesh.geometry.index);
-      for (const g of part.mesh.geometry.groups) geo.addGroup(g.start, g.count, g.materialIndex);
-      geo.setAttribute(WINDOW_LEVEL, new InstancedBufferAttribute(new Float32Array(placed.length), 1));
-      const inst = new InstancedMesh(geo, Array.isArray(painted) ? painted.map(lit) : lit(painted), placed.length);
-      inst.name = `buildings:${id}:${n}`;
-      inst.raycast = () => {};
-      placed.forEach((w, k) => {
-        inst.setMatrixAt(k, at4.multiplyMatrices(w, part.local));
-        const { building: who, order } = batch.placements[k]!;
-        const list = instanceSlots.get(who) ?? [];
-        list.push({ order, part: n, at: { mesh: inst, index: k } });
-        instanceSlots.set(who, list);
-      });
-      inst.instanceMatrix.needsUpdate = true;
-      inst.computeBoundingSphere();
-      instancers.push(inst);
+      jobs.push({ id, n, batch, placed, part, material: paintOf(canon(part.mesh.material), batch.colourway) });
     });
   }
+  const note = (who: string, order: number, part: number, at: BuildingInstance): void => {
+    const list = instanceSlots.get(who) ?? [];
+    list.push({ order, part, at });
+    instanceSlots.set(who, list);
+  };
+  // 090 G1a: one BatchedMesh per (material, attribute signature); what cannot be batched (a transparent material) stays an instancer below.
+  const batchTwins: Material[] = [];
+  const baked = bounds
+    ? buildBatches(
+        jobs.map((j): BatchInput => ({ chunk: j.id.slice(j.id.lastIndexOf("|") + 1), geometry: j.part.mesh.geometry, material: j.material, matrices: j.placed.map((w) => new Matrix4().multiplyMatrices(w, j.part.local)) })),
+        (m, levels) => {
+          const t = windowLit(m, levels);
+          if (t !== m) batchTwins.push(t);
+          return t;
+        },
+        (k) => `buildings:batch:${k}`,
+      )
+    : null;
+  const keptSet = new Set(baked ? baked.kept : []);
+  jobs.forEach((jb, ji) => {
+    const { id, n, batch, placed, part, material: painted } = jb;
+    if (baked && !keptSet.has(ji)) {
+      baked.at[ji]!.forEach((r, k) => {
+        const { building: who, order } = batch.placements[k]!;
+        const [r0, ...rest] = r;
+        note(who, order, n, { mesh: r0!.mesh, index: r0!.index, ...(rest.length > 0 ? { also: rest } : {}) });
+      });
+      return;
+    }
+    const material = Array.isArray(painted) ? painted.map(lit) : lit(painted);
+    const geo = new BufferGeometry();
+    for (const [name, attr] of Object.entries(part.mesh.geometry.attributes)) geo.setAttribute(name, attr);
+    geo.setIndex(part.mesh.geometry.index);
+    for (const g of part.mesh.geometry.groups) geo.addGroup(g.start, g.count, g.materialIndex);
+    geo.setAttribute(WINDOW_LEVEL, new InstancedBufferAttribute(new Float32Array(placed.length), 1));
+    const inst = new InstancedMesh(geo, material, placed.length);
+    inst.name = `buildings:${id}:${n}`;
+    inst.raycast = () => {};
+    placed.forEach((w, k) => {
+      inst.setMatrixAt(k, at4.multiplyMatrices(w, part.local));
+      const { building: who, order } = batch.placements[k]!;
+      note(who, order, n, { mesh: inst, index: k });
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    instancers.push(inst);
+  });
+  const batchList: BatchInfo[] = baked ? baked.batches : [];
   // A building's instances in the order its pieces were listed (floors, then ground), each piece's sub-meshes in turn.
   const instances = new Map<string, BuildingInstance[]>();
   for (const [who, list] of instanceSlots) instances.set(who, list.sort((a, b) => a.order - b.order || a.part - b.part).map((x) => x.at));
@@ -652,12 +740,20 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
     whole,
     buildings: {
       instancers,
+      batches: batchList,
+      reach: baked ? baked.reach : [],
+      mergeStats: baked ? baked.stats : null,
       instances,
       draws,
       pieces,
       groundDraws,
       groundPieces,
       dispose() {
+        for (const b of batchList) {
+          b.mesh.dispose();
+          b.levels?.dispose();
+        }
+        for (const t of batchTwins) t.dispose();
         for (const m of instancers) {
           m.dispose();
           // The geometry's position, normal, uv and index belong to the cached root: let go of them, and free only the window level the city made.
@@ -1171,7 +1267,7 @@ const NO_PROPS: readonly PropPlace[] = [];
  * `walls`, `roofs` and `novelty` lists (H1b to H1c), and the ground layer's `props` (I). Draws only: it reads the layers and writes none. Throws `PlanStopError` where a layer does not say how to draw something, and where
  * `planAudit` (R12) finds a never-used key.
  */
-export function plan3dGroups(plan: CityPlan, roots: ReadonlyMap<CalibrationKey, Object3D>, entries: ReadonlyMap<CalibrationKey, AssetEntry>, colourways?: ReadonlyMap<string, Texture>, stopAtlas?: Texture, tech?: PlanTech, job?: CircuitJob, chunk_m?: number): PlanDraw {
+export function plan3dGroups(plan: CityPlan, roots: ReadonlyMap<CalibrationKey, Object3D>, entries: ReadonlyMap<CalibrationKey, AssetEntry>, colourways?: ReadonlyMap<string, Texture>, stopAtlas?: Texture, tech?: PlanTech, job?: CircuitJob, chunk_m?: number, opts?: PlanDrawOptions): PlanDraw {
   const { streets, mass, edge, buildings, facades, ground: groundLayer } = plan.layers;
   if (!streets || !mass || !edge || !buildings || !facades || !groundLayer) throw new PlanStopError("the plan has no streets, mass, edge, buildings, facades and ground layers to draw", []);
   if (!edge.ground || !edge.kerb) throw new PlanStopError("the edge layer has no ground and kerb (stage 4 writes them from D2)", []);
@@ -1200,7 +1296,7 @@ export function plan3dGroups(plan: CityPlan, roots: ReadonlyMap<CalibrationKey, 
   );
   const items = massInteriorItems(mass);
   const interior = interiorGroupOf(items, NO_PROPS, [], [], plan.options.seed, roots, entries, INTERIOR_DRAW_CALLS_MAX);
-  const built = buildingBoxes(buildings, facades, mass, roots, colourways);
+  const built = buildingBoxes(buildings, facades, mass, roots, colourways, opts);
   const dressDraws = planDressDraws(plan);
   const propDraws = planPropDraws(plan);
   const dress = dressStage(dressDraws, roots, built.whole, chunk_m);
@@ -1235,7 +1331,7 @@ export function plan3dGroups(plan: CityPlan, roots: ReadonlyMap<CalibrationKey, 
   const circuit = plan.layers.circuit ? circuitGroup(circuitDraws(plan.layers.circuit, streets, job), roots, chunk_m) : null;
   const group = new Group();
   group.name = "plan3d";
-  group.add(tiles.group, interior.group, ...built.buildings.instancers, built.grey.mesh, dress.group, furniture.group);
+  group.add(tiles.group, interior.group, ...built.buildings.instancers, ...built.buildings.batches.map((b) => b.mesh), built.grey.mesh, dress.group, furniture.group);
   if (circuit) group.add(circuit.group);
   if (techDrawn) group.add(techDrawn.group);
   if (holdoutDrawn) group.add(holdoutDrawn.group);
