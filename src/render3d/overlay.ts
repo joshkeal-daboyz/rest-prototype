@@ -14,6 +14,7 @@ import type { LoadPreview } from "../core/preview";
 import type { GlyphSpec, GlyphType } from "./glyphs";
 import { GROUND_POLE_ATTACH_UP_M, type GroundPoleKey } from "../core/powerpoles";
 import { nodeLook, type NodeLook } from "./look";
+import { slotColour } from "./sourcecolour";
 import { timerNextShows, timerRing, type TimerRing } from "./timerring";
 
 /** An icon's nudge, in CSS px, when it sits closer than its own size to an earlier one. */
@@ -154,7 +155,7 @@ export function placePoint(place: CityNodePlace, layer: CityCircuitLayer, out: W
   return false;
 }
 
-function specOf(n: GridNode, state: GridState, look: NodeLook, targets: ReadonlySet<string>): GlyphSpec {
+function specOf(n: GridNode, state: GridState, look: NodeLook, targets: ReadonlySet<string>, ring?: string): GlyphSpec {
   const bs = n.type === "battery" ? state.batteries.get(n.id) : undefined;
   return {
     type: n.type,
@@ -166,6 +167,7 @@ function specOf(n: GridNode, state: GridState, look: NodeLook, targets: Readonly
     target: n.type === "lamp" && targets.has(n.id),
     charge: bs && bs.capacity > 0 ? bs.charge / bs.capacity : 0,
     faulted: look.faulted && n.type !== "fusebox" && n.type !== "junction",
+    ...(ring ? { ring } : {}),
   };
 }
 
@@ -176,6 +178,7 @@ function specOf(n: GridNode, state: GridState, look: NodeLook, targets: Readonly
 export function overlayIcons(converted: CityPuzzleConverted, state: GridState, project: Project, ctx: OverlayContext): OverlayIcon[] {
   const puzzle = converted.puzzle;
   const targets = new Set<string>(puzzle.target ?? []);
+  const feedIds = puzzle.nodes.filter((n) => n.type === "feed").map((n) => n.id);
   const size = iconSize(ctx);
   const hit = size < OVERLAY_HIT_PX ? OVERLAY_HIT_PX : size;
   const w: World = { x: 0, y: 0, z: 0 };
@@ -201,7 +204,7 @@ export function overlayIcons(converted: CityPuzzleConverted, state: GridState, p
       break;
     }
     const look = nodeLook(state, n.id);
-    const spec = specOf(n, state, look, targets);
+    const spec = specOf(n, state, look, targets, n.type === "feed" && feedIds.length >= 2 ? slotColour(feedIds.indexOf(n.id)).css : undefined);
     const readout = n.type === "breaker" && n.timer ? state.timers.get(n.id) : undefined;
     if (n.type === "breaker" && n.timer && readout) {
       out.push({ id: n.id, type: n.type, x, y, size, hit, look, spec, ring: timerRing(n.timer, readout, state.clock), pulse: ctx.pulseOf?.(n.id, readout.closed, state.clock, ctx.time) ?? 0 });

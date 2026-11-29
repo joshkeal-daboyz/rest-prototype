@@ -297,6 +297,8 @@ export interface GlyphSpec {
   charge: number;
   /** A readable fault is marked on it: a red X. */
   faulted: boolean;
+  /** 088 A5: a power source's ring colour (`#rrggbb`) on a map with two or more power sources. Absent otherwise. */
+  ring?: string;
 }
 
 /**
@@ -316,6 +318,13 @@ export function drawNodeGlyph(c: GlyphContext, spec: GlyphSpec, x: number, y: nu
   switch (spec.type) {
     case "feed":
       drawFeedGlyph(c, 0, 0, spec.live);
+      if (spec.ring) {
+        c.strokeStyle = spec.ring;
+        c.lineWidth = 3;
+        c.beginPath();
+        c.arc(0, 0, 22, 0, Math.PI * 2);
+        c.stroke();
+      }
       break;
     case "breaker":
       drawBreakerGlyph(c, 0, 0, spec.closed, spec.live);
