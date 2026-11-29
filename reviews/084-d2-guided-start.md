@@ -1,6 +1,6 @@
 ticket: 084-d2-guided-start
-assessment: partly
-must-fix: 3
+assessment: meets
+must-fix: 0
 
 ## What the ticket asked for, as I understood it
 On s01 to s03, until the stage is won once, the file's guide shows one step at a time in C's bubble, pointing at its control and waiting for its `until` (Josh: explain and wait for Next until the last step, which waits for the job), with Skip, restarted by the puzzle's Reset and not by Undo. While it runs C's callouts are blocked, and when it ends every kind its steps point at counts as seen. Nothing shows during the Relight or on the win splash. A step pointing off screen centres its point.
@@ -41,3 +41,22 @@ On s01 to s03, until the stage is won once, the file's guide shows one step at a
 1. The criterion 2 case does not show C's callouts blocked while the guide runs. The block is `main.ts`'s `blocked: ... || guideView !== null` and `mountCallout`'s guide branch, so asserting `nextCallout(anchors, seen, true)` would only repeat C's case (b). If a check is wanted, it is `run.update(...) !== null` while a step shows, which the case already asserts. Left as is, it is acceptable; say so in the PR.
 2. s02's step 3 waits for `throw: sw_corner`. A player who throws `sw_corner` during steps 1 or 2 has that event dropped (`guideStep` uses an event only on the step it meets), so at step 3 they must throw it again, sending the power back, and the step after it ("Building 2 went dark...") is then wrong on screen. That is the puzzle's choice of `until` rather than D2's, and it fits Josh's "Explain only" ruling for T2a or a D1 follow-up to make every step but the last `next`. Worth a line in the ticket.
 3. `main.ts` passes `mayRun: () => true` explicitly, the same as the default. It is harmless, but T3 then edits a line that already says what the default says; dropping it leaves one place where the hook's default lives.
+
+## Round 2 (commit b5c778b)
+must-fix: 0
+
+Round 1 was `assessment: partly`, `must-fix: 3`; the header above is now round 2's. Diffed against the merge base `5909a36`, since the branch has not merged the latest main.
+
+**Must fix 1, a win before the last step.** Fixed. `createGuideRun.update` (`src/ui/onboarding.ts`) now ends the run, as Skip does, as soon as `state.complete` is true, on whatever step it is on, and returns null; `end()` calls `markSeen`. `main.ts` feeds `complete: state.complete` every frame, including during the Relight (`s.guide.update(...)` runs before `relighting` hides the view), so the winning frame ends it. After the win the run is inactive, so `guideView` is null and the callouts are no longer held; Replay's `play:click reset` finds `guideEligible()` false and does not restart it. Test: the second half of "the guide run" case wins on step 1 (a `next` step), expects null, the kinds marked, and null again on a later frame. On the round 1 code this would have returned step 1's frame, so it fails on the broken rule.
+
+**Must fix 2, off-screen non-goal steps.** Fixed as asked: `main.ts` now calls `s.renderer.centreOn(at)` when `!anchors.some((x) => x.id === at && x.onScreen)`, on the step's start only (`at !== s.guideAt`). `centreOn` (`src/render3d/cityview.ts:1734`) looks the id up in lamp places and node pieces and returns the current pan for an unknown id, so an id with no piece is harmless. Not unit-tested (it is wiring in `main.ts`); acceptable.
+
+**Must fix 3, kinds from the last frame only.** Fixed. The run gathers, on every live frame, the kind of every anchor whose id is any step's `at` (`pointAt`, `pointed`), resets it on `restart` and after `end`, and marks the union. `kindsAt` and `lastAnchors` are gone; nothing else used `kindsAt` (grep of `src/`). Test: breaker on frame 1, switch on frame 2, empty anchors on the winning frame, marked `["breaker", "switch"]`; the round 1 code would have marked `[]`. A step whose point is never on screen while the guide runs is still not marked; that is what round 1 asked for and is the limit of reading kinds from drawn symbols, not a new blocker.
+
+**Could improve 3** (the explicit `mayRun`) was taken: `main.ts` leaves the default to `createGuideRun` with a comment for T3.
+
+**Count.** Still 2 cases added against the merge base (`it(` in the diff's added lines; none removed); the new checks went into the existing case. `npx vitest run --maxWorkers=2 src/ui/onboarding.test.ts`: 5 passed, 601 ms.
+
+**Files.** The fix touches only `src/main.ts`, `src/ui/onboarding.ts` and its test. No new rule conflicts; `src/grid/` and `src/night/` untouched.
+
+Round 1's Could improve 1 and 2 stand as optional.
