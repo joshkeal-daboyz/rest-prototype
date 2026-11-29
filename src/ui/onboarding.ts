@@ -4,9 +4,13 @@
  * with the bubble's DOM; the renderer reports where each symbol stands (`MapSymbols.symbols()`), and main.ts passes that in.
  *
  * Josh, 28 Nov 2026, on cards: "First-time labels (Recommended)"; "Power source (Recommended)": every line says "power source", never "feed".
+ *
+ * The guided start (084 D2) lives here too: a stage's guide steps show in this same bubble, one at a time, and hold the callouts until the guide ends.
+ * Josh, 28 Nov 2026, on his answers: the guide only explains and waits for Next until its last step; it runs until the stage is won once, with Skip, and
+ * restarts on Reset.
  */
 
-import type { SymbolAnchor, SymbolKind } from "../core";
+import type { GuideStep, GuideUntil, SymbolAnchor, SymbolKind } from "../core";
 import type { Rect as BlockRect } from "./blockers";
 import { promptPosition, type Rect } from "./logic";
 import type { StorageLike } from "./logic";
@@ -128,6 +132,8 @@ export interface CalloutFrame {
   readonly blocked: boolean;
   /** The HUD's and parts panel's rects (blockers.ts format, canvas CSS px). The bubble is placed clear of them and of its anchor's hit circle. */
   readonly avoid: readonly BlockRect[];
+  /** The guide's step to show in the bubble this frame (084 D2), or null. While set, the bubble shows the step, not a callout. */
+  readonly guide?: GuideFrame | null;
 }
 
 /** The callout bubble for one open map. `update` returns the id the overlay should focus (`MapOverlay.focus`), or null. */
@@ -140,6 +146,153 @@ export interface CalloutHost {
   dispose(): void;
 }
 
+/** The buttons a guide step's bubble passes back: Next (on a step that waits for it) and Skip guide. */
+export interface GuideActions {
+  next(): void;
+  skip(): void;
+}
+
+// ---- The guided start (084 D2) ----
+
+/** What the player did, as the guide reads it. main.ts translates the bus's events into these. `automatic` is a timer's flip or a spring's return: not the player. */
+export type GuideEvent =
+  | { readonly kind: "next" }
+  | { readonly kind: "throw"; readonly id: string; readonly automatic: boolean }
+  | { readonly kind: "repair"; readonly at: string };
+
+/** The grid state a guide step may wait on. `lit` is the lit lamps; a brownout means none counts (084 D2's `lit`). */
+export interface GuideState {
+  readonly lit: ReadonlySet<string>;
+  readonly brownout: boolean;
+  readonly complete: boolean;
+}
+
+/** Whether a step's `until` is met by the event (the one just happened) or by the state (already true). */
+function untilMet(until: GuideUntil, event: GuideEvent | null, state: GuideState): boolean {
+  if ("next" in until) return event?.kind === "next";
+  if ("throw" in until) return event?.kind === "throw" && event.id === until.throw && !event.automatic;
+  if ("repair" in until) return event?.kind === "repair" && event.at === until.repair;
+  if ("lit" in until) return !state.brownout && state.lit.has(until.lit);
+  return state.complete;
+}
+
+/**
+ * The index of the guide's current step after `event` and `state` (084 D2 criterion 1). The event is used once, by the first step it meets; a step whose
+ * condition is already true when it is reached is passed at once. Returns `guide.length` when every step is done.
+ */
+export function guideStep(guide: readonly GuideStep[], index: number, event: GuideEvent | null, state: GuideState): number {
+  let i = index;
+  let pending = event;
+  while (i < guide.length) {
+    const until = guide[i]?.until;
+    if (until === undefined) break;
+    if (pending !== null && untilMet(until, pending, state)) {
+      pending = null;
+      i++;
+    } else if (untilMet(until, null, state)) {
+      i++;
+    } else {
+      break;
+    }
+  }
+  return i;
+}
+
+/** The guide's step, as the bubble shows it: its text, the point it aims at, whether it waits for Next, and where it is in the guide (1-based). */
+export interface GuideFrame {
+  readonly text: string;
+  readonly at: string | null;
+  readonly next: boolean;
+  readonly step: number;
+  readonly steps: number;
+}
+
+export interface GuideRunOptions {
+  readonly steps: readonly GuideStep[];
+  /** Called once when the guide ends (its last step, or Skip) with the kinds its steps point at: they count as seen. */
+  readonly markSeen: (kinds: readonly SymbolKind[]) => void;
+  /**
+   * Whether the guide may run now. Ticket 084 T3 holds it here until the tips box closes (the box goes first, then the guide). Default: always.
+   * While false, `update` shows nothing and the queued events wait.
+   */
+  readonly mayRun?: () => boolean;
+}
+
+/** One stage's guide, run by the page: started by the stage's first open and by Reset, fed the bus's events and the grid state each frame. */
+export interface GuideRun {
+  /** Starts the guide again at step 1 (on a stage with no win yet). Undo does not call it. */
+  restart(): void;
+  /** The player pressed the shown step's Next button. */
+  next(): void;
+  /** The player pressed Skip guide: the guide ends and its kinds count as seen. */
+  skip(): void;
+  /** A bus event for the guide. Applied on the next `update`. */
+  event(ev: GuideEvent): void;
+  /** Once per frame: applies the queued events, and returns the step to show, or null (not running, held, or just ended). */
+  update(state: GuideState, anchors: readonly SymbolAnchor[]): GuideFrame | null;
+}
+
+/**
+ * A stage's guide run (084 D2). Inactive until `restart`. It ends after its last step, on Skip, or as soon as the job completes (a win on any step), and
+ * then marks every kind its steps point at seen, once: the kinds seen on any frame while it ran, not only the last frame's.
+ */
+export function createGuideRun(opts: GuideRunOptions): GuideRun {
+  const { steps, markSeen } = opts;
+  const mayRun = opts.mayRun ?? (() => true);
+  // The ids the steps point at; a frame's anchors on these ids add their kinds to `pointed`.
+  const pointAt = new Set<string>();
+  for (const step of steps) if (step.at !== null) pointAt.add(step.at);
+  let active = false;
+  let index = 0;
+  let queued: GuideEvent[] = [];
+  let pointed = new Set<SymbolKind>();
+
+  const end = (): void => {
+    active = false;
+    queued = [];
+    const kinds = [...pointed];
+    pointed = new Set<SymbolKind>();
+    markSeen(kinds);
+  };
+
+  return {
+    restart() {
+      active = true;
+      index = 0;
+      queued = [];
+      pointed = new Set<SymbolKind>();
+    },
+    next() {
+      if (active) queued.push({ kind: "next" });
+    },
+    skip() {
+      if (active) end();
+    },
+    event(ev) {
+      if (active) queued.push(ev);
+    },
+    update(state, anchors) {
+      if (!active || !mayRun()) return null;
+      for (const a of anchors) if (pointAt.has(a.id)) pointed.add(a.kind);
+      // The job completing ends the guide on whatever step it is on: the stage is won, and the Relight and the splash take over.
+      if (state.complete) {
+        end();
+        return null;
+      }
+      for (const ev of queued) index = guideStep(steps, index, ev, state);
+      queued = [];
+      index = guideStep(steps, index, null, state);
+      if (index >= steps.length) {
+        end();
+        return null;
+      }
+      const step = steps[index];
+      if (!step) return null;
+      return { text: step.text, at: step.at, next: "next" in step.until, step: index + 1, steps: steps.length };
+    },
+  };
+}
+
 /** The hit circle a callout keeps clear of: the renderer's 44 px hit target, as a square around the anchor (CSS px). */
 const ANCHOR_CLEAR_PX = 22;
 /** How far the bubble sits from its anchor, clear of the hit circle. */
@@ -147,9 +300,16 @@ const BUBBLE_OFFSET_PX = 26;
 
 /**
  * Mounts the bubble in `root` (the ui layer, which covers the canvas exactly). `seen` is the session's set, mutated in place and saved with `save`
- * whenever a kind is marked seen. Its text is in the DOM so a screen reader reads it; "Got it" is a button, so Tab and Enter work.
+ * whenever a kind is marked seen. Its text is in the DOM so a screen reader reads it; every button is a button, so Tab and Enter work.
+ * `guide` gets the Next and Skip buttons of a guide step (084 D2); a callout shows "Got it" only.
  */
-export function mountCallout(root: HTMLElement, names: ReadonlyMap<string, string>, seen: Set<SymbolKind>, save: (seen: ReadonlySet<SymbolKind>) => void): CalloutHost {
+export function mountCallout(
+  root: HTMLElement,
+  names: ReadonlyMap<string, string>,
+  seen: Set<SymbolKind>,
+  save: (seen: ReadonlySet<SymbolKind>) => void,
+  guide: GuideActions,
+): CalloutHost {
   const node = document.createElement("div");
   node.className = "callout";
   node.setAttribute("role", "note");
@@ -160,7 +320,15 @@ export function mountCallout(root: HTMLElement, names: ReadonlyMap<string, strin
   const gotIt = document.createElement("button");
   gotIt.type = "button";
   gotIt.textContent = "Got it";
-  node.append(text, gotIt);
+  const nextButton = document.createElement("button");
+  nextButton.type = "button";
+  nextButton.textContent = "Next";
+  nextButton.hidden = true;
+  const skipButton = document.createElement("button");
+  skipButton.type = "button";
+  skipButton.textContent = "Skip guide";
+  skipButton.hidden = true;
+  node.append(text, gotIt, nextButton, skipButton);
   root.append(node);
 
   let shown: CalloutPick | null = null;
@@ -172,14 +340,43 @@ export function mountCallout(root: HTMLElement, names: ReadonlyMap<string, strin
     node.hidden = true;
   };
   gotIt.addEventListener("click", markSeen);
+  nextButton.addEventListener("click", () => guide.next());
+  skipButton.addEventListener("click", () => guide.skip());
 
   const localOf = (r: DOMRect): BlockRect => {
     const bounds = root.getBoundingClientRect();
     return { left: r.left - bounds.left, top: r.top - bounds.top, right: r.right - bounds.left, bottom: r.bottom - bounds.top };
   };
 
+  /** Places the bubble beside a point, clear of the HUD's rects and of the point's hit circle. */
+  const place = (x: number, y: number, avoid: readonly BlockRect[]): void => {
+    const bounds = root.getBoundingClientRect();
+    const clear: Rect = { left: x - ANCHOR_CLEAR_PX, top: y - ANCHOR_CLEAR_PX, width: ANCHOR_CLEAR_PX * 2, height: ANCHOR_CLEAR_PX * 2 };
+    const rects: Rect[] = [clear, ...avoid.map((r) => ({ left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top }))];
+    const spot = promptPosition({ x, y }, { width: bounds.width, height: bounds.height }, { width: node.offsetWidth, height: node.offsetHeight }, BUBBLE_OFFSET_PX, 8, rects);
+    node.style.left = `${spot.left}px`;
+    node.style.top = `${spot.top}px`;
+  };
+
   return {
     update(frame) {
+      if (frame.guide) {
+        // A guide step (084 D2) takes the bubble: no callout is shown while it runs, and the step's buttons are Next (when it waits for it) and Skip.
+        const g = frame.guide;
+        shown = null;
+        text.textContent = g.text;
+        gotIt.hidden = true;
+        nextButton.hidden = !g.next;
+        skipButton.hidden = false;
+        node.hidden = false;
+        const a = g.at === null ? undefined : frame.anchors.find((x) => x.id === g.at && x.onScreen);
+        const bounds = root.getBoundingClientRect();
+        place(a ? a.x : bounds.width / 2, a ? a.y : bounds.height / 2, frame.avoid);
+        return g.at;
+      }
+      gotIt.hidden = false;
+      nextButton.hidden = true;
+      skipButton.hidden = true;
       // A callout that is still due stays put while its anchor is on screen; otherwise the next due one takes its place.
       const current = shown && !frame.blocked && !seen.has(shown.kind) ? frame.anchors.find((a) => a.kind === shown?.kind && a.onScreen) : undefined;
       const pick: CalloutPick | null = current && shown ? { kind: shown.kind, anchor: current } : nextCallout(frame.anchors, seen, frame.blocked);
@@ -193,14 +390,8 @@ export function mountCallout(root: HTMLElement, names: ReadonlyMap<string, strin
         text.textContent = calloutLine(pick.kind, pick.anchor.id, names);
       }
       node.hidden = false;
-      const bounds = root.getBoundingClientRect();
-      const a = pick.anchor;
-      const clear: Rect = { left: a.x - ANCHOR_CLEAR_PX, top: a.y - ANCHOR_CLEAR_PX, width: ANCHOR_CLEAR_PX * 2, height: ANCHOR_CLEAR_PX * 2 };
-      const avoid: Rect[] = [clear, ...frame.avoid.map((r) => ({ left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top }))];
-      const spot = promptPosition({ x: a.x, y: a.y }, { width: bounds.width, height: bounds.height }, { width: node.offsetWidth, height: node.offsetHeight }, BUBBLE_OFFSET_PX, 8, avoid);
-      node.style.left = `${spot.left}px`;
-      node.style.top = `${spot.top}px`;
-      return a.id;
+      place(pick.anchor.x, pick.anchor.y, frame.avoid);
+      return pick.anchor.id;
     },
     dismiss() {
       markSeen();
