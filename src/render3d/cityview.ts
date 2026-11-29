@@ -1657,8 +1657,10 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         const changed = !keyHeld || !sameDrawKey(keyDrawn, k);
         // Alive in the scene: a powered line's pulses, a spark, a blow or a particle, a flicker (brownout), the cue's motion, the Relight. Alive in the overlay alone: the idle pulse, a timer's ring.
         const sceneAnim = state.powered.size > 0 || state.sparking.size > 0 || state.brownout || cueScratch.length > 0 || blows.length > 0 || (fx?.alive() ?? 0) > 0 || fxMode === "all" || plan_ !== null;
+        // The overlay's time-driven pieces: a timer's ring, an icon's idle pulse, a dark goal's star, name pill and edge arrow (pulse < 1 on the last drawn markers).
         let overlayAnim = state.timers.size > 0;
         for (let i = 0; i < icons.length && !overlayAnim; i++) overlayAnim = icons[i]!.idle !== undefined;
+        for (let i = 0; i < markers.length && !overlayAnim; i++) overlayAnim = markers[i]!.pulse < 1;
         if (!drawDue(keyHeld ? keyDrawn : null, k, sceneAnim || overlayAnim, timeSeconds, lastDrawnS, ANIMATION_HZ)) {
           lastCalls = 0;
           lastTriangles = 0;
