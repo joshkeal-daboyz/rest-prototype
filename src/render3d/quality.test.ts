@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Group, Mesh, Scene } from "three";
-import { chooseQuality, freezeStatic, qualityFromAddress, reachVisible } from "./quality";
+import { chooseQuality, createTimingRing, freezeStatic, medianOf, pushTiming, qualityFromAddress, reachVisible } from "./quality";
 
 const UHD615 = "ANGLE (Intel, Intel(R) UHD Graphics 615 (0x0000591E) Direct3D11 vs_5_0 ps_5_0, D3D11)";
 const LAPTOP_GO = "ANGLE (Intel, Intel(R) UHD Graphics (0x00008A56) Direct3D11 vs_5_0 ps_5_0, D3D11)";
@@ -61,5 +61,17 @@ describe("reach and frozen matrices (084 F2b)", () => {
     group.position.set(100, 0, 0);
     scene.updateMatrixWorld();
     expect(child.matrixWorld.elements.slice(12, 15)).toEqual([5, 3, 0]);
+  });
+});
+
+describe("timing ring (090 D1)", () => {
+  it("is null before 60 timings, then the median of the last 60, wrapping", () => {
+    const ring = createTimingRing();
+    for (let i = 1; i <= 59; i++) pushTiming(ring, i);
+    expect(medianOf(ring)).toBeNull();
+    pushTiming(ring, 60);
+    expect(medianOf(ring)).toBe(31);
+    for (let i = 0; i < 60; i++) pushTiming(ring, 5);
+    expect(medianOf(ring)).toBe(5);
   });
 });

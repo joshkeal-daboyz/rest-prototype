@@ -4,7 +4,7 @@
  * prompt from the play layer.
  */
 
-import type { AudioControl, FeedInfo, Part } from "../core";
+import { RENDER_TEST_OFF, type AudioControl, type CityDrawTest, type FeedInfo, type FrameDetails, type Part, type RenderTest } from "../core";
 import type { Grid } from "../grid";
 import type { MapPlay } from "../play";
 import {
@@ -47,11 +47,14 @@ import {
 import { capacityRowsKey, setAttr, setClass, setProp, setText, targetRowsKey } from "./frame";
 import { loadKeyText } from "./preview";
 import {
+  frameDetailsText,
   frameRateText,
   graphicsOptions,
   GRAPHICS_NOTE,
+  readFrameDetailsShown,
   readFrameRateShown,
   readQuality,
+  writeFrameDetailsShown,
   writeFrameRateShown,
   writeQuality,
 } from "./quality";
@@ -76,6 +79,16 @@ export interface UIDeps {
    * reloads the page, because antialias is fixed when the context is made.
    */
   graphics?: { chosen: QualityTier; onChange(): void } | undefined;
+  /**
+   * The performance test's switches (090 D2) as the view has them now; a new stage passes the current test, so the rows match the view. Absent
+   * means the game as it is (RENDER_TEST_OFF).
+   */
+  renderTest?: RenderTest;
+  /**
+   * The performance test rows (090 D2) are drawn only when this is given. Called with the whole test each time a row is pressed; main.ts
+   * passes it to the view live. Hiding the rows (unticking "Show frame rate" or "Show details") calls it with RENDER_TEST_OFF.
+   */
+  onRenderTest?(test: RenderTest): void;
   /**
    * A "Priests want lit" entry was hovered or focused (ticket 024 B): its lamp id, or null when it was left.
    * main.ts carries the highlight to the map and calls ui.highlight back.
@@ -126,6 +139,13 @@ export interface UI {
   showTipsButton(on: boolean): void;
   /** The frames per second for the "Show frame rate" readout (084 F3). Drawn only while the option is on; main.ts calls it twice a second. */
   setFrameRate(fps: number): void;
+  /**
+   * The two-line detailed readout (090 D2) while "Show details" is on, else the plain fps. Null: the plain readout. main.ts calls it with the
+   * same twice-a-second timing as setFrameRate, and only while `detailsShown()`.
+   */
+  setFrameDetails(d: FrameDetails | null): void;
+  /** True while "Show frame rate" and "Show details" are both on (090 D2). */
+  detailsShown(): boolean;
   /** The parts panel as a callout anchor (084 I): its right edge, halfway up, while the player carries a part; null otherwise. Measured each call. */
   partsAnchor(): CalloutAnchor | null;
   /** Brightens the parts panel's border and rings it while its callout shows (084 I); off when `on` is false. */
@@ -276,8 +296,13 @@ const SOUND_CSS = `
 .graphics-note { margin: 0; font-size: 12px; }
 .frame-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-dim); }
 .frame-toggle input { margin: 0; }
-.frame-rate { position: absolute; right: 62px; bottom: 24px; padding: 2px 6px; font-size: 13px; color: var(--ink-dim); background: #141b24; border-radius: 6px; pointer-events: none; }
+.frame-rate { position: absolute; right: 62px; bottom: 24px; padding: 2px 6px; font-size: 13px; color: var(--ink-dim); background: #141b24; border-radius: 6px; pointer-events: none; white-space: pre-line; max-width: 60vw; }
 #ui .frame-rate[hidden] { display: none; }
+#ui .details-toggle[hidden], #ui .perf-test[hidden] { display: none; }
+.perf-test { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-dim); }
+.perf-test-label { font-weight: 600; }
+.perf-row { display: flex; flex-direction: column; gap: 4px; }
+.perf-row-label { font-size: 12px; }
 @media (max-width: 600px) {
   #ui .action { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; }
   #ui .action-tips::before { content: "?"; font-weight: 600; }
@@ -322,6 +347,8 @@ interface SoundControls {
   render(): void;
   /** True while the popover is open. */
   isOpen(): boolean;
+  /** True while "Show frame rate" and "Show details" are both on: the two-line readout is wanted. */
+  detailsShown(): boolean;
 }
 
 /** Pointer and key listeners on the document for the sound popover, removed when the map is switched. */
@@ -337,6 +364,7 @@ function mountSound(
   splashOpen: () => boolean,
   graphics: UIDeps["graphics"],
   frameReadout: HTMLElement,
+  renderTest: { start: RenderTest; onChange(test: RenderTest): void } | undefined,
 ): SoundControls {
   ensureSoundStyle();
   const dock = el("div", "sound-dock");
@@ -392,14 +420,89 @@ function mountSound(
   frameBox.type = "checkbox";
   frameBox.checked = readFrameRateShown(browserStorage());
   frameToggle.append(frameBox, " Show frame rate");
+
+  // "Show details" (090 D2): under the frame rate, drawn only while that is on. Its performance test rows are drawn only while both are on.
+  const detailsToggle = el("label", "frame-toggle details-toggle");
+  const detailsBox = el("input");
+  detailsBox.type = "checkbox";
+  detailsBox.checked = readFrameDetailsShown(browserStorage());
+  detailsToggle.append(detailsBox, " Show details");
+
+  // The performance test (090 D2): City (All, Puzzle only, Off) and Overlay (On, Off). Live; the whole test goes to main.ts on each press.
+  let test: RenderTest = { ...(renderTest?.start ?? RENDER_TEST_OFF) };
+  const cityButtons: { value: CityDrawTest; node: HTMLButtonElement }[] = [];
+  const overlayButtons: { value: boolean; node: HTMLButtonElement }[] = [];
+  const testGroup = el("div", "perf-test");
+  testGroup.setAttribute("role", "group");
+  testGroup.setAttribute("aria-label", "Performance test");
+  testGroup.append(el("span", "perf-test-label", "Performance test"));
+  if (renderTest) {
+    const cityOptions: [CityDrawTest, string][] = [
+      ["all", "All"],
+      ["puzzle", "Puzzle only"],
+      ["none", "Off"],
+    ];
+    testGroup.append(testRow("City", cityOptions.map(([value, label]) => {
+      const button = el("button", "graphics-option", label);
+      button.type = "button";
+      button.addEventListener("click", () => pickTest({ ...test, city: value }));
+      cityButtons.push({ value, node: button });
+      return button;
+    })));
+    const overlayOptions: [boolean, string][] = [
+      [true, "On"],
+      [false, "Off"],
+    ];
+    testGroup.append(testRow("Overlay", overlayOptions.map(([value, label]) => {
+      const button = el("button", "graphics-option", label);
+      button.type = "button";
+      button.addEventListener("click", () => pickTest({ ...test, overlay: value }));
+      overlayButtons.push({ value, node: button });
+      return button;
+    })));
+    testGroup.append(el("p", "graphics-note", "Resets when the page reloads."));
+  }
+
   frameBox.addEventListener("change", () => {
     writeFrameRateShown(browserStorage(), frameBox.checked);
     frameReadout.hidden = !frameBox.checked;
+    leaveTestIfHidden();
+  });
+  detailsBox.addEventListener("change", () => {
+    writeFrameDetailsShown(browserStorage(), detailsBox.checked);
+    leaveTestIfHidden();
   });
   frameReadout.hidden = !frameBox.checked;
   if (graphics) popover.append(graphicsRow);
-  popover.append(frameToggle);
+  popover.append(frameToggle, detailsToggle, testGroup);
   dock.append(speaker, popover);
+
+  /** Both boxes on: the rows show and the test is live. */
+  const testShown = (): boolean => frameBox.checked && detailsBox.checked;
+
+  /** Hiding the rows puts the view back to the game as it is, so no switch is left on out of sight. */
+  function leaveTestIfHidden(): void {
+    if (!testShown() && (test.city !== "all" || !test.overlay)) pickTest({ ...RENDER_TEST_OFF });
+    else render();
+  }
+
+  /** A press on a row: the view gets the whole test, and the rows show it. */
+  function pickTest(next: RenderTest): void {
+    test = next;
+    renderTest?.onChange(next);
+    render();
+  }
+
+  function testRow(label: string, buttons: HTMLButtonElement[]): HTMLElement {
+    const row = el("div", "perf-row");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", label);
+    row.append(el("span", "perf-row-label", label));
+    const options = el("div", "graphics-options");
+    options.append(...buttons);
+    row.append(options);
+    return row;
+  }
 
   /** Saves a new pick and asks main.ts to reload. Picking the saved choice again does nothing. */
   function chooseGraphics(value: QualityTier | null): void {
@@ -488,9 +591,21 @@ function mountSound(
       setAttr(option.node, "aria-pressed", String(on));
       setClass(option.node, "on", on);
     }
+    detailsToggle.hidden = !frameBox.checked;
+    testGroup.hidden = !testShown() || !renderTest;
+    for (const option of cityButtons) {
+      const on = option.value === test.city;
+      setAttr(option.node, "aria-pressed", String(on));
+      setClass(option.node, "on", on);
+    }
+    for (const option of overlayButtons) {
+      const on = option.value === test.overlay;
+      setAttr(option.node, "aria-pressed", String(on));
+      setClass(option.node, "on", on);
+    }
   }
   render();
-  return { dock, popover, render, isOpen: () => open };
+  return { dock, popover, render, isOpen: () => open, detailsShown: testShown };
 }
 
 interface Notice {
@@ -613,7 +728,9 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   const frameReadout = el("div", "frame-rate");
   frameReadout.setAttribute("aria-hidden", "true");
   frameReadout.hidden = true;
-  const sound = deps.audio ? mountSound(deps.audio, () => !splashEl.hidden, deps.graphics, frameReadout) : null;
+  const sound = deps.audio
+    ? mountSound(deps.audio, () => !splashEl.hidden, deps.graphics, frameReadout, deps.onRenderTest ? { start: deps.renderTest ?? RENDER_TEST_OFF, onChange: deps.onRenderTest } : undefined)
+    : null;
 
   // ---- bottom: prompt; top centre: banner ----
   const promptEl = el("div", "prompt");
@@ -926,8 +1043,26 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     tipsButton.hidden = !on;
   }
 
+  // The readout shows the plain fps, or (090 D2) the two detailed lines while "Show details" is on and main.ts has handed over the numbers.
+  let frameFps = 0;
+  let frameDetails: FrameDetails | null = null;
+  function paintFrameReadout(): void {
+    const detailed = frameDetails !== null && detailsShown() ? frameDetailsText(frameDetails) : null;
+    setText(frameReadout, detailed ?? frameRateText(frameFps));
+  }
+
   function setFrameRate(fps: number): void {
-    setText(frameReadout, frameRateText(fps));
+    frameFps = fps;
+    paintFrameReadout();
+  }
+
+  function setFrameDetails(d: FrameDetails | null): void {
+    frameDetails = d;
+    paintFrameReadout();
+  }
+
+  function detailsShown(): boolean {
+    return sound?.detailsShown() ?? false;
   }
 
   // The parts callout (084 I): measured only while the player carries a part, so an empty panel costs no layout.
@@ -949,5 +1084,19 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     setClass(inventoryEl, "focus-parts", on);
   }
 
-  return { update, notify, showWin, hideWin, highlight, showLoadNumbers, showTipsButton, setFrameRate, partsAnchor, focusParts, refreshPicker: paintPicker };
+  return {
+    update,
+    notify,
+    showWin,
+    hideWin,
+    highlight,
+    showLoadNumbers,
+    showTipsButton,
+    setFrameRate,
+    setFrameDetails,
+    detailsShown,
+    partsAnchor,
+    focusParts,
+    refreshPicker: paintPicker,
+  };
 }

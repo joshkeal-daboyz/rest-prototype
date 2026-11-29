@@ -1,8 +1,18 @@
 // Entry point: loads the map files, builds grid -> renderer -> play -> ui for one map, and runs the frame loop.
 // No game rules here: each layer owns its own. Picking another map rebuilds the stack.
-import { buildingNames, EventBus, ITCH_BUILD_MODE, puzzleFeeds, type CityPuzzleView, type LoadPreview, type Puzzle } from "./core";
+import {
+  buildingNames,
+  EventBus,
+  ITCH_BUILD_MODE,
+  puzzleFeeds,
+  RENDER_TEST_OFF,
+  type CityPuzzleView,
+  type LoadPreview,
+  type Puzzle,
+  type RenderTest,
+} from "./core";
 import { createGrid, type Grid, type GridState } from "./grid";
-import type { MapBlockers, MapCentre, MapPanView, MapPlaces, MapRenderer, MapSymbols } from "./render3d/maprender";
+import type { MapBlockers, MapCentre, MapPanView, MapPlaces, MapRenderer, MapRenderTest, MapSymbols } from "./render3d/maprender";
 import { drawTipIcon, tipIconWidth } from "./render3d/tipicon";
 import { planRelight } from "./render3d/relightplan";
 import { attachPan, createMapPlay, type MapPlay } from "./play";
@@ -18,7 +28,7 @@ import { assetGalleryRequested } from "./ui/assetgallerylogic";
 import { pageView } from "./ui/view3d";
 import { relightCues } from "./ui/relightcues";
 import { isLoadKey, previewFor, previewKey } from "./ui/preview";
-import { frameRate, readQuality } from "./ui/quality";
+import { frameRate, medianMs, readQuality } from "./ui/quality";
 
 /** This browser's localStorage, or null where the browser refuses it (ticket 081 T3). */
 function browserStorage(): Storage | null {
@@ -33,6 +43,12 @@ function browserStorage(): Storage | null {
 function symbolsOf(renderer: object): MapSymbols | null {
   const r = renderer as Partial<MapSymbols>;
   return typeof r.symbols === "function" && typeof r.goalArrowAt === "function" ? (renderer as MapSymbols) : null;
+}
+
+/** The city view's performance test and stats (090 D1), when the renderer has them. A narrow check: a plain 3D renderer has neither. */
+function renderTestOf(renderer: object): MapRenderTest | null {
+  const r = renderer as Partial<MapRenderTest>;
+  return typeof r.renderStats === "function" && typeof r.setRenderTest === "function" ? (renderer as MapRenderTest) : null;
 }
 
 /** The local calendar date as `YYYY-MM-DD`, for the first win's date (ticket 081 T2). */
@@ -142,6 +158,10 @@ if (entries.length === 0) {
     detach: () => void;
   }
   let session: Session | null = null;
+  // The performance test (090 D2): the switches the player last set. Kept across stages (a new view gets them at once); a reload puts them back.
+  let renderTest: RenderTest = { ...RENDER_TEST_OFF };
+  // The last 60 frame callbacks' wall time (ms), for the detailed readout's "script" figure (090 D2).
+  const scriptTimes: number[] = [];
 
   // Every puzzle is a city puzzle on the 3D city (ticket 081 U2, full 3D). A `city=tiles` or `city=plan` route is drawn with no city option.
   const shown = pageView(location.search);
@@ -187,6 +207,8 @@ if (entries.length === 0) {
       puzzle,
       shown === "play" ? { ...rendererOpts, city: view } : rendererOpts,
     );
+    // 090 D2: the view takes the test as it is now, so a new stage keeps the player's switches.
+    renderTestOf(renderer)?.setRenderTest(renderTest);
     // 081 V4: the setter is optional in the renderer's type (V3). The city play view has it; a debug route (`city=plan`, `city=tiles`, the sheet) draws no puzzle and has none.
     // A play page without it stops here, loudly, rather than opening a puzzle with no numbers.
     const setNumbers = renderer.setLoadPreview;
@@ -234,6 +256,12 @@ if (entries.length === 0) {
       audio,
       // The Graphics row (084 F3): the tier the page chose, and a reload when a new one is saved (antialias is fixed when the context is made).
       graphics: r3d ? { chosen: r3d.pageQuality().tier, onChange: () => window.location.reload() } : undefined,
+      // The performance test rows (090 D2): each press reaches the view at once.
+      renderTest,
+      onRenderTest: (next) => {
+        renderTest = next;
+        renderTestOf(renderer)?.setRenderTest(next);
+      },
       onTips: () => tips?.dispatch({ kind: "reopen" }),
       onHighlight: (lampId) => setHighlight(lampId),
       // A "Priests want lit" entry was clicked or Entered (ticket 027 C): bring that lamp to the centre.
@@ -508,6 +536,7 @@ if (entries.length === 0) {
   const frameIntervals: number[] = [];
   let readoutAt = 0;
   function frame(now: number): void {
+    const frameStart = performance.now();
     screens?.frame(now);
     const s = session;
     if (s) {
@@ -515,7 +544,21 @@ if (entries.length === 0) {
       if (frameIntervals.length > 60) frameIntervals.shift();
       if (now - readoutAt >= 500) {
         readoutAt = now;
-        s.ui.setFrameRate(frameRate(frameIntervals));
+        const fps = frameRate(frameIntervals);
+        s.ui.setFrameRate(fps);
+        // The two-line readout (090 D2), only while "Show details" is on: the frame's medians and the view's stats (medians, polled here, not per frame).
+        const tier = r3d?.pageQuality().tier;
+        s.ui.setFrameDetails(
+          s.ui.detailsShown() && tier !== undefined
+            ? {
+                fps,
+                frameMs: medianMs(frameIntervals),
+                scriptMs: medianMs(scriptTimes),
+                tier,
+                render: renderTestOf(s.renderer)?.renderStats() ?? null,
+              }
+            : null,
+        );
       }
       const dt = Math.min(0.1, (now - last) / 1000);
       // 084 T3 (Holds, always): the clock stands still while the tips box is open, so a timer, a battery and the stage's time wait for "Got it".
@@ -595,6 +638,8 @@ if (entries.length === 0) {
       }
     }
     last = now;
+    scriptTimes.push(performance.now() - frameStart);
+    if (scriptTimes.length > 60) scriptTimes.shift();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

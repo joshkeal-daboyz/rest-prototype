@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { QUALITY_STORAGE_KEY } from "../core";
-import { frameRate, readQuality, writeQuality, type QualityStorage } from "./quality";
+import { QUALITY_STORAGE_KEY, type FrameDetails, type RenderStats } from "../core";
+import { frameDetailsText, frameRate, readQuality, writeQuality, type QualityStorage } from "./quality";
 
 /** A plain Map-backed storage; `broken` makes every call throw, as a refused localStorage does. */
 function fakeStorage(broken = false): QualityStorage & { map: Map<string, string> } {
@@ -46,5 +46,18 @@ describe("the frame-rate readout (084 F3)", () => {
     expect(frameRate([100, 16, 17])).toBeCloseTo(1000 / 17, 9);
     // Even count: the middle two average (16 and 20 give 18).
     expect(frameRate([20, 16, 16, 20])).toBeCloseTo(1000 / 18, 9);
+  });
+});
+
+describe("the detailed readout's text (090 D2)", () => {
+  it("gives two lines with wait at least 0, gpu - when unknown, and the tier alone with no render stats", () => {
+    const render: RenderStats = { calls: 1104, triangles: 1_520_000, drawMs: 35, renderMs: 22, overlayMs: 9, gpuMs: 30, canvasWidth: 1536, canvasHeight: 864, pixelRatio: 1.25 };
+    const d: FrameDetails = { fps: 6, frameMs: 170, scriptMs: 41, tier: "low", render };
+    expect(frameDetailsText(d)).toBe(
+      "6 fps · frame 170 ms · script 41 ms · wait 129 ms\ndraw 35 (render 22, overlay 9) · gpu 30 ms · 1,104 calls · 1.52 M tris · 1536 x 864 · Fast",
+    );
+    expect(frameDetailsText({ ...d, render: { ...render, gpuMs: null } })).toContain("· gpu - ·");
+    expect(frameDetailsText({ ...d, scriptMs: 200 })).toContain("wait 0 ms");
+    expect(frameDetailsText({ ...d, render: null })).toBe("6 fps · frame 170 ms · script 41 ms · wait 129 ms\nFast");
   });
 });

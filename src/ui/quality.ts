@@ -3,7 +3,7 @@
  * renderer. The tier the page chose comes from render3d's `pageQuality()` through main.ts, never by importing render3d here.
  */
 
-import { isQualityTier, QUALITY_STORAGE_KEY, type QualityTier } from "../core";
+import { isQualityTier, QUALITY_STORAGE_KEY, type FrameDetails, type QualityTier } from "../core";
 
 /** The part of localStorage the setting needs: read, write and remove. The real localStorage has all three. */
 export interface QualityStorage {
@@ -40,11 +40,16 @@ export function writeQuality(storage: QualityStorage | null | undefined, tier: Q
  * zero are left out; with none left the rate is 0.
  */
 export function frameRate(intervalsMs: readonly number[]): number {
-  const xs = intervalsMs.filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
+  const median = medianMs(intervalsMs.filter((x) => Number.isFinite(x) && x > 0));
+  return median === 0 ? 0 : 1000 / median;
+}
+
+/** The median of the finite values (ms); 0 for none. The detailed readout's frame and script medians (090 D2). */
+export function medianMs(values: readonly number[]): number {
+  const xs = values.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
   if (xs.length === 0) return 0;
   const mid = xs.length >> 1;
-  const median = xs.length % 2 === 1 ? xs[mid]! : (xs[mid - 1]! + xs[mid]!) / 2;
-  return 1000 / median;
+  return xs.length % 2 === 1 ? xs[mid]! : (xs[mid - 1]! + xs[mid]!) / 2;
 }
 
 /** The Graphics options in the sound popover, in order. `value` null is Auto. The Auto label names the tier the page chose. */
@@ -71,19 +76,38 @@ export const GRAPHICS_NOTE = "Changing this reloads the page.";
 export const FRAME_RATE_STORAGE_KEY = "rest-circuits.frame-rate.v1";
 
 export function readFrameRateShown(storage: QualityStorage | null | undefined): boolean {
+  return readFlag(storage, FRAME_RATE_STORAGE_KEY);
+}
+
+export function writeFrameRateShown(storage: QualityStorage | null | undefined, on: boolean): boolean {
+  return writeFlag(storage, FRAME_RATE_STORAGE_KEY, on);
+}
+
+/** The "Show details" choice (090 D2): the two-line readout and the performance test rows. Its own key, off by default. */
+export const FRAME_DETAILS_STORAGE_KEY = "rest-circuits.frame-details.v1";
+
+export function readFrameDetailsShown(storage: QualityStorage | null | undefined): boolean {
+  return readFlag(storage, FRAME_DETAILS_STORAGE_KEY);
+}
+
+export function writeFrameDetailsShown(storage: QualityStorage | null | undefined, on: boolean): boolean {
+  return writeFlag(storage, FRAME_DETAILS_STORAGE_KEY, on);
+}
+
+function readFlag(storage: QualityStorage | null | undefined, key: string): boolean {
   if (!storage) return false;
   try {
-    return storage.getItem(FRAME_RATE_STORAGE_KEY) === "on";
+    return storage.getItem(key) === "on";
   } catch {
     return false;
   }
 }
 
-export function writeFrameRateShown(storage: QualityStorage | null | undefined, on: boolean): boolean {
+function writeFlag(storage: QualityStorage | null | undefined, key: string, on: boolean): boolean {
   if (!storage) return false;
   try {
-    if (on) storage.setItem(FRAME_RATE_STORAGE_KEY, "on");
-    else storage.removeItem(FRAME_RATE_STORAGE_KEY);
+    if (on) storage.setItem(key, "on");
+    else storage.removeItem(key);
     return true;
   } catch {
     return false;
@@ -93,4 +117,26 @@ export function writeFrameRateShown(storage: QualityStorage | null | undefined, 
 /** The readout's text: the whole frames per second. */
 export function frameRateText(fps: number): string {
   return `${Math.round(fps)} fps`;
+}
+
+/** A whole number with a comma every three digits, as in "1,104". */
+function grouped(n: number): string {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/**
+ * The detailed readout's two lines (090 D2), for reading off a photo. Line one: fps, frame, script and wait (frame less script, never
+ * below 0). Line two: the view's draw split, the GPU time (`gpu -` where the browser gives none), calls, triangles, the canvas and the tier.
+ * With no render stats the second line is the tier alone. Joined with a newline; the readout shows it as two lines.
+ */
+export function frameDetailsText(d: FrameDetails): string {
+  const wait = Math.max(0, d.frameMs - d.scriptMs);
+  const first = `${Math.round(d.fps)} fps · frame ${Math.round(d.frameMs)} ms · script ${Math.round(d.scriptMs)} ms · wait ${Math.round(wait)} ms`;
+  const r = d.render;
+  if (r === null) return `${first}\n${TIER_WORD[d.tier]}`;
+  const gpu = r.gpuMs === null ? "gpu -" : `gpu ${Math.round(r.gpuMs)} ms`;
+  const tris = `${(r.triangles / 1_000_000).toFixed(2)} M tris`;
+  const draw = `draw ${Math.round(r.drawMs)} (render ${Math.round(r.renderMs)}, overlay ${Math.round(r.overlayMs)})`;
+  const second = `${draw} · ${gpu} · ${grouped(r.calls)} calls · ${tris} · ${Math.round(r.canvasWidth)} x ${Math.round(r.canvasHeight)} · ${TIER_WORD[d.tier]}`;
+  return `${first}\n${second}`;
 }
