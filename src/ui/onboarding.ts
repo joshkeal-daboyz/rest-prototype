@@ -10,7 +10,7 @@
  * restarts on Reset.
  */
 
-import { tipLineParts, type GuideStep, type GuideUntil, type PuzzleTips, type SymbolAnchor, type SymbolKind } from "../core";
+import { tipLineParts, type GuideStep, type GuideUntil, type PuzzleTips, type SymbolAnchor, type SymbolKind, type TipIcon } from "../core";
 import type { Rect as BlockRect } from "./blockers";
 import { promptPosition, type Rect } from "./logic";
 import type { StorageLike } from "./logic";
@@ -459,6 +459,67 @@ export function tipsBox(state: TipsBoxState, event: TipsBoxEvent): TipsBoxState 
   }
 }
 
+/** Draws a tips icon of `kind` centred in a `size` px square on `c` (the renderer's `drawTipIcon`, passed in by main.ts; 084 TI2). */
+export type DrawTipIcon = (c: CanvasRenderingContext2D, kind: TipIcon, size: number) => void;
+
+/** The side, in CSS px, of an icon in the tips box (084 TI3). */
+export const TIP_ICON_PX = 22;
+
+/** The word each tips icon reads as to a screen reader (084 TI3 criterion 2): plain words, "power source" and never "feed" (084 T's rule). */
+export const TIP_ICON_WORDS: Readonly<Record<TipIcon, string>> = {
+  feed: "power source",
+  "feed-load": "power source reading",
+  "fuse-load": "fuse reading",
+  "load-delta": "load change",
+  breaker: "breaker",
+  timer: "timer breaker",
+  switch: "switch",
+  relay: "relay",
+  spring: "spring switch",
+  fusebox: "fuse box",
+  "blown-fuse": "blown fuse",
+  junction: "junction",
+  "dead-junction": "dead junction",
+  battery: "battery",
+  building: "lit building",
+  "dead-lamp": "building with a fault",
+  goal: "goal",
+  break: "broken cable",
+};
+
+/** A tips line as the box reads it (084 TI3 criterion 2): its text, or an icon with the word it reads as, in order. */
+export type TipLineView = { readonly text: string } | { readonly icon: TipIcon; readonly word: string };
+
+/** `line` split into its text and icon parts, each icon with its word (084 TI3). Pure: the box draws from this. */
+export function tipLineView(line: string): TipLineView[] {
+  return tipLineParts(line).map((part) => ("text" in part ? { text: part.text } : { icon: part.icon, word: TIP_ICON_WORDS[part.icon] }));
+}
+
+/** The node an icon of `kind` sits in: its drawn canvas (read as its word), or the word itself when no drawer is passed. */
+function tipIconNode(kind: TipIcon, word: string, draw: DrawTipIcon | undefined): HTMLElement {
+  if (!draw) {
+    const span = document.createElement("span");
+    span.textContent = word;
+    return span;
+  }
+  const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+  const canvas = document.createElement("canvas");
+  canvas.className = "tip-icon";
+  canvas.dataset["kind"] = kind;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", word);
+  canvas.width = TIP_ICON_PX * dpr;
+  canvas.height = TIP_ICON_PX * dpr;
+  canvas.style.width = `${TIP_ICON_PX}px`;
+  canvas.style.height = `${TIP_ICON_PX}px`;
+  const c = canvas.getContext("2d");
+  if (c) {
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw(c, kind, TIP_ICON_PX);
+  }
+  return canvas;
+}
+
 /** The tips box as the page holds it: its state, the DOM sync, and the room it takes while open. */
 export interface TipsHost {
   /** Whether the box is open now (the page holds the guide, the callouts and the clock while it is). */
@@ -477,6 +538,7 @@ const TIPS_CSS = `
 #ui .tips-box h2 { margin: 0 0 8px; font-size: 18px; }
 #ui .tips-box p { margin: 0 0 8px; font-size: 15px; line-height: 1.4; }
 #ui .tips-box button { margin-top: 6px; }
+#ui .tips-box canvas.tip-icon { display: inline-block; vertical-align: -6px; margin: 0 2px; }
 `;
 
 function ensureTipsStyle(): void {
@@ -489,9 +551,10 @@ function ensureTipsStyle(): void {
 
 /**
  * Mounts a stage's tips box in `root` (the ui layer, after mountUI). Its text is in the DOM so a screen reader reads it. The box is modal: a backdrop covers the
- * room, "Got it" is focused when it opens, and Escape closes it. An icon token leaves an empty `.tip-icon` span, hidden from screen readers, for TI3 to fill; the words stay.
+ * room, "Got it" is focused when it opens, and Escape closes it. An icon token is drawn inline by `drawTipIcon` (084 TI3), a canvas that a screen reader reads as its
+ * word; without `drawTipIcon` the icon shows as its word.
  */
-export function mountTipsBox(root: HTMLElement, tips: PuzzleTips): TipsHost {
+export function mountTipsBox(root: HTMLElement, tips: PuzzleTips, drawTipIcon?: DrawTipIcon): TipsHost {
   ensureTipsStyle();
   let state: TipsBoxState = { open: false, blocked: false };
 
@@ -510,16 +573,9 @@ export function mountTipsBox(root: HTMLElement, tips: PuzzleTips): TipsHost {
   dialog.append(heading);
   for (const line of tips.lines) {
     const p = document.createElement("p");
-    for (const part of tipLineParts(line)) {
-      if ("text" in part) {
-        p.append(part.text);
-      } else {
-        const gap = document.createElement("span");
-        gap.className = "tip-icon";
-        gap.dataset["kind"] = part.icon;
-        gap.setAttribute("aria-hidden", "true");
-        p.append(gap);
-      }
+    for (const part of tipLineView(line)) {
+      if ("text" in part) p.append(part.text);
+      else p.append(tipIconNode(part.icon, part.word, drawTipIcon));
     }
     dialog.append(p);
   }
