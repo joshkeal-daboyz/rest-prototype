@@ -1040,14 +1040,16 @@ function ruinPlacementOf(d: PlanRuinDraw): DressPlacement {
 const shortName = (key: CalibrationKey): string => key.slice(key.indexOf(":") + 1);
 
 /** One `dressGroup` call over `placements`, and what is in it by key. */
-function instancedOf(name: string, listed: number, placements: readonly DressPlacement[], roots: ReadonlyMap<CalibrationKey, Object3D>, cap: number): PlanInstanced {
-  const drawn = dressGroup(placements, roots, cap);
+function instancedOf(name: string, listed: number, placements: readonly DressPlacement[], roots: ReadonlyMap<CalibrationKey, Object3D>, cap: number, chunk_m?: number): PlanInstanced {
+  const drawn = dressGroup(placements, roots, cap, chunk_m);
   drawn.group.name = name;
   const byName = new Map<string, CalibrationKey>(placements.map((p) => [`dress:${shortName(p.piece.key)}`, p.piece.key] as const));
+  const listedOf = new Map<CalibrationKey, number>();
+  for (const p of placements) listedOf.set(p.piece.key, (listedOf.get(p.piece.key) ?? 0) + 1);
   const perKey = new Map<CalibrationKey, number>();
   for (const c of drawn.group.children) {
     const key = byName.get(c.name);
-    if (key !== undefined && (c as InstancedMesh).isInstancedMesh === true) perKey.set(key, (c as InstancedMesh).count);
+    if (key !== undefined && (c as InstancedMesh).isInstancedMesh === true) perKey.set(key, listedOf.get(key)!);
   }
   const sent = new Map<CalibrationKey, number>();
   for (const p of placements) if (p.piece.key !== CODE_ESCAPE_KEY) sent.set(p.piece.key, (sent.get(p.piece.key) ?? 0) + 1);
@@ -1057,9 +1059,9 @@ function instancedOf(name: string, listed: number, placements: readonly DressPla
 }
 
 /** Stage 7: each listed piece whose root loaded (`code:escape` needs none) and whose host column is drawn from the pack, in one `dressGroup` call under `DRESS_DRAW_CALLS_MAX`. A piece not drawn gets no grey box. */
-export function dressStage(draws: readonly PlanDressDraw[], roots: ReadonlyMap<CalibrationKey, Object3D>, whole: ReadonlyMap<string, boolean>): PlanInstanced {
+export function dressStage(draws: readonly PlanDressDraw[], roots: ReadonlyMap<CalibrationKey, Object3D>, whole: ReadonlyMap<string, boolean>, chunk_m?: number): PlanInstanced {
   const placements = draws.filter((d) => (d.placement.key === CODE_ESCAPE_KEY || roots.has(d.placement.key)) && whole.get(colId(d.cell)) === true).map(dressPlacementOf);
-  return instancedOf("plan:dress", draws.length, placements, roots, DRESS_DRAW_CALLS_MAX);
+  return instancedOf("plan:dress", draws.length, placements, roots, DRESS_DRAW_CALLS_MAX, chunk_m);
 }
 
 /**
@@ -1084,10 +1086,10 @@ export interface PlanFurnitureStages {
  * Stages 8 and 9 (the props first, then the traffic pieces): each listed piece whose root loaded, in one `dressGroup` call under `FURN_DRAW_CALLS_MAX`. `roots` is what the instancer draws from (the caller may have painted the stop
  * sign's). A piece not drawn gets no grey box. The two stages' keys are disjoint (a test checks it), so each summary is the shared group's, cut by key.
  */
-export function furnitureStages(props: readonly PlanPropDraw[], traffic: readonly PlanTrafficDraw[], roots: ReadonlyMap<CalibrationKey, Object3D>): PlanFurnitureStages {
+export function furnitureStages(props: readonly PlanPropDraw[], traffic: readonly PlanTrafficDraw[], roots: ReadonlyMap<CalibrationKey, Object3D>, chunk_m?: number): PlanFurnitureStages {
   const pp = props.filter((d) => roots.has(d.placement.key)).map(propPlacementOf);
   const tp = traffic.filter((d) => roots.has(d.placement.key)).map(trafficPlacementOf);
-  const all = instancedOf("plan:furniture", props.length + traffic.length, [...pp, ...tp], roots, FURN_DRAW_CALLS_MAX);
+  const all = instancedOf("plan:furniture", props.length + traffic.length, [...pp, ...tp], roots, FURN_DRAW_CALLS_MAX, chunk_m);
   const part = (listed: number, ps: readonly DressPlacement[], dispose: () => void): PlanInstanced => {
     const keys = new Set(ps.map((p) => p.piece.key));
     const names = new Set([...keys].map((key) => `dress:${shortName(key)}`));
@@ -1102,21 +1104,21 @@ export function furnitureStages(props: readonly PlanPropDraw[], traffic: readonl
 }
 
 /** The tech pass's pieces (D1g): each add whose root loaded, in one `dressGroup` call under `TECH_DRAW_CALLS_MAX`, dark (the instancer swaps any emissive material for one with none). */
-export function techStage(draws: readonly PlanTechDraw[], roots: ReadonlyMap<CalibrationKey, Object3D>): PlanInstanced {
+export function techStage(draws: readonly PlanTechDraw[], roots: ReadonlyMap<CalibrationKey, Object3D>, chunk_m?: number): PlanInstanced {
   const placements = draws.filter((d) => roots.has(d.placement.key)).map(techPlacementOf);
-  return instancedOf("plan:tech", draws.length, placements, roots, TECH_DRAW_CALLS_MAX);
+  return instancedOf("plan:tech", draws.length, placements, roots, TECH_DRAW_CALLS_MAX, chunk_m);
 }
 
 /** The hold-out pass's pieces (E2g): each add whose root loaded, in one `dressGroup` call under `HOLDOUT_DRAW_CALLS_MAX`, dark (the instancer swaps any emissive material for one with none). */
-export function holdoutStage(draws: readonly PlanHoldoutDraw[], roots: ReadonlyMap<CalibrationKey, Object3D>): PlanInstanced {
+export function holdoutStage(draws: readonly PlanHoldoutDraw[], roots: ReadonlyMap<CalibrationKey, Object3D>, chunk_m?: number): PlanInstanced {
   const placements = draws.filter((d) => roots.has(d.placement.key)).map(holdoutPlacementOf);
-  return instancedOf("plan:holdout", draws.length, placements, roots, HOLDOUT_DRAW_CALLS_MAX);
+  return instancedOf("plan:holdout", draws.length, placements, roots, HOLDOUT_DRAW_CALLS_MAX, chunk_m);
 }
 
 /** The ruin pass's pieces (F1g): each add whose root loaded, in one `dressGroup` call under `RUIN_DRAW_CALLS_MAX`, dark (the instancer swaps any emissive material for one with none). */
-export function ruinStage(draws: readonly PlanRuinDraw[], roots: ReadonlyMap<CalibrationKey, Object3D>): PlanInstanced {
+export function ruinStage(draws: readonly PlanRuinDraw[], roots: ReadonlyMap<CalibrationKey, Object3D>, chunk_m?: number): PlanInstanced {
   const placements = draws.filter((d) => roots.has(d.placement.key)).map(ruinPlacementOf);
-  return instancedOf("plan:ruin", draws.length, placements, roots, RUIN_DRAW_CALLS_MAX);
+  return instancedOf("plan:ruin", draws.length, placements, roots, RUIN_DRAW_CALLS_MAX, chunk_m);
 }
 
 /** Stage 8: each listed prop whose root loaded, in one `dressGroup` call under `FURN_DRAW_CALLS_MAX` (the call `plan3dGroups` shares with stage 9's pieces; this one has none of them). */
@@ -1169,7 +1171,7 @@ const NO_PROPS: readonly PropPlace[] = [];
  * `walls`, `roofs` and `novelty` lists (H1b to H1c), and the ground layer's `props` (I). Draws only: it reads the layers and writes none. Throws `PlanStopError` where a layer does not say how to draw something, and where
  * `planAudit` (R12) finds a never-used key.
  */
-export function plan3dGroups(plan: CityPlan, roots: ReadonlyMap<CalibrationKey, Object3D>, entries: ReadonlyMap<CalibrationKey, AssetEntry>, colourways?: ReadonlyMap<string, Texture>, stopAtlas?: Texture, tech?: PlanTech, job?: CircuitJob): PlanDraw {
+export function plan3dGroups(plan: CityPlan, roots: ReadonlyMap<CalibrationKey, Object3D>, entries: ReadonlyMap<CalibrationKey, AssetEntry>, colourways?: ReadonlyMap<string, Texture>, stopAtlas?: Texture, tech?: PlanTech, job?: CircuitJob, chunk_m?: number): PlanDraw {
   const { streets, mass, edge, buildings, facades, ground: groundLayer } = plan.layers;
   if (!streets || !mass || !edge || !buildings || !facades || !groundLayer) throw new PlanStopError("the plan has no streets, mass, edge, buildings, facades and ground layers to draw", []);
   if (!edge.ground || !edge.kerb) throw new PlanStopError("the edge layer has no ground and kerb (stage 4 writes them from D2)", []);
@@ -1190,6 +1192,7 @@ export function plan3dGroups(plan: CityPlan, roots: ReadonlyMap<CalibrationKey, 
       keyOf: (c, active) => planKeyOf(c, active, set),
       kerb: (keyOf) => planKerbPlan(kerb, set.cells, keyOf),
       fronts: PLAN_FRONTS,
+      ...(chunk_m === undefined ? {} : { chunk_m }),
     },
     roots,
     entries,
@@ -1200,7 +1203,7 @@ export function plan3dGroups(plan: CityPlan, roots: ReadonlyMap<CalibrationKey, 
   const built = buildingBoxes(buildings, facades, mass, roots, colourways);
   const dressDraws = planDressDraws(plan);
   const propDraws = planPropDraws(plan);
-  const dress = dressStage(dressDraws, roots, built.whole);
+  const dress = dressStage(dressDraws, roots, built.whole, chunk_m);
   const trafficDraws = planTrafficDraws(plan);
   // The stop sign's root is replaced, in the roots the instancer sees only, by a clone painted in `01_A` (Q42): shared geometry, cloned materials; the loaded root, its materials and its maps are never written.
   const stopKey = PLAN_TRAFFIC_KEYS.stopSign;
@@ -1216,20 +1219,20 @@ export function plan3dGroups(plan: CityPlan, roots: ReadonlyMap<CalibrationKey, 
     sharedRoots = painted;
     stopPainted = true;
   }
-  const stages89 = furnitureStages(propDraws, trafficDraws, sharedRoots);
+  const stages89 = furnitureStages(propDraws, trafficDraws, sharedRoots, chunk_m);
   const furniture = stages89.furniture;
   const traffic = stages89.traffic;
   // D1g: the tech pass's adds, at an era above clean only. Nothing is added to the group at "clean".
   const techDraws = tech !== undefined && tech.era !== "clean" ? planTechDraws(tech.adds) : [];
-  const techDrawn = techDraws.length > 0 ? techStage(techDraws, roots) : null;
+  const techDrawn = techDraws.length > 0 ? techStage(techDraws, roots, chunk_m) : null;
   // E2g: the hold-out pass's adds, at "holdout" and "ruin" only.
   const holdoutDraws = tech !== undefined && PLAN_AUDIT_HOLDOUT_ERAS.includes(tech.era) ? planHoldoutDraws(tech.holdoutAdds ?? []) : [];
-  const holdoutDrawn = holdoutDraws.length > 0 ? holdoutStage(holdoutDraws, roots) : null;
+  const holdoutDrawn = holdoutDraws.length > 0 ? holdoutStage(holdoutDraws, roots, chunk_m) : null;
   // F1g: the ruin pass's adds, at "ruin" only.
   const ruinDraws = tech !== undefined && PLAN_AUDIT_RUIN_ERAS.includes(tech.era) ? planRuinDraws(tech.ruinAdds ?? []) : [];
-  const ruinDrawn = ruinDraws.length > 0 ? ruinStage(ruinDraws, roots) : null;
+  const ruinDrawn = ruinDraws.length > 0 ? ruinStage(ruinDraws, roots, chunk_m) : null;
   // 081 K3: the circuit, dead; a job adds its pieces.
-  const circuit = plan.layers.circuit ? circuitGroup(circuitDraws(plan.layers.circuit, streets, job), roots) : null;
+  const circuit = plan.layers.circuit ? circuitGroup(circuitDraws(plan.layers.circuit, streets, job), roots, chunk_m) : null;
   const group = new Group();
   group.name = "plan3d";
   group.add(tiles.group, interior.group, ...built.buildings.instancers, built.grey.mesh, dress.group, furniture.group);

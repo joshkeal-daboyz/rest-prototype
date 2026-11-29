@@ -13,7 +13,7 @@ import { ROOF_MAST_ATTACH_MIN_M, SAG_RATIO } from "../city/circuit/constants";
 import { COMPONENT_MODELS, SCENERY_MODELS } from "./componentmodels";
 import type { Vec3 } from "./kitunits";
 import { WORLD_PER_METRE } from "./models";
-import { meshParts } from "./models3d";
+import { chunkSplit, meshParts } from "./models3d";
 import { FEED_POLES, FEED_POLE_KEY, POWER_LINE, POWER_LINES, POWER_POLES, placePole, fitLine, poleAttachModel, poleToWorld, type LinePlacement, type PoleTransform, type PowerPole } from "./powerkit";
 
 const S = WORLD_PER_METRE;
@@ -411,7 +411,7 @@ function darkOf(m: Material, owned: Material[], swapped: Map<Material, Material>
  * Draw a list from the loaded roots: one InstancedMesh per sub-mesh per key, the wire pieces on the wire piece's own meshes (a thin dark line set when it did not load), the roof arms in one box instancer, and every piece
  * with no key or no loaded model as a placeholder box (one instancer). Nothing takes a ray. A key with no root, or no mesh in it, never throws.
  */
-export function circuitGroup(draws: CircuitDraws, roots: ReadonlyMap<string, Object3D>): CircuitDrawn {
+export function circuitGroup(draws: CircuitDraws, roots: ReadonlyMap<string, Object3D>, chunk_m?: number): CircuitDrawn {
   const group = new Group();
   group.name = "plan:circuit";
   group.userData["sharedModel"] = true;
@@ -423,6 +423,8 @@ export function circuitGroup(draws: CircuitDraws, roots: ReadonlyMap<string, Obj
   const perKey = new Map<string, number>();
   const m = new Matrix4();
   const world = new Matrix4();
+  // The chunk's side in world units (084 F2a); undefined draws each key whole.
+  const size = chunk_m === undefined ? undefined : chunk_m * S;
   let calls = 0;
   const add = (o: InstancedMesh | LineSegments): void => {
     o.raycast = () => {};
@@ -445,15 +447,18 @@ export function circuitGroup(draws: CircuitDraws, roots: ReadonlyMap<string, Obj
   }
   for (const [key, list] of byKey) {
     perKey.set(key, list.length);
+    const chunks = chunkSplit(list, size, (p) => [p.position.x, p.position.z]);
     for (const part of meshParts(roots.get(key)!)) {
       const src = part.mesh.material as Material | Material[];
       const material = Array.isArray(src) ? src.map((s) => darkOf(s, owned, swapped)) : darkOf(src, owned, swapped);
-      const im = new InstancedMesh(part.mesh.geometry, material, list.length);
-      im.name = `circuit:${key.slice(key.indexOf(":") + 1)}`;
-      list.forEach((p, i) => im.setMatrixAt(i, world.multiplyMatrices(pieceMatrix(p, m), part.local)));
-      im.instanceMatrix.needsUpdate = true;
-      im.computeBoundingSphere();
-      add(im);
+      for (const chunk of chunks) {
+        const im = new InstancedMesh(part.mesh.geometry, material, chunk.length);
+        im.name = `circuit:${key.slice(key.indexOf(":") + 1)}`;
+        chunk.forEach((p, i) => im.setMatrixAt(i, world.multiplyMatrices(pieceMatrix(p, m), part.local)));
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+        add(im);
+      }
     }
   }
 
@@ -465,15 +470,18 @@ export function circuitGroup(draws: CircuitDraws, roots: ReadonlyMap<string, Obj
     const wirePieces = draws.wires.filter((w) => w.key === wk).flatMap((w) => w.pieces);
     if (wirePieces.length === 0) continue;
     perKey.set(wk, wirePieces.length);
+    const chunks = chunkSplit(wirePieces, size, (w) => [w.matrix[12]!, w.matrix[14]!]);
     for (const part of meshParts(roots.get(wk)!)) {
       const src = part.mesh.material as Material | Material[];
       const material = Array.isArray(src) ? src.map((s) => darkOf(s, owned, swapped)) : darkOf(src, owned, swapped);
-      const im = new InstancedMesh(part.mesh.geometry, material, wirePieces.length);
-      im.name = "circuit:wire";
-      wirePieces.forEach((w, i) => im.setMatrixAt(i, world.multiplyMatrices(m.fromArray(w.matrix as number[]), part.local)));
-      im.instanceMatrix.needsUpdate = true;
-      im.computeBoundingSphere();
-      add(im);
+      for (const chunk of chunks) {
+        const im = new InstancedMesh(part.mesh.geometry, material, chunk.length);
+        im.name = "circuit:wire";
+        chunk.forEach((w, i) => im.setMatrixAt(i, world.multiplyMatrices(m.fromArray(w.matrix as number[]), part.local)));
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+        add(im);
+      }
     }
   }
   if (unloaded.length > 0) {
@@ -506,12 +514,14 @@ export function circuitGroup(draws: CircuitDraws, roots: ReadonlyMap<string, Obj
     const mat = new MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.8, metalness: 0.3 });
     geoms.push(g);
     owned.push(mat);
-    const im = new InstancedMesh(g, mat, draws.arms.length);
-    im.name = "circuit:roof-arm";
-    draws.arms.forEach((a, i) => im.setMatrixAt(i, pieceMatrix({ position: a.position, yaw: a.yaw, scale: 1 }, m)));
-    im.instanceMatrix.needsUpdate = true;
-    im.computeBoundingSphere();
-    add(im);
+    for (const chunk of chunkSplit(draws.arms, size, (a) => [a.position.x, a.position.z])) {
+      const im = new InstancedMesh(g, mat, chunk.length);
+      im.name = "circuit:roof-arm";
+      chunk.forEach((a, i) => im.setMatrixAt(i, pieceMatrix({ position: a.position, yaw: a.yaw, scale: 1 }, m)));
+      im.instanceMatrix.needsUpdate = true;
+      im.computeBoundingSphere();
+      add(im);
+    }
   }
 
   // Placeholders.

@@ -18,7 +18,7 @@ import { calibrationKey, type AssetEntry, type CalibrationKey } from "../core";
 import { stableHash } from "../city/pipeline/hash";
 import { ZOOM_STEP, type Insets } from "./maprender";
 import { WORLD_PER_METRE } from "./models";
-import { meshParts, sharedTileModels, tileInput, type ModelSet } from "./models3d";
+import { chunkSplit, meshParts, sharedTileModels, tileInput, type ModelSet } from "./models3d";
 import { ELEVATION, FOV_DEG, KERB, PAVEMENT, STREET, YARD, scaleForPx } from "./kitunits";
 import { addSurface, newLightOwners, setRendererMode } from "./lightrig";
 import { LANE_PATCH, LANE_RIGHT, PAVEMENT_FLUSH, PAVEMENT_GRATE, SIDEWALK_WALK_M, TILE_M, type BuildoutTree, type TileCell, type TileYaw, type TileRole } from "./tilecity";
@@ -169,6 +169,8 @@ export interface TileGroupInput {
   keyOf(cell: TileCell, active: ReadonlySet<CalibrationKey>): CalibrationKey | null;
   kerb(keyOf: (c: TileCell) => CalibrationKey | null): KerbPlan;
   fronts?: Readonly<Partial<Record<CalibrationKey, 0 | 90 | 180 | 270>>>;
+  /** When given, each key's instancer is split by a square grid of this side in metres, each part with its own bounding sphere, so only the chunks in view are drawn (084 F2a). The draw-call cap still counts keys. */
+  chunk_m?: number;
 }
 
 /** The body of `tileGroup`, on a `TileGroupInput` (see it, and `tileGroup`). */
@@ -260,15 +262,18 @@ export function tileGroupOf(city: TileGroupInput, roots: ReadonlyMap<Calibration
     perKey.set(key, list.length);
     fromPack += list.length;
     const turn = tileFront(key, city.fronts);
+    const chunks = chunkSplit(list, city.chunk_m, (c) => [c.x_m, c.z_m]);
     for (const part of parts.get(key)!) {
-      const im = new InstancedMesh(part.mesh.geometry, part.mesh.material, list.length);
-      im.name = `tile:${key.slice(key.indexOf(":") + 1)}`;
-      list.forEach((c, i) => im.setMatrixAt(i, tileMatrix(c, tileOriginY_m(levelRole(c, key), key), turn, m).multiply(part.local)));
-      im.instanceMatrix.needsUpdate = true;
-      im.computeBoundingSphere();
-      noRay(im);
-      group.add(im);
-      instanced.push(im);
+      for (const chunk of chunks) {
+        const im = new InstancedMesh(part.mesh.geometry, part.mesh.material, chunk.length);
+        im.name = `tile:${key.slice(key.indexOf(":") + 1)}`;
+        chunk.forEach((c, i) => im.setMatrixAt(i, tileMatrix(c, tileOriginY_m(levelRole(c, key), key), turn, m).multiply(part.local)));
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+        noRay(im);
+        group.add(im);
+        instanced.push(im);
+      }
     }
   }
   // The street trees of the build-outs: one InstancedMesh per tree key and sub-mesh, each instance at its point on the walk (y 0), turned a quarter turn by hash, at WORLD_PER_METRE.
@@ -280,29 +285,35 @@ export function tileGroupOf(city: TileGroupInput, roots: ReadonlyMap<Calibration
   }
   for (const [key, list] of treesByKey) {
     perKey.set(key, list.length);
+    const chunks = chunkSplit(list, city.chunk_m, (t) => [t.x_m, t.z_m]);
     for (const part of parts.get(key)!) {
-      const im = new InstancedMesh(part.mesh.geometry, part.mesh.material, list.length);
-      im.name = `tile:${key.slice(key.indexOf(":") + 1)}`;
-      list.forEach((t, i) => im.setMatrixAt(i, tileMatrix({ x_m: t.x_m, z_m: t.z_m, yaw: t.yaw }, 0, 0, m).multiply(part.local)));
-      im.instanceMatrix.needsUpdate = true;
-      im.computeBoundingSphere();
-      noRay(im);
-      group.add(im);
-      instanced.push(im);
+      for (const chunk of chunks) {
+        const im = new InstancedMesh(part.mesh.geometry, part.mesh.material, chunk.length);
+        im.name = `tile:${key.slice(key.indexOf(":") + 1)}`;
+        chunk.forEach((t, i) => im.setMatrixAt(i, tileMatrix({ x_m: t.x_m, z_m: t.z_m, yaw: t.yaw }, 0, 0, m).multiply(part.local)));
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+        noRay(im);
+        group.add(im);
+        instanced.push(im);
+      }
     }
   }
   if (plan.patches > 0) {
     const turn = tileFront(TILE_PATCH, city.fronts);
     const decals = city.cells.filter((c) => c.role === "lane" && (c.variant & LANE_PATCH) !== 0);
+    const chunks = chunkSplit(decals, city.chunk_m, (c) => [c.x_m, c.z_m]);
     for (const part of parts.get(TILE_PATCH)!) {
-      const im = new InstancedMesh(part.mesh.geometry, part.mesh.material, decals.length);
-      im.name = "tile:patch";
-      decals.forEach((c, i) => im.setMatrixAt(i, tileMatrix(c, tileOriginY_m("lane") + PATCH_LIFT_M, turn, m).multiply(part.local)));
-      im.instanceMatrix.needsUpdate = true;
-      im.computeBoundingSphere();
-      noRay(im);
-      group.add(im);
-      instanced.push(im);
+      for (const chunk of chunks) {
+        const im = new InstancedMesh(part.mesh.geometry, part.mesh.material, chunk.length);
+        im.name = "tile:patch";
+        chunk.forEach((c, i) => im.setMatrixAt(i, tileMatrix(c, tileOriginY_m("lane") + PATCH_LIFT_M, turn, m).multiply(part.local)));
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+        noRay(im);
+        group.add(im);
+        instanced.push(im);
+      }
     }
   }
 
