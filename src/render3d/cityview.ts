@@ -33,7 +33,7 @@ import { QUALITY_SETTINGS, freezeStatic, pageQuality, reachVisible, type ReachCh
 import { DIM_SHARE, STREET_LIGHTS_MAX, buildingHeights, buildingGlow, dimBuildings, dimPieces, glowCardMesh, glowCards, roofOffsets, setDimWindows, lampBuildings, lightPlaces, litGlass, sceneryLamps, setBuildingGlow, setStreetLights, streetLights, targetBuildings, type BuildingGlow, type BuildingLamp, type GlowCards, type LitGlass, type StreetLights } from "./windows";
 import { WORLD_PER_METRE } from "./models";
 import { meshParts, sharedTileModels, type ModelSet } from "./models3d";
-import { GOAL_PILL_H_PX, FOCUS_RING_R, FOCUS_RING_WIDTH_PX, GOAL_STAR_R_PX, IDLE_RING_ALPHA_MAX, IDLE_RING_ALPHA_MIN, IDLE_RING_R, IDLE_RING_WIDTH_PX, OVERLAY_HIT_PX, OVERLAY_POST_Y_M, TIMER_RING_R, poleTopM, goalArrowHit, goalMarkers, goalSpots, overlayLabels, overlayHit, overlayIcons, overlayBreakHit, overlayBreaks, overlaySymbols, placePoint, type GoalMarker, type OverlayBreak, type OverlayIcon, type OverlayLabel, type Project } from "./overlay";
+import { GOAL_PILL_H_PX, FOCUS_RING_R, FOCUS_RING_WIDTH_PX, GOAL_STAR_R_PX, IDLE_RING_ALPHA_MAX, IDLE_RING_ALPHA_MIN, IDLE_RING_R, IDLE_RING_WIDTH_PX, OVERLAY_HIT_PX, OVERLAY_POST_Y_M, TIMER_RING_R, poleTopM, goalArrowHit, goalMarkers, goalSpots, overlayLabels, overlayHit, overlayIcons, overlaySceneryIcons, sceneryDrops, overlayBreakHit, overlayBreaks, overlaySymbols, placePoint, type GoalMarker, type OverlayBreak, type OverlayIcon, type OverlayLabel, type OverlaySceneryIcon, type Project } from "./overlay";
 import type { LoadPreview } from "../core/preview";
 import { CUE_THICK, createCueLayer } from "./controlcue";
 import { cueIds, createFlipTracker } from "./timerring";
@@ -617,9 +617,11 @@ export function createOverlayLayer(source: HTMLCanvasElement, doc: Pick<Document
 }
 
 /** Draws the overlay: each break (a red X, with sparks only while live), then the icons (the hovered and highlighted one ringed, a throwable one breathing, the focused one ringed steadily), the numbers, then the goal markers (084 B). */
-function paintOverlay(c: CanvasRenderingContext2D, ratio: number, w: number, h: number, icons: readonly OverlayIcon[], breaks: readonly OverlayBreak[], labels: readonly OverlayLabel[], time: number, hover: string | null, highlight: string | null, markers: readonly GoalMarker[] = [], focus: string | null = null): void {
+function paintOverlay(c: CanvasRenderingContext2D, ratio: number, w: number, h: number, icons: readonly OverlayIcon[], breaks: readonly OverlayBreak[], labels: readonly OverlayLabel[], time: number, hover: string | null, highlight: string | null, markers: readonly GoalMarker[] = [], focus: string | null = null, scenery: readonly OverlaySceneryIcon[] = []): void {
   c.setTransform(ratio, 0, 0, ratio, 0, 0);
   c.clearRect(0, 0, w, h);
+  // 084 L: a scenery building's bulb, under every icon, break and marker.
+  for (const b of scenery) drawNodeGlyph(c, b.spec, b.x, b.y, b.size);
   for (const k of breaks) {
     drawBreakIcon(c, k.x, k.y, k.sparking, time);
     if (k.faultId === focus || k.lineId === focus) drawFocusRing(c, k.x, k.y, 22);
@@ -1128,6 +1130,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   // 084 B: the goal markers and the symbols of the last frame drawn, the goals' roof points (once) and the free area (the canvas less the HUD's insets).
   let markers: readonly GoalMarker[] = [];
   let symbolList: readonly SymbolAnchor[] = [];
+  let sceneryDropPoints: ReadonlyMap<string, { x: number; y: number; z: number }> | null = null;
   const nodeById = new Map<string, GridNode>(puzzle.nodes.map((n) => [n.id, n] as const));
   const targetSet = new Set<string>(puzzle.target ?? []);
   const free: Rect = { left: 0, top: 0, right: 0, bottom: 0 };
@@ -1606,6 +1609,8 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         iconCtx.hover = overlay.hover ?? null;
         iconCtx.relighting = overlay.relightT !== undefined;
         icons = overlayIcons(converted, state, project, iconCtx);
+        sceneryDropPoints ??= sceneryDrops(converted, layer);
+        const sceneryBulbs = overlaySceneryIcons(converted, state, project, iconCtx, icons, sceneryDropPoints);
         breaks = overlayBreaks(converted, state, cutAt, project, iconCtx);
         if (!spots) {
           const heights = buildingHeights(plan);
@@ -1618,7 +1623,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         markers = goalMarkers(converted, state, spots, project, iconCtx, free);
         const labels = overlayLabels(icons, breaks, preview, state, ratings, overlay.relightT !== undefined, overlay.hover ?? null);
         symbolList = overlaySymbols(nodeById, icons, breaks, labels, markers, targetSet);
-        paintOverlay(overlayLayer.ctx, Math.min(Math.max(dpr, 1), 2), size.width, size.height, icons, breaks, labels, timeSeconds, overlay.hover ?? null, overlay.highlight ?? null, markers, overlay.focus ?? null);
+        paintOverlay(overlayLayer.ctx, Math.min(Math.max(dpr, 1), 2), size.width, size.height, icons, breaks, labels, timeSeconds, overlay.hover ?? null, overlay.highlight ?? null, markers, overlay.focus ?? null, sceneryBulbs);
         if (fxMode === "all") {
           // The measure-only notice, in the corner of the overlay canvas (the overlay is scaled by the same ratio as above).
           const c = overlayLayer.ctx;
