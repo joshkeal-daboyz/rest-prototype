@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TIP_ICONS, type GuideStep, type SymbolAnchor, type SymbolKind } from "../core";
-import { calloutLine, createGuideRun, firstPlayOrder, guideStep, loadSeen, nextCallout, ONBOARDING_KEY, saveSeen, tipLineView, tipsBox, type TipsBoxState } from "./onboarding";
+import { calloutLine, type CalloutAnchor, type CalloutKind, createGuideRun, firstPlayOrder, guideStep, loadSeen, nextCallout, ONBOARDING_KEY, PARTS_ANCHOR_ID, partsAnchor, saveSeen, tipLineView, tipsBox, type TipsBoxState } from "./onboarding";
 import type { StorageLike } from "./logic";
 
 function anchor(kind: SymbolKind, id: string, onScreen = true): SymbolAnchor {
@@ -39,6 +39,26 @@ describe("the seen kinds, saved", () => {
     storage.map.set(ONBOARDING_KEY, JSON.stringify({ version: 1, seen: ["feed-ish"] }));
     expect(loadSeen(storage)).toEqual(new Set());
     expect(loadSeen(null)).toEqual(new Set());
+  });
+
+  it("keeps the parts kind across a save and a load, so a seen parts callout stays seen", () => {
+    const storage = memoryStorage();
+    expect(saveSeen(storage, new Set<CalloutKind>(["parts", "break"]))).toBe(true);
+    expect(loadSeen(storage)).toEqual(new Set(["parts", "break"]));
+  });
+});
+
+describe("the parts callout (084 I)", () => {
+  it("anchors at the panel's right edge, halfway up, only with a part and a panel of size; it is due before a break and after it is seen", () => {
+    const panel = { left: 14, top: 400, right: 200, bottom: 500 };
+    const parts: CalloutAnchor = { kind: "parts", id: PARTS_ANCHOR_ID, x: 200, y: 450, onScreen: true };
+    expect(partsAnchor(panel, ["wire"])).toEqual(parts);
+    expect(partsAnchor(panel, [])).toBeNull();
+    expect(partsAnchor(null, ["wire"])).toBeNull();
+    expect(partsAnchor({ left: 14, top: 400, right: 14, bottom: 500 }, ["wire"])).toBeNull();
+    const brk = anchor("break", "b1");
+    expect(nextCallout([brk, parts], new Set<CalloutKind>(), false)?.kind).toBe("parts");
+    expect(nextCallout([brk, parts], new Set<CalloutKind>(["parts"]), false)?.kind).toBe("break");
   });
 });
 
