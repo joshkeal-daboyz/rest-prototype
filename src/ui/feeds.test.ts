@@ -92,7 +92,7 @@ describe("brownoutNotices", () => {
   ]);
 
   it("names the one over feed in the notice", () => {
-    expect(brownoutNotices(true, ["north"], feeds, readouts)).toEqual(["Brownout: North · Lv4 Power source using 5 of 4"]);
+    expect(brownoutNotices(true, ["north"], feeds, readouts)).toEqual(["Too much load on North: 5 of 4"]);
   });
 
   it("gives one notice per over feed, in file order", () => {
@@ -101,14 +101,14 @@ describe("brownoutNotices", () => {
       ["south_feed", readout(3, 2, true)],
     ]);
     expect(brownoutNotices(true, ["north", "south_feed"], [north, { id: "south_feed", name: "South", capacity: 2 }], both)).toEqual([
-      "Brownout: North · Lv4 Power source using 5 of 4",
-      "Brownout: South · Lv2 Power source using 3 of 2",
+      "Too much load on North: 5 of 4",
+      "Too much load on South: 3 of 2",
     ]);
   });
 
   it("uses the no-limit form for a feed with no capacity", () => {
     const r = new Map([["south_feed", readout(7, null, true)]]);
-    expect(brownoutNotices(true, ["south_feed"], feeds, r)).toEqual(["Brownout: South · Power source using 7 (no limit)"]);
+    expect(brownoutNotices(true, ["south_feed"], feeds, r)).toEqual(["Too much load on South: 7 (no limit)"]);
   });
 
   it("is empty when the section is not browned out, or the over list is empty", () => {
