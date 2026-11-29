@@ -248,9 +248,8 @@ if (entries.length === 0) {
         for (const k of kinds) seen.add(k);
         saveSeen(storage, seen);
       },
-      // 084 T3 holds the guide here until the tips box closes (the box goes first). Nothing holds it yet.
-      mayRun: () => true,
     });
+    // 084 T3 will hold the guide until the tips box closes (the box goes first): the `mayRun` option of createGuideRun, when T3 adds it.
     if (guideEligible()) guide.restart();
     const callout = mountCallout(uiRoot as HTMLElement, names, seen, (s) => saveSeen(storage, s), {
       next: () => guide.next(),
@@ -519,8 +518,8 @@ if (entries.length === 0) {
       const guideShown = relighting ? null : guideView;
       const at = guideShown?.at ?? null;
       if (at !== null && at !== s.guideAt) {
-        const a = anchors.find((x) => x.id === at);
-        if (a && !a.onScreen) s.renderer.centreOn(at);
+        // Any node id centres (not only a goal marker, which is the one symbol reported off screen); a point with no symbol on screen is centred.
+        if (!anchors.some((x) => x.id === at && x.onScreen)) s.renderer.centreOn(at);
       }
       s.guideAt = at;
       overlay.focus = s.callout.update({

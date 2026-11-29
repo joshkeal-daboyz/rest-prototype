@@ -198,14 +198,6 @@ export function guideStep(guide: readonly GuideStep[], index: number, event: Gui
   return i;
 }
 
-/** The kinds of the anchors that stand on node or line `id` (a step's `at`). Several kinds can share one id (a breaker and its "+n" label). */
-export function kindsAt(anchors: readonly SymbolAnchor[], id: string | null): SymbolKind[] {
-  const out: SymbolKind[] = [];
-  if (id === null) return out;
-  for (const a of anchors) if (a.id === id && !out.includes(a.kind)) out.push(a.kind);
-  return out;
-}
-
 /** The guide's step, as the bubble shows it: its text, the point it aims at, whether it waits for Next, and where it is in the guide (1-based). */
 export interface GuideFrame {
   readonly text: string;
@@ -240,21 +232,27 @@ export interface GuideRun {
   update(state: GuideState, anchors: readonly SymbolAnchor[]): GuideFrame | null;
 }
 
-/** A stage's guide run (084 D2). Inactive until `restart`; it ends after its last step, or on Skip, and then marks its kinds seen once. */
+/**
+ * A stage's guide run (084 D2). Inactive until `restart`. It ends after its last step, on Skip, or as soon as the job completes (a win on any step), and
+ * then marks every kind its steps point at seen, once: the kinds seen on any frame while it ran, not only the last frame's.
+ */
 export function createGuideRun(opts: GuideRunOptions): GuideRun {
   const { steps, markSeen } = opts;
   const mayRun = opts.mayRun ?? (() => true);
+  // The ids the steps point at; a frame's anchors on these ids add their kinds to `pointed`.
+  const pointAt = new Set<string>();
+  for (const step of steps) if (step.at !== null) pointAt.add(step.at);
   let active = false;
   let index = 0;
   let queued: GuideEvent[] = [];
-  let lastAnchors: readonly SymbolAnchor[] = [];
+  let pointed = new Set<SymbolKind>();
 
   const end = (): void => {
     active = false;
     queued = [];
-    const kinds = new Set<SymbolKind>();
-    for (const step of steps) for (const k of kindsAt(lastAnchors, step.at)) kinds.add(k);
-    markSeen([...kinds]);
+    const kinds = [...pointed];
+    pointed = new Set<SymbolKind>();
+    markSeen(kinds);
   };
 
   return {
@@ -262,6 +260,7 @@ export function createGuideRun(opts: GuideRunOptions): GuideRun {
       active = true;
       index = 0;
       queued = [];
+      pointed = new Set<SymbolKind>();
     },
     next() {
       if (active) queued.push({ kind: "next" });
@@ -273,8 +272,13 @@ export function createGuideRun(opts: GuideRunOptions): GuideRun {
       if (active) queued.push(ev);
     },
     update(state, anchors) {
-      lastAnchors = anchors;
       if (!active || !mayRun()) return null;
+      for (const a of anchors) if (pointAt.has(a.id)) pointed.add(a.kind);
+      // The job completing ends the guide on whatever step it is on: the stage is won, and the Relight and the splash take over.
+      if (state.complete) {
+        end();
+        return null;
+      }
       for (const ev of queued) index = guideStep(steps, index, ev, state);
       queued = [];
       index = guideStep(steps, index, null, state);

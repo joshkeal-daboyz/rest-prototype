@@ -94,5 +94,20 @@ describe("the guide run", () => {
     run.event({ kind: "throw", id: "s1", automatic: false });
     expect(run.update(state, anchors)).toBeNull();
     expect(marked).toEqual([["breaker", "switch"]]);
+    // Kinds count from every frame the run is live, not only the last: the breaker seen on frame 1 and the switch on frame 2 both count. A win on
+    // step 1 (the job completes) ends the guide at once, marking what it pointed at.
+    const won = createGuideRun({
+      steps: [
+        { at: "b1", text: "Click it.", until: { next: true } },
+        { at: "s1", text: "Throw it.", until: { throw: "s1" } },
+      ],
+      markSeen: (kinds) => marked.push([...kinds]),
+    });
+    won.restart();
+    expect(won.update(state, [anchor("breaker", "b1")])).toEqual({ text: "Click it.", at: "b1", next: true, step: 1, steps: 2 });
+    expect(won.update(state, [anchor("switch", "s1")])?.step).toBe(1);
+    expect(won.update({ ...state, complete: true }, [])).toBeNull();
+    expect(marked[1]).toEqual(["breaker", "switch"]);
+    expect(won.update(state, anchors)).toBeNull();
   });
 });
