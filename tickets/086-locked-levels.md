@@ -1,7 +1,7 @@
 # 086 · Locked stages on itch
 
 owner: ui (src/ui/, src/main.ts)
-status: open
+status: approved (G1, Josh, 29 Nov 2026, on a card: "Approve (Recommended)"; the card gave the recommended answers to Q3 to Q6 as part of what he approved). Q1: "A win (Recommended)". Q2: "?stages=all (Recommended)".
 branch: ticket/086-locked-levels
 
 ## Josh's words (29 Nov 2026, in chat)
@@ -68,11 +68,17 @@ export function mapLabel(map: { name: string; locked: boolean }, open?: boolean)
 No event, no new dependency. The ticket enforces no GDD Decided rule, so `tickets/rules-coverage.md` is unchanged.
 
 ## Open questions
-Each has a recommended answer. Ask them on one card with G1.
+None open. All six were answered on one card with G1, 29 Nov 2026.
 
 1. **What opens the next stage: a win, or just reaching the stage?** A win means the job completes and the Relight starts, the moment `recordWin` already stores. Reaching a stage isn't recorded anywhere, and it would let a player open a stage and then skip it straight away. Options: "A win (Recommended)" / "Reaching it".
+   **Answered** (Josh, 29 Nov 2026, on a card: "A win (Recommended)"): a win opens the next stage.
 2. **How Josh opens everything on itch.** Inside itch's frame nobody can type an address. Josh can open the game's own frame address in a tab (itch serves it from `html-classic.itch.zone/html/<id>/index.html`; devtools shows the iframe's `src`) and add `?stages=all`. That tab keeps its own progress, separate from the one inside itch's page, so his testing doesn't touch his player progress. A tester who found the flag could use it too; the page is password-gated. For his own testing, `npm run dev` already has everything open. Options: "Address flag `?stages=all` (Recommended)" / "No way on itch; test in npm run dev" / "A hidden key on the title screen" (more code, and needs its own wording).
+   **Answered** (Josh, 29 Nov 2026, on a card: "?stages=all (Recommended)"): the address flag `?stages=all` on a non-dev build.
 3. **Can a won stage be replayed?** Josh already said yes for the stage select (081 T-Q7, "Replay any (Recommended)"). This applies the same rule to the Map dropdown. Options: "Replay any won stage (Recommended)" / "Only the newest stage".
+   **Approved with G1** (Josh, 29 Nov 2026, on a card: "Approve (Recommended)", the card giving this recommended answer): any won stage can be replayed.
 4. **Does the stage select change?** It already shows only the won stages and the next one, as Josh asked on 25 Nov 2026 ("displays all stages completed and the next stage to complete"). So the locked stages are visible in the Map dropdown only. Options: "Leave the stage select as it is (Recommended)" / "Show the locked stages greyed in the stage select too" (adds `src/ui/screens.ts` and a change to `stageList`, at most 1 more test case).
+   **Approved with G1** (Josh, 29 Nov 2026, on a card: "Approve (Recommended)", the card giving this recommended answer): the stage select is left as it is.
 5. **Where the locks apply.** Every non-dev build. Today that is only the itch build, because the plain `npm run build` (GitHub Pages) stops at its notice. Dev stays open unless the address says `stages=locked`. Options: "Every non-dev build (Recommended)" / "The itch build only (`MODE === ITCH_BUILD_MODE`)". The two differ only if a second playable build is ever added.
+   **Approved with G1** (Josh, 29 Nov 2026, on a card: "Approve (Recommended)", the card giving this recommended answer): every non-dev build.
 6. **What a locked row says.** It is greyed (the browser's disabled option) and the text says it too. Options: "`03 · Not enough for all · locked` (Recommended)" / "`03 · Not enough for all · win 02 first`" / "Greyed only, no extra words" (colour alone, against the rule the title screens follow). The row stays one line in the HUD's narrow dropdown.
+   **Approved with G1** (Josh, 29 Nov 2026, on a card: "Approve (Recommended)", the card giving this recommended answer): `03 · Not enough for all · locked`.
