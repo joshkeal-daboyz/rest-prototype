@@ -4,7 +4,7 @@
  * prompt from the play layer.
  */
 
-import { RENDER_TEST_OFF, type AudioControl, type CityDrawTest, type FeedInfo, type FrameDetails, type Part, type RenderTest } from "../core";
+import { MOON_BRIGHTNESS, RENDER_TEST_OFF, type AudioControl, type CityDrawTest, type FeedInfo, type FrameDetails, type MoonPercent, type Part, type RenderTest } from "../core";
 import type { Grid } from "../grid";
 import type { MapPlay } from "../play";
 import {
@@ -55,7 +55,9 @@ import {
   readFrameRateShown,
   readQuality,
   writeFrameDetailsShown,
+  sliderToMoon,
   writeFrameRateShown,
+  writeMoonBrightness,
   writeQuality,
 } from "./quality";
 import type { QualityTier } from "../core";
@@ -106,6 +108,11 @@ export interface UIDeps {
   names?: ReadonlyMap<string, string>;
   /** The Tips button in the HUD was pressed (084 T3): main.ts reopens the stage's tips box. The button is drawn only when `showTipsButton(true)` is called. */
   onTips?(): void;
+  /**
+   * The night brightness (ticket 092): the page's saved percent, and the handler main.ts calls with a new one, which it applies to the
+   * city view at once (no reload). Absent: no Brightness row is drawn. The ui saves the choice itself.
+   */
+  moon?: { percent: MoonPercent; onChange(percent: MoonPercent): void };
 }
 
 /** What the win splash shows. All of it is plain data from the play layer and the picker. */
@@ -367,6 +374,7 @@ function mountSound(
   graphics: UIDeps["graphics"],
   frameReadout: HTMLElement,
   renderTest: { start: RenderTest; onChange(test: RenderTest): void } | undefined,
+  moon: UIDeps["moon"],
 ): SoundControls {
   ensureSoundStyle();
   const dock = el("div", "sound-dock");
@@ -397,7 +405,22 @@ function mountSound(
   slider.setAttribute("aria-label", "Volume");
   volume.append(slider);
 
+  // The Brightness row (ticket 092 U1): under Volume, drawn only when main.ts gives the page's saved percent. Arrow keys move it by the step.
+  const brightness = el("label", "volume brightness", "Brightness ");
+  const brightSlider = el("input");
+  brightSlider.type = "range";
+  brightSlider.min = String(MOON_BRIGHTNESS.min);
+  brightSlider.max = String(MOON_BRIGHTNESS.max);
+  brightSlider.step = String(MOON_BRIGHTNESS.step);
+  brightSlider.setAttribute("aria-label", "Brightness");
+  if (moon) {
+    brightSlider.value = String(moon.percent);
+    brightSlider.setAttribute("aria-valuetext", `${moon.percent}%`);
+  }
+  brightness.append(brightSlider);
+
   popover.append(toggle, volume);
+  if (moon) popover.append(brightness);
 
   // The Graphics row (084 F3): Auto, Fast and High. The pressed one has a heavier border and bold text, as well as aria-pressed.
   // The row is drawn only when main.ts gives the page's tier. Then the frame-rate option, off by default.
@@ -527,6 +550,15 @@ function mountSound(
     if (next === null) return;
     audio.setVolume(next);
     save();
+  });
+  // Brightness (ticket 092 U1): saved, and handed to main.ts, which applies it to the city view at once. A map switch re-mounts with the new value.
+  brightSlider.addEventListener("input", () => {
+    if (!moon) return;
+    const next = sliderToMoon(brightSlider.value);
+    if (next === null) return;
+    writeMoonBrightness(browserStorage(), next);
+    brightSlider.setAttribute("aria-valuetext", `${next}%`);
+    moon.onChange(next);
   });
 
   // ---- the popover's open state (ticket 030): the reducer decides, this applies it ----
@@ -731,7 +763,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   frameReadout.setAttribute("aria-hidden", "true");
   frameReadout.hidden = true;
   const sound = deps.audio
-    ? mountSound(deps.audio, () => !splashEl.hidden, deps.graphics, frameReadout, deps.onRenderTest ? { start: deps.renderTest ?? RENDER_TEST_OFF, onChange: deps.onRenderTest } : undefined)
+    ? mountSound(deps.audio, () => !splashEl.hidden, deps.graphics, frameReadout, deps.onRenderTest ? { start: deps.renderTest ?? RENDER_TEST_OFF, onChange: deps.onRenderTest } : undefined, deps.moon)
     : null;
 
   // ---- bottom: prompt; top centre: banner ----

@@ -3,7 +3,7 @@
  * renderer. The tier the page chose comes from render3d's `pageQuality()` through main.ts, never by importing render3d here.
  */
 
-import { isQualityTier, QUALITY_STORAGE_KEY, type FrameDetails, type QualityTier } from "../core";
+import { isQualityTier, MOON_BRIGHTNESS, MOON_STORAGE_KEY, QUALITY_STORAGE_KEY, type FrameDetails, type MoonPercent, type QualityTier } from "../core";
 
 /** The part of localStorage the setting needs: read, write and remove. The real localStorage has all three. */
 export interface QualityStorage {
@@ -85,6 +85,47 @@ export function frameDue(now: number, lastDrawn: number, maxFps: number): boolea
 
 /** The note under the Graphics row: a change takes effect on a reload, because antialias is fixed when the context is made. */
 export const GRAPHICS_NOTE = "Changing this reloads the page.";
+
+/** A brightness clamped to the slider's range (ticket 092). Not rounded: a saved value off the step is kept as it is. */
+export function clampMoon(percent: number): MoonPercent {
+  return Math.min(MOON_BRIGHTNESS.max, Math.max(MOON_BRIGHTNESS.min, percent));
+}
+
+/**
+ * The saved night brightness (ticket 092). Absent, blank, not a number or a refusing storage reads the default; a number out of range reads
+ * as the nearest end of the range.
+ */
+export function readMoonBrightness(storage: QualityStorage | null | undefined): MoonPercent {
+  if (!storage) return MOON_BRIGHTNESS.default;
+  let raw: string | null;
+  try {
+    raw = storage.getItem(MOON_STORAGE_KEY);
+  } catch {
+    return MOON_BRIGHTNESS.default;
+  }
+  if (typeof raw !== "string" || raw.trim() === "") return MOON_BRIGHTNESS.default;
+  const n = Number(raw);
+  return Number.isFinite(n) ? clampMoon(n) : MOON_BRIGHTNESS.default;
+}
+
+/** Stores the brightness as a whole-number decimal string. Returns false (and does not throw) when storage is missing or refuses. */
+export function writeMoonBrightness(storage: QualityStorage | null | undefined, percent: MoonPercent): boolean {
+  if (!storage || !Number.isFinite(percent)) return false;
+  try {
+    storage.setItem(MOON_STORAGE_KEY, String(Math.round(clampMoon(percent))));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The brightness for a slider value (ticket 092). Junk or an empty value gives null; a number is clamped to the range. */
+export function sliderToMoon(value: string | number): MoonPercent | null {
+  if (value === "") return null;
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) return null;
+  return clampMoon(n);
+}
 
 /** The "Show frame rate" choice is kept under its own key, off by default. */
 export const FRAME_RATE_STORAGE_KEY = "rest-circuits.frame-rate.v1";

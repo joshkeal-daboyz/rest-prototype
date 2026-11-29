@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { QUALITY_STORAGE_KEY, type FrameDetails, type RenderStats } from "../core";
-import { frameDetailsText, frameDue, frameRate, graphicsOptions, readQuality, writeQuality, type QualityStorage } from "./quality";
+import { MOON_BRIGHTNESS, MOON_STORAGE_KEY, QUALITY_STORAGE_KEY, type FrameDetails, type RenderStats } from "../core";
+import {
+  frameDetailsText,
+  frameDue,
+  frameRate,
+  graphicsOptions,
+  readMoonBrightness,
+  readQuality,
+  sliderToMoon,
+  writeMoonBrightness,
+  writeQuality,
+  type QualityStorage,
+} from "./quality";
 
 /** A plain Map-backed storage; `broken` makes every call throw, as a refused localStorage does. */
 function fakeStorage(broken = false): QualityStorage & { map: Map<string, string> } {
@@ -73,5 +84,37 @@ describe("the detailed readout's text (090 D2)", () => {
     expect(frameDetailsText({ ...d, render: { ...render, gpuMs: null } })).toContain("· gpu - ·");
     expect(frameDetailsText({ ...d, scriptMs: 200 })).toContain("wait 0 ms");
     expect(frameDetailsText({ ...d, render: null })).toBe("6 fps · frame 170 ms · script 41 ms · wait 129 ms\nFast");
+  });
+});
+
+describe("the night brightness setting (092 U1)", () => {
+  it("reads the saved percent, or 125 when nothing usable is saved, clamps it to 100..250, stores whole numbers, and maps the slider", () => {
+    const s = fakeStorage();
+    expect(readMoonBrightness(s)).toBe(MOON_BRIGHTNESS.default);
+    expect(readMoonBrightness(null)).toBe(125);
+    s.map.set(MOON_STORAGE_KEY, "200");
+    expect(readMoonBrightness(s)).toBe(200);
+    s.map.set(MOON_STORAGE_KEY, "999");
+    expect(readMoonBrightness(s)).toBe(250);
+    s.map.set(MOON_STORAGE_KEY, "50");
+    expect(readMoonBrightness(s)).toBe(100);
+    for (const junk of ["x", "NaN", "", "  "]) {
+      s.map.set(MOON_STORAGE_KEY, junk);
+      expect(readMoonBrightness(s)).toBe(125);
+    }
+
+    expect(writeMoonBrightness(s, 180)).toBe(true);
+    expect(s.map.get(MOON_STORAGE_KEY)).toBe("180");
+    expect(writeMoonBrightness(s, Number.NaN)).toBe(false);
+    expect(writeMoonBrightness(null, 180)).toBe(false);
+    const broken = fakeStorage(true);
+    expect(readMoonBrightness(broken)).toBe(125);
+    expect(writeMoonBrightness(broken, 180)).toBe(false);
+
+    expect(sliderToMoon("200")).toBe(200);
+    expect(sliderToMoon("999")).toBe(250);
+    expect(sliderToMoon("50")).toBe(100);
+    expect(sliderToMoon("x")).toBeNull();
+    expect(sliderToMoon("")).toBeNull();
   });
 });
