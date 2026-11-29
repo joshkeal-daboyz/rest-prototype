@@ -8,7 +8,7 @@
 
 ## Assignment 7 audit (summary)
 
-Full audit with tables: [docs/assignment-7/audit.md](docs/assignment-7/audit.md). Video shot list: [docs/assignment-7/video-script.md](docs/assignment-7/video-script.md).
+Full audit with tables: [docs/assignment-7/audit.md](docs/assignment-7/audit.md). Workflow diagrams: [docs/assignment-7/workflows.md](docs/assignment-7/workflows.md). Video shot list: [docs/assignment-7/video-script.md](docs/assignment-7/video-script.md).
 
 - **What the pipeline produced.** A crew of Claude Code agents ([.claude/agents/](.claude/agents/)) wrote the game: 25 puzzle levels (`puzzles/city/s01`–`s25`, by the `puzzle-designer`, each checked by `npm run analyze`), the generated 3D city they sit on (`src/city/`), the power simulator, the Three.js view, input, HUD, onboarding text and sound, the asset converter and the itch.io build script. 84 tickets, 318 reviews, 167 pull requests.
 - **Engine integration (WebGL / Three.js, Vite).** A level is a `.city.json` file in `puzzles/city/`; `src/main.ts` loads the folder with `import.meta.glob`, places each node on the city's poles and buildings, and lists it on the stage select. No hand reformatting: a new file is a new stage on the next build. `npm run build:itch` makes the uploaded zip.
