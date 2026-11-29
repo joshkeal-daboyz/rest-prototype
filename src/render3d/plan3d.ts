@@ -27,7 +27,6 @@ import { TECH_BOUNDS } from "../city/tech/kit";
 import { KIT_KEYS as HOLDOUT_KIT_KEYS } from "../city/holdout/kit";
 import { KIT_KEYS as RUIN_KIT_KEYS, ruinCrownBounds } from "../city/ruin/kit";
 import type { Insets } from "./maprender";
-import { createDayToggle, pageDayToggleHost, type DayToggle, type DayToggleHost } from "./daytoggle";
 import { applyLightMode, addSurface, newLightOwners, releaseSky, setRendererMode, type LightOwners } from "./lightrig";
 import { lightModeFor, type LightModeId } from "./lighting";
 import { WORLD_PER_METRE } from "./models";
@@ -1335,8 +1334,6 @@ export interface PlanRendererOptions {
   search: string;
   /** The models to load once the view is up (default: the page's shared tile load). A test passes its own so nothing is fetched. */
   load?: () => Promise<ModelSet>;
-  /** The window's keys and the button maker for the day and night switch (default: the page's). */
-  toggleHost?: DayToggleHost;
   /** The plan to draw (default: the one `req` asks for). */
   run?: CityPlanRun;
   /** The era run for an era above clean (default: `runCityEra` for the era asked). A test passes its own. */
@@ -1349,7 +1346,7 @@ const GROUND_BELOW_M = 0.02;
 
 /**
  * The 3D view of the assembled plan (dev only): the same interface as the tile city's renderer. It runs the pipeline up to the ground stage; a run that fails draws nothing and shows the failure's stage and reason as text
- * over the page. The city opens from above on the tile city's rig (day, `light=night` for the game's night; the L key and the button flip it) or, with `cam=street`, from the street (`planStreetPose`). The models load once
+ * over the page. The city opens from above on the tile city's rig (day, `light=night` for the game's night) or, with `cam=street`, from the street (`planStreetPose`). The models load once
  * the view is up; until they do (and if they never do) every piece is code-drawn.
  */
 export function createPlanAssembleRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasElement, req: PlanAssembleRequest, opts: PlanRendererOptions): MapRenderer3d {
@@ -1460,16 +1457,6 @@ export function createPlanAssembleRenderer3d(gl: WebGLRenderer, canvas: HTMLCanv
     streetCam.lookAt(...pose.look);
   }
   const camera = (): PerspectiveCamera => streetCam ?? rig.camera;
-
-  let toggle: DayToggle | null = null;
-  if (import.meta.env.DEV) {
-    let mode: LightModeId = lightId0;
-    toggle = createDayToggle(opts.toggleHost ?? pageDayToggleHost(), mode, () => {
-      mode = mode === "day" ? "night" : "day";
-      applyLightMode(scene, gl, mode, owners);
-      toggle?.sync(mode);
-    });
-  }
 
   // The era switch: a small control on the page that steps clean, tech, holdout, ruin and back, and writes `era` into the address. It swaps the drawn pieces only: the rig, the street camera, the light and the
   // loaded models stay as they are, so the camera does not move (ticket 073 C2, criterion 3).
@@ -1610,8 +1597,6 @@ export function createPlanAssembleRenderer3d(gl: WebGLRenderer, canvas: HTMLCanv
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onUp);
       canvas.style.touchAction = touchAction;
-      toggle?.dispose();
-      toggle = null;
       eraButton?.remove();
       eraButton = null;
       note?.remove();
