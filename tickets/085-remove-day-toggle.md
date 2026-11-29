@@ -1,7 +1,7 @@
 # 085 · Remove the day and night toggle
 
 owner: renderer (src/render3d/, docs/city-style/)
-status: open
+status: approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Asked for in chat the same day: "Get rid of the option to toggle between day and night."
 branch: ticket/085-remove-day-toggle
 
 ## Josh's words (28 Nov 2026, in chat)
@@ -40,3 +40,4 @@ None new. This ticket removes `DayToggleHost` and the `toggleHost` option. It ad
 
 ## Open questions
 1. **The `light=` address parameter and the pipeline city's day default.** These are also a way to switch between day and night, but at load time, from the address, and in dev only (`light=day` on a puzzle, `light=night` on `city=tiles`). They are not a toggle in the game, and the style docs and checks rely on them: `docs/style-loop.md`, the 16.8 R13 row's `cam=street&run=0&light=day` (pinned in `src/render3d/styleguide.test.ts:638`) and `docs/city-style/*.md`. **Default: keep both.** This ticket removes only the button and the L key. If Josh wants every view at night with no way to change it, that is a follow-up ticket. It would touch `lighting.ts`, its tests, the styleguide row and the style loop's instructions to the judge. Answer options: "Keep the light= parameter (Recommended)" / "Remove it too, in a follow-up ticket".
+   **Answered** (Josh, 28 Nov 2026, on a card: "Keep it (Recommended)"): the `light=` parameter and the pipeline city's day default stay.
