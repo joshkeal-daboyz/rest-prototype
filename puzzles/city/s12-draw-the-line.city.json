@@ -361,7 +361,8 @@
     "lines": [
       "This district has two power sources {feed}. Each has its own limit and its own \"x of y\" reading {feed-load}.",
       "Room on one power source is no use to a building on the other. Joining their wires does not add the two limits together.",
-      "Where two power sources meet on one wire, each building {building} is carried by the one nearer to it along the wire."
+      "Where two power sources meet on one wire, each building {building} is carried by the one nearer to it along the wire.",
+      "Each power source {feed} lights its own wires in its own colour, so you can see which one reaches each building {building}."
     ]
   }
 }
