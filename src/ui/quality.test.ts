@@ -39,7 +39,7 @@ describe("the saved graphics choice (084 F3, 090 L1c)", () => {
     expect(writeQuality(broken, "high")).toBe(false);
     expect(readQuality(null)).toBeNull();
 
-    expect(graphicsOptions("lowest").map((o) => o.label)).toEqual(["Auto (Fastest)", "Fastest", "Fast", "High"]);
+    expect(graphicsOptions("low").map((o) => o.label)).toEqual(["Auto (Fast)", "Fastest", "Fast", "High"]);
     expect(graphicsOptions("lowest").map((o) => o.value)).toEqual([null, "lowest", "low", "high"]);
   });
 });

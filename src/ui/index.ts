@@ -74,11 +74,11 @@ export interface UIDeps {
   /** The session's sound (src/audio's engine). Without it no sound control is drawn. */
   audio?: AudioControl;
   /**
-   * The Graphics row in the sound popover (084 F3); without it the row is not drawn. `chosen` is the tier the page chose (render3d's
-   * pageQuality, passed in by main.ts, since the ui never imports render3d). `onChange` runs after a new choice is saved; main.ts
-   * reloads the page, because antialias is fixed when the context is made.
+   * The Graphics row in the sound popover (084 F3); without it the row is not drawn. `auto` is the tier Auto would choose with no saved
+   * setting (main.ts works it out from render3d's chooseQuality, since the ui never imports render3d). `onChange` runs after a new choice
+   * is saved; main.ts reloads the page, because antialias is fixed when the context is made.
    */
-  graphics?: { chosen: QualityTier; onChange(): void } | undefined;
+  graphics?: { auto: QualityTier; onChange(): void } | undefined;
   /**
    * The performance test's switches (090 D2) as the view has them now; a new stage passes the current test, so the rows match the view. Absent
    * means the game as it is (RENDER_TEST_OFF).
@@ -408,7 +408,7 @@ function mountSound(
   if (graphics) {
     graphicsRow.append(el("span", "graphics-label", "Graphics"));
     const options = el("div", "graphics-options");
-    for (const option of graphicsOptions(graphics.chosen)) {
+    for (const option of graphicsOptions(graphics.auto)) {
       const button = el("button", "graphics-option", option.label);
       button.type = "button";
       button.addEventListener("click", () => chooseGraphics(option.value));

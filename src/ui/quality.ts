@@ -52,19 +52,22 @@ export function medianMs(values: readonly number[]): number {
   return xs.length % 2 === 1 ? xs[mid]! : (xs[mid - 1]! + xs[mid]!) / 2;
 }
 
-/** The Graphics options in the sound popover, in order. `value` null is Auto. The Auto label names the tier the page chose. */
+/** The Graphics options in the sound popover, in order. `value` null is Auto. The Auto label names the tier Auto would choose. */
 export interface GraphicsOption {
   value: QualityTier | null;
   label: string;
 }
 
-/** The player-facing name of each tier (090 L1, Q1): "Fastest" is the cheapest city, "Fast" the cheaper one, "High" the full one. */
+/** The player-facing name of each tier (090 L1, Q1): "Fastest" is the cheapest city, "Fast" the cheaper one, "High" the full one. Auto's label uses these too. */
 export const TIER_WORD: Record<QualityTier, string> = { lowest: "Fastest", low: "Fast", high: "High" };
 
-/** The Graphics row, in order: Auto, then Fastest, Fast and High. Auto's label names the tier the page chose. */
-export function graphicsOptions(chosen: QualityTier): readonly GraphicsOption[] {
+/**
+ * The Graphics row, in order: Auto, then Fastest, Fast and High. `auto` is the tier Auto would choose with no saved setting. Auto's label
+ * names it whatever is saved; the pressed button still shows the saved choice.
+ */
+export function graphicsOptions(auto: QualityTier): readonly GraphicsOption[] {
   return [
-    { value: null, label: `Auto (${TIER_WORD[chosen]})` },
+    { value: null, label: `Auto (${TIER_WORD[auto]})` },
     { value: "lowest", label: TIER_WORD.lowest },
     { value: "low", label: TIER_WORD.low },
     { value: "high", label: TIER_WORD.high },
