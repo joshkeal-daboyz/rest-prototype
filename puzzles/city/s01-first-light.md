@@ -74,13 +74,37 @@ Buildings are named by number, as the goal list names them (084 A1): `shrine` is
 | # | Points at | Text | Waits for | Why it is there |
 | --- | --- | --- | --- | --- |
 | 1 | `shrine` | "This is Building 1, under the marker. The priests want it lit. That is the whole job." (85) | Next | The goal marker first: Alice could not tell which building the job named. It also says there is one thing to do, so the rest reads as how. It says "the marker" with no colour, since 084 B has not fixed one. |
-| 2 | `feed` | "The box with the lightning bolt is the feed. All the power starts here and runs out along the wires." (100) | Next | The feed's icon: "the box with a lightning bolt" in her words, so the step uses them. It gives the wires a direction to be read in. |
-| 3 | `feed` | "The feed reads 2 of 5: the load it carries now, of the most it can carry. Every lit building adds its load." (107) | Next | The "x of y" label, with the numbers on screen at the start (two scenery houses are lit: 2 of 5). Nothing binds here; puzzle 3 is where it does, and its guide starts from this sentence. |
+| 2 | `feed` | "The box with the lightning bolt is the power source. All the power starts here and runs out along the wires." (108) | Next | The feed's icon: "the box with a lightning bolt" in her words, so the step uses them. It gives the wires a direction to be read in. |
+| 3 | `feed` | "The power source reads 2 of 5: the load it carries now, of the most it can carry. Every lit building adds its load." (115) | Next | The "x of y" label, with the numbers on screen at the start (two scenery houses are lit: 2 of 5). Nothing binds here; puzzle 3 is where it does, and its guide starts from this sentence. |
 | 4 | `br_shrine` | "This is a breaker. It is open, so the wire past it is dark. Clicking it closes it and lets the power through." (109) | Next | The puzzle's own concept, on the breaker the lesson needs. It waits for Next, not a throw, so the player reads what a breaker is before anything moves. |
-| 5 | `br_shrine` | "The +2 beside it is the load closing it would add. 2 and 2 make 4 of 5, so the feed has room." (93) | Next | The "+n", as a sum against the feed's label: +2 is Building 1 and the house across the street on its pole. It is the same sum the win shows (4 of 5). |
+| 5 | `br_shrine` | "The +2 beside it is the load closing it would add. 2 and 2 make 4 of 5, so the power source has room." (101) | Next | The "+n", as a sum against the feed's label: +2 is Building 1 and the house across the street on its pole. It is the same sum the win shows (4 of 5). |
 | 6 | `shrine` | "Your turn. Follow Building 1's wire back to its breaker and click it." (69) | the job completes | The player does the job. It points at the goal, not at the breaker, and names the reasoning move (trace the wire back), so the trap is still there: `br_home` lights Building 2, harmlessly, and the step waits. |
 
 The texts quote what is on screen at that step (the feed's label and the number by the control). If the layout, a load or the capacity changes, the guide's numbers change with it.
+
+**Reworded for "power source" (084 T2a criterion 3; Josh, 28 Nov 2026, on a card: "Power source (Recommended)").** Only these words changed; no step was added, moved or removed. The table above shows the steps as they now stand.
+
+| # | Before | After |
+| --- | --- | --- |
+| 2 | "The box with the lightning bolt is the feed. All the power starts here and runs out along the wires." (100) | "The box with the lightning bolt is the power source. All the power starts here and runs out along the wires." (108) |
+| 3 | "The feed reads 2 of 5: the load it carries now, of the most it can carry. Every lit building adds its load." (107) | "The power source reads 2 of 5: the load it carries now, of the most it can carry. Every lit building adds its load." (115) |
+| 5 | "The +2 beside it is the load closing it would add. 2 and 2 make 4 of 5, so the feed has room." (93) | "The +2 beside it is the load closing it would add. 2 and 2 make 4 of 5, so the power source has room." (101) |
+
+## Tips (ticket 084 T2a)
+
+The file's `tips` is the box that opens when the stage opens (084 T3 shows it; until T3 merges the field is checked on load and nothing draws it). It closes on "Got it", a Tips button reopens it, and the guide starts only when it closes. The box says what the new thing is and why it matters; the guide says where it is and lets the player try. A `{kind}` in a line is an icon token (084 TI): the box draws the overlay's own icon where it stands. The source of power is "the power source" in every line (Josh, 28 Nov 2026, on a card: "Power source (Recommended)"); `{feed}` and `{feed-load}` are icon names, not words a player reads. Josh, 28 Nov 2026: "I would like to add a tips box to each level explaining the new mechanics. Further more I would like to add a goal description to level 1 in addition to the description of the first puzzle mechanic. The breaker switch." So this box gives the goal first, then the breaker.
+
+**Title:** "Your first job"
+
+| # | Line | Icons | Why it is there |
+| --- | --- | --- | --- |
+| 1 | "The priests want certain buildings lit {goal}. Here it is Building 1. Get power to it from the power source {feed}." (103 without tokens) | the goal marker, the power source | The goal, first, as Josh asked: what the game asks in general (certain buildings, lit), what it asks here (Building 1), and what doing it means (power from the source to the building). The two icons are the two ends of the job, so the player can find both on screen before the guide points at either. |
+| 2 | "Nothing here is broken. A wire that is dark is dark because a breaker {breaker} on it is open: a gate that stops the power." (114) | an open breaker | What a breaker is and what an open one does to its wire. "Nothing here is broken" is true of this stage and keeps a first player from hunting for damage; faults come in at puzzle 4, whose own box says so. |
+| 3 | "Click a breaker to close it and the power runs on. Click it again to open it. A breaker costs nothing to throw." (111) | none | How it is worked, and that it is free and goes both ways: a wrong click can be clicked back. |
+
+**What it does not say.** Which breaker. There are two, and the box speaks of "a breaker" throughout; the trap (the other breaker lights a home, harmlessly) is untouched. It names no number on screen.
+
+**Against the guide.** Line 2 and guide step 4 ("This is a breaker. It is open, so the wire past it is dark. Clicking it closes it and lets the power through.") say the same rule: the box as a rule about any dark wire, the step about the one breaker it points at. They are not word for word, but they are close, and the guide follows the box directly. T2a does not edit a step beyond the "power source" wording, so this is for Josh to read: if it is once too many, the cut I would propose is guide step 4 down to "This is the breaker on Building 1's wire. It is open." (a D1 change, not made here).
 
 ## The trap
 
