@@ -4,6 +4,7 @@
  */
 
 import type { LoadPreview } from "../core/preview";
+import type { MoonPercent } from "../core/moon";
 import { ITCH_BUILD_MODE, type CityPuzzleView, type Puzzle } from "../core";
 import type { MapBlockers, MapCentre, MapPanView, MapPlaces, MapRenderer } from "./maprender";
 import type { Insets } from "./maprender";
@@ -24,6 +25,8 @@ export type MapRenderer3d = MapRenderer & MapPanView & MapPlaces & MapCentre & M
   dispose(): void;
   /** The page's load preview (ticket 081 V3): drawn by each breaker, switch and readable break icon; null draws none. Only the city play view draws it. */
   setLoadPreview?(preview: LoadPreview | null): void;
+  /** The player's night brightness (ticket 092), a whole percent of today's night light; takes effect on the next frame. Only the city play view implements it. */
+  setMoonBrightness?(percent: MoonPercent): void;
 };
 
 /** The message `createMapRenderer3d` throws when the address carries no `city=` route. The ui (ticket 081 A2d) never reaches it. */

@@ -8,6 +8,7 @@ import {
   RENDER_TEST_OFF,
   type CityPuzzleView,
   type LoadPreview,
+  type MoonPercent,
   type Puzzle,
   type QualityTier,
   type RenderTest,
@@ -29,7 +30,7 @@ import { assetGalleryRequested } from "./ui/assetgallerylogic";
 import { pageView } from "./ui/view3d";
 import { relightCues } from "./ui/relightcues";
 import { isLoadKey, previewFor, previewKey } from "./ui/preview";
-import { frameDue, frameRate, medianMs, readQuality } from "./ui/quality";
+import { frameDue, frameRate, medianMs, readMoonBrightness, readQuality } from "./ui/quality";
 
 /** This browser's localStorage, or null where the browser refuses it (ticket 081 T3). */
 function browserStorage(): Storage | null {
@@ -161,6 +162,8 @@ if (entries.length === 0) {
   let session: Session | null = null;
   // The performance test (090 D2): the switches the player last set. Kept across stages (a new view gets them at once); a reload puts them back.
   let renderTest: RenderTest = { ...RENDER_TEST_OFF };
+  // The night brightness (ticket 092): read once at start, before the title or any view is made. The Brightness row changes it live (onChange below).
+  let moonPercent: MoonPercent = readMoonBrightness(browserStorage());
   // The last 60 frame callbacks' wall time (ms), for the detailed readout's "script" figure (090 D2).
   const scriptTimes: number[] = [];
 
@@ -205,13 +208,15 @@ if (entries.length === 0) {
     const grid = createGrid(puzzle, bus);
     const detachAudio = audio.attach(bus);
     const rendererOpts = { insets: { top: hudTopInset(), bottom: bottomInset() } };
-    const renderer: MapRenderer & MapPanView & MapPlaces & MapCentre & MapBlockers & { dispose?(): void; setLoadPreview?(p: LoadPreview | null): void } = r3d.createMapRenderer3d(
+    const renderer: MapRenderer & MapPanView & MapPlaces & MapCentre & MapBlockers & { dispose?(): void; setLoadPreview?(p: LoadPreview | null): void; setMoonBrightness?(p: MoonPercent): void } = r3d.createMapRenderer3d(
       canvas as HTMLCanvasElement,
       puzzle,
       shown === "play" ? { ...rendererOpts, city: view } : rendererOpts,
     );
     // 090 D2: the view takes the test as it is now, so a new stage keeps the player's switches.
     renderTestOf(renderer)?.setRenderTest(renderTest);
+    // 092 U2: the saved night brightness, applied as the view is made. The city play view has the setter; a debug route has none.
+    renderer.setMoonBrightness?.(moonPercent);
     // 081 V4: the setter is optional in the renderer's type (V3). The city play view has it; a debug route (`city=plan`, `city=tiles`, the sheet) draws no puzzle and has none.
     // A play page without it stops here, loudly, rather than opening a puzzle with no numbers.
     const setNumbers = renderer.setLoadPreview;
@@ -266,6 +271,14 @@ if (entries.length === 0) {
         renderTestOf(renderer)?.setRenderTest(next);
       },
       onTips: () => tips?.dispatch({ kind: "reopen" }),
+      // The Brightness row (ticket 092 U2): a new setting reaches the city view at once, with no reload.
+      moon: {
+        percent: moonPercent,
+        onChange: (next) => {
+          moonPercent = next;
+          renderer.setMoonBrightness?.(next);
+        },
+      },
       onHighlight: (lampId) => setHighlight(lampId),
       // A "Priests want lit" entry was clicked or Entered (ticket 027 C): bring that lamp to the centre.
       onShow: (lampId) => {
@@ -469,7 +482,7 @@ if (entries.length === 0) {
       console.error(`[puzzles] the title needs stage 01: ${err instanceof Error ? err.message : String(err)}`);
       return false;
     }
-    const backdrop = m.createTitleView(canvas as HTMLCanvasElement, view, { dpr: window.devicePixelRatio || 1, search: location.search });
+    const backdrop = m.createTitleView(canvas as HTMLCanvasElement, view, { dpr: window.devicePixelRatio || 1, search: location.search, moon: moonPercent });
     (uiRoot as HTMLElement).hidden = true;
     screens = mountScreens({
       root: screensRoot as HTMLElement,

@@ -16,7 +16,8 @@ import { moonDirection, NIGHT_SKY } from "./nightsky";
 import { WORLD_PER_METRE } from "./models";
 import { meshParts, sharedTileModels, type ModelSet } from "./models3d";
 import { PlanStopError, plan3dGroups, planInput, planKeys } from "./plan3d";
-import { addSurface, applyLightMode, newLightOwners, releaseSky, setRendererMode, setSkyTurn } from "./lightrig";
+import { addSurface, applyLightMode, newLightOwners, releaseSky, setMoonBrightness, setRendererMode, setSkyTurn } from "./lightrig";
+import { MOON_BRIGHTNESS } from "../core/moon";
 import { STOP_SIGN_COLOURWAY } from "./colourway";
 import { SIDEWALK_WALK_M, TILE_M } from "./tilecity";
 import type { Pan } from "./maprender";
@@ -256,7 +257,9 @@ export function createTitleView(canvas: HTMLCanvasElement, view: CityPuzzleView,
 
   const scene = new Scene();
   const owners = newLightOwners();
+  const moon = opts.moon ?? MOON_BRIGHTNESS.default;
   applyLightMode(scene, gl, "night", owners);
+  setMoonBrightness(scene, moon);
   const camera = new PerspectiveCamera(FOV_DEG, Math.max(canvas.clientWidth, 1) / Math.max(canvas.clientHeight, 1), 0.1, 2000);
 
   // The ground under the window, so the street does not end in a void.
@@ -311,6 +314,7 @@ export function createTitleView(canvas: HTMLCanvasElement, view: CityPuzzleView,
         else owners.materials.delete(key);
       }
       applyLightMode(scene, null, "night", owners);
+      setMoonBrightness(scene, moon);
       standLight(next, input?.roots ?? new Map<CalibrationKey, Object3D>());
     } catch (e) {
       if (!(e instanceof PlanStopError)) throw e;

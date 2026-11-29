@@ -4,6 +4,7 @@
  */
 
 import type { WebGLRenderer } from "three";
+import type { MoonPercent } from "../core/moon";
 import type { ModelSet } from "./models3d";
 
 /** `splash`: the turning night sky alone. `title`: the moon over the city and one lit building on the right of the screen. */
@@ -18,6 +19,8 @@ export interface TitleViewOptions {
   load?: () => Promise<ModelSet>;
   /** The canvas's WebGL renderer (default: the page's one for that canvas, which every view on it shares). */
   gl?: WebGLRenderer;
+  /** The player's saved night brightness (ticket 092, Q4); absent: `MOON_BRIGHTNESS.default`. The title has no gear, so there is no setter. */
+  moon?: MoonPercent;
 }
 
 export interface TitleView {

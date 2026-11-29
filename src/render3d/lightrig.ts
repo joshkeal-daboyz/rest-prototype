@@ -17,9 +17,12 @@ import {
   type Group,
   type Light,
   type Material,
+  type Mesh,
   type Object3D,
   type Scene,
+  type ShaderMaterial,
 } from "three";
+import { MOON_BRIGHTNESS, type MoonPercent } from "../core/moon";
 import { LIGHT_MODES, SUN_DISTANCE, sunPosition, type LightModeId } from "./lighting";
 import { NIGHT_SKY, moonDirection } from "./nightsky";
 import { buildSky, disposeSky } from "./skydome";
@@ -58,6 +61,40 @@ export function sceneLightMode(scene: Scene): LightModeId | undefined {
 /** Are a scene's night-only parts on? True until the rig puts the scene in a mode with `nightLights` off. Lamp updates read this every frame. */
 export function nightLightsOn(scene: Scene): boolean {
   return scene.userData["nightLights"] !== false;
+}
+
+/** The player's brightness setting for the night (ticket 092): `userData.moonPercent`, 100 (today's look) when never set. */
+function moonPercent(scene: Scene): number {
+  return (scene.userData["moonPercent"] as number | undefined) ?? 100;
+}
+
+/** The moon disc's halo uniform, scaled by the setting and capped at 1 (the sky is built at the base halo). */
+function setHalo(scene: Scene, percent: number): void {
+  const sky = scene.children.find((c) => c.userData["lightRig"] === "sky");
+  if (!sky) return;
+  sky.traverse((o) => {
+    if (o.userData["skyPart"] !== "moon") return;
+    const u = ((o as Mesh).material as ShaderMaterial).uniforms["uHalo"];
+    if (u) u.value = Math.min(1, NIGHT_SKY.moon.halo * (percent / 100));
+  });
+}
+
+/**
+ * The player's night brightness (ticket 092, Q2): one factor, `percent / 100`, scales the night's ambient, the moon light and the moon's halo. Colours, the moon's direction, tone mapping,
+ * exposure, the background and the fog are untouched, and no light is added or removed. The percent is clamped to `MOON_BRIGHTNESS`, kept in `scene.userData`, and kept by a later
+ * `applyLightMode`. In day it is only stored. A scene never set stays at 100, today's values.
+ */
+export function setMoonBrightness(scene: Scene, percent: MoonPercent): void {
+  const p = Math.min(MOON_BRIGHTNESS.max, Math.max(MOON_BRIGHTNESS.min, Number.isFinite(percent) ? percent : MOON_BRIGHTNESS.default));
+  scene.userData["moonPercent"] = p;
+  const id = sceneLightMode(scene);
+  if (id === undefined || !LIGHT_MODES[id].sky) return;
+  const mode = LIGHT_MODES[id];
+  const ambient = rigLight(scene, "ambient");
+  if (ambient && mode.ambient) ambient.intensity = mode.ambient.intensity * (p / 100);
+  const moon = rigLight(scene, "moon");
+  if (moon) moon.intensity = NIGHT_SKY.moon.intensity * (p / 100);
+  setHalo(scene, p);
 }
 
 function rigLight(scene: Scene, kind: RigKind): Light | undefined {
@@ -154,7 +191,7 @@ export function applyLightMode(scene: Scene, gl: RigRenderer | null, id: LightMo
     () => new AmbientLight(0xffffff, 1),
     (l) => {
       l.color.setHex(mode.ambient!.color);
-      l.intensity = mode.ambient!.intensity;
+      l.intensity = mode.ambient!.intensity * (mode.sky ? moonPercent(scene) / 100 : 1);
     },
   );
   ensure(
@@ -164,11 +201,12 @@ export function applyLightMode(scene: Scene, gl: RigRenderer | null, id: LightMo
     () => new DirectionalLight(0xffffff, 1),
     (l) => {
       l.color.setHex(NIGHT_SKY.moon.light);
-      l.intensity = NIGHT_SKY.moon.intensity;
+      l.intensity = NIGHT_SKY.moon.intensity * (moonPercent(scene) / 100);
       placeMoonLight(l, skyTurn(scene));
     },
   );
   ensureSky(scene, mode.sky);
+  if (mode.sky) setHalo(scene, moonPercent(scene));
   ensure(
     scene,
     "key",

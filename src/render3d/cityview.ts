@@ -27,7 +27,8 @@ import { circuitDraws, circuitGroup, COMPONENT_H_M, type CircuitDraws, type Circ
 import type { Vec3 } from "./kitunits";
 import { GROUND } from "./kitunits";
 import { lightModeFor, type LightModeId } from "./lighting";
-import { addSurface, applyLightMode, newLightOwners, releaseSky, setRendererMode } from "./lightrig";
+import { addSurface, applyLightMode, newLightOwners, releaseSky, setMoonBrightness as setMoonBrightnessRig, setRendererMode } from "./lightrig";
+import type { MoonPercent } from "../core/moon";
 import { ARCS_AT_ONCE, arcFlashes, arcSpots, blowBolts, blowBurstDue, createFxLayer, fxSwitch, gatherTargets, newFxBolts, relightBursts, repairedFaults, sharedFx, sparkingCuts, type FxCut, type FxEmitter, type FxLamp, type FxPiece, type FxPort, type FxRoute } from "./fx";
 import { lampFlicker } from "./look";
 import { ANIMATION_HZ, copyDrawKey, createDrawKey, drawDue, sameDrawKey } from "./drawdue";
@@ -1854,6 +1855,10 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       test = { city: next.city, overlay: next.overlay };
       drawRev++;
       reachDirty = true;
+    },
+    setMoonBrightness(percent: MoonPercent) {
+      setMoonBrightnessRig(scene, percent);
+      drawRev++;
     },
     symbols: () => symbolList,
     goalArrowAt: (x, y) => goalArrowHit(markers, x, y),
