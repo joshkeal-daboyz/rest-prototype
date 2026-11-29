@@ -48,6 +48,16 @@ import {
 } from "./logic";
 import { capacityRowsKey, setAttr, setClass, setProp, setText, targetRowsKey } from "./frame";
 import { loadKeyText } from "./preview";
+import {
+  frameRateText,
+  graphicsOptions,
+  GRAPHICS_NOTE,
+  readFrameRateShown,
+  readQuality,
+  writeFrameRateShown,
+  writeQuality,
+} from "./quality";
+import type { QualityTier } from "../core";
 
 export interface UIDeps {
   grid: Grid;
@@ -59,6 +69,12 @@ export interface UIDeps {
   feeds?: readonly FeedInfo[];
   /** The session's sound (src/audio's engine). Without it no sound control is drawn. */
   audio?: AudioControl;
+  /**
+   * The Graphics row in the sound popover (084 F3); without it the row is not drawn. `chosen` is the tier the page chose (render3d's
+   * pageQuality, passed in by main.ts, since the ui never imports render3d). `onChange` runs after a new choice is saved; main.ts
+   * reloads the page, because antialias is fixed when the context is made.
+   */
+  graphics?: { chosen: QualityTier; onChange(): void } | undefined;
   /**
    * A "Priests want lit" entry was hovered or focused (ticket 024 B): its lamp id, or null when it was left.
    * main.ts carries the highlight to the map and calls ui.highlight back.
@@ -105,6 +121,8 @@ export interface UI {
   showLoadNumbers(on: boolean): void;
   /** Shows or hides the HUD's Tips button (084 T3): on only for a stage whose file has a tips box. */
   showTipsButton(on: boolean): void;
+  /** The frames per second for the "Show frame rate" readout (084 F3). Drawn only while the option is on; main.ts calls it twice a second. */
+  setFrameRate(fps: number): void;
 }
 
 /** Styles for the HUD's line that names the load-numbers key (ticket 081 V4). */
@@ -242,6 +260,16 @@ const SOUND_CSS = `
 .volume { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-dim); }
 .volume input { flex: 1; min-width: 0; margin: 0; pointer-events: auto; }
 #ui input[type="range"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.graphics { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-dim); }
+.graphics-options { display: flex; gap: 6px; }
+#ui .graphics-option { flex: 1; min-width: 0; margin: 0; padding: 4px 6px; font-size: 13px; border: 1px solid #2a3644; background: transparent; color: var(--ink); }
+#ui .graphics-option.on { border: 2px solid var(--ink); font-weight: 700; }
+#ui .graphics-option:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.graphics-note { margin: 0; font-size: 12px; }
+.frame-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-dim); }
+.frame-toggle input { margin: 0; }
+.frame-rate { position: absolute; right: 62px; bottom: 24px; padding: 2px 6px; font-size: 13px; color: var(--ink-dim); background: #141b24; border-radius: 6px; pointer-events: none; }
+#ui .frame-rate[hidden] { display: none; }
 @media (max-width: 600px) {
   #ui .action { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; }
   #ui .action-tips::before { content: "?"; font-weight: 600; }
@@ -258,7 +286,7 @@ function ensureSoundStyle(): void {
 }
 
 /** localStorage, or null where the browser refuses it (sandboxed frames, some private modes). */
-function browserStorage(): StorageLike | null {
+function browserStorage(): Storage | null {
   try {
     return typeof localStorage === "undefined" ? null : localStorage;
   } catch {
@@ -295,7 +323,12 @@ let removeSoundListeners: (() => void) | null = null;
  * The speaker (ticket 030): a button in the bottom-right corner whose icon shows the sound's state, and a popover
  * above it with the mute toggle and the volume slider. Both drive `audio` and save its prefs on each change.
  */
-function mountSound(audio: AudioControl, splashOpen: () => boolean): SoundControls {
+function mountSound(
+  audio: AudioControl,
+  splashOpen: () => boolean,
+  graphics: UIDeps["graphics"],
+  frameReadout: HTMLElement,
+): SoundControls {
   ensureSoundStyle();
   const dock = el("div", "sound-dock");
 
@@ -325,7 +358,45 @@ function mountSound(audio: AudioControl, splashOpen: () => boolean): SoundContro
   volume.append(slider);
 
   popover.append(toggle, volume);
+
+  // The Graphics row (084 F3): Auto, Fast and Sharp. The pressed one has a heavier border and bold text, as well as aria-pressed.
+  // The row is drawn only when main.ts gives the page's tier. Then the frame-rate option, off by default.
+  const graphicsRow = el("div", "graphics");
+  graphicsRow.setAttribute("role", "group");
+  graphicsRow.setAttribute("aria-label", "Graphics");
+  const graphicsButtons: { value: QualityTier | null; node: HTMLButtonElement }[] = [];
+  if (graphics) {
+    graphicsRow.append(el("span", "graphics-label", "Graphics"));
+    const options = el("div", "graphics-options");
+    for (const option of graphicsOptions(graphics.chosen)) {
+      const button = el("button", "graphics-option", option.label);
+      button.type = "button";
+      button.addEventListener("click", () => chooseGraphics(option.value));
+      graphicsButtons.push({ value: option.value, node: button });
+      options.append(button);
+    }
+    graphicsRow.append(options, el("p", "graphics-note", GRAPHICS_NOTE));
+  }
+  const frameToggle = el("label", "frame-toggle");
+  const frameBox = el("input");
+  frameBox.type = "checkbox";
+  frameBox.checked = readFrameRateShown(browserStorage());
+  frameToggle.append(frameBox, " Show frame rate");
+  frameBox.addEventListener("change", () => {
+    writeFrameRateShown(browserStorage(), frameBox.checked);
+    frameReadout.hidden = !frameBox.checked;
+  });
+  frameReadout.hidden = !frameBox.checked;
+  if (graphics) popover.append(graphicsRow);
+  popover.append(frameToggle);
   dock.append(speaker, popover);
+
+  /** Saves a new pick and asks main.ts to reload. Picking the saved choice again does nothing. */
+  function chooseGraphics(value: QualityTier | null): void {
+    if (!graphics || value === readQuality(browserStorage())) return;
+    writeQuality(browserStorage(), value);
+    graphics.onChange();
+  }
 
   const save = (): void => {
     writeAudioPrefs(browserStorage(), { muted: audio.muted, volume: audio.volume });
@@ -412,6 +483,12 @@ function mountSound(audio: AudioControl, splashOpen: () => boolean): SoundContro
     setAttr(toggle, "aria-pressed", String(!audio.muted));
     setClass(toggle, "muted", audio.muted);
     setProp(slider, "value", String(volumeToSlider(audio.volume)));
+    const saved = readQuality(browserStorage());
+    for (const option of graphicsButtons) {
+      const on = option.value === saved;
+      setAttr(option.node, "aria-pressed", String(on));
+      setClass(option.node, "on", on);
+    }
   }
   render();
   return { dock, popover, render, isOpen: () => open };
@@ -522,7 +599,11 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   });
 
   // ---- bottom right: the speaker and its popover (ticket 030), only when there is a sound engine ----
-  const sound = deps.audio ? mountSound(deps.audio, () => !splashEl.hidden) : null;
+  // The frame-rate readout (084 F3): a corner text, drawn only while "Show frame rate" is on. It sits left of the speaker, above the bottom line.
+  const frameReadout = el("div", "frame-rate");
+  frameReadout.setAttribute("aria-hidden", "true");
+  frameReadout.hidden = true;
+  const sound = deps.audio ? mountSound(deps.audio, () => !splashEl.hidden, deps.graphics, frameReadout) : null;
 
   // ---- bottom: prompt; top centre: banner ----
   const promptEl = el("div", "prompt");
@@ -579,6 +660,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
 
   root.append(hudLeft, hudRight, inventoryEl, bannerEl, promptEl, noticesEl, splashEl);
   // The speaker dock last: its popover draws over everything else.
+  root.append(frameReadout);
   if (sound) root.append(sound.dock);
 
   // The prompt follows the pointer over the map. Pointer position is presentation only.
@@ -826,5 +908,9 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     tipsButton.hidden = !on;
   }
 
-  return { update, notify, showWin, hideWin, highlight, showLoadNumbers, showTipsButton };
+  function setFrameRate(fps: number): void {
+    setText(frameReadout, frameRateText(fps));
+  }
+
+  return { update, notify, showWin, hideWin, highlight, showLoadNumbers, showTipsButton, setFrameRate };
 }
