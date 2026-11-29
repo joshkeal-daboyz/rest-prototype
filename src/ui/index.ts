@@ -399,7 +399,7 @@ function mountSound(
 
   popover.append(toggle, volume);
 
-  // The Graphics row (084 F3): Auto, Fast and Sharp. The pressed one has a heavier border and bold text, as well as aria-pressed.
+  // The Graphics row (084 F3): Auto, Fast and High. The pressed one has a heavier border and bold text, as well as aria-pressed.
   // The row is drawn only when main.ts gives the page's tier. Then the frame-rate option, off by default.
   const graphicsRow = el("div", "graphics");
   graphicsRow.setAttribute("role", "group");

@@ -17,7 +17,7 @@ function fakeStorage(broken = false): QualityStorage & { map: Map<string, string
 }
 
 describe("the saved graphics choice (084 F3, 090 L1c)", () => {
-  it("reads lowest (Fastest), low and high, ignores anything else, and reads a refusing storage as Auto; the row lists Auto, Fastest, Fast, Sharp", () => {
+  it("reads lowest (Fastest), low and high, ignores anything else, and reads a refusing storage as Auto; the row lists Auto, Fastest, Fast, High", () => {
     const s = fakeStorage();
     expect(readQuality(s)).toBeNull();
     s.map.set(QUALITY_STORAGE_KEY, "lowest");
@@ -39,7 +39,7 @@ describe("the saved graphics choice (084 F3, 090 L1c)", () => {
     expect(writeQuality(broken, "high")).toBe(false);
     expect(readQuality(null)).toBeNull();
 
-    expect(graphicsOptions("lowest").map((o) => o.label)).toEqual(["Auto (Fastest)", "Fastest", "Fast", "Sharp"]);
+    expect(graphicsOptions("lowest").map((o) => o.label)).toEqual(["Auto (Fastest)", "Fastest", "Fast", "High"]);
     expect(graphicsOptions("lowest").map((o) => o.value)).toEqual([null, "lowest", "low", "high"]);
   });
 });

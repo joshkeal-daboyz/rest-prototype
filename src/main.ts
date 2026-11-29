@@ -513,7 +513,7 @@ if (entries.length === 0) {
   // Ticket 086: the fallback opens `?puzzle=`'s stage only when it is open, else the first open entry.
   const firstOpen = entries.find((e) => isOpenNow(e.key)) ?? (entries[0] as CityMapEntry);
   const first = requested !== null && byKey.has(requested) && isOpenNow(requested) ? requested : firstOpen.key;
-  // The frame cap (090 L1c): the tier's maxFps, Infinity until the tier is chosen (Fast and Sharp are uncapped).
+  // The frame cap (090 L1c): the tier's maxFps, Infinity until the tier is chosen (Fast and High are uncapped).
   let frameCap = Infinity;
   void import("./render3d").then((m) => {
     r3d = m;

@@ -58,10 +58,10 @@ export interface GraphicsOption {
   label: string;
 }
 
-/** The player-facing name of each tier (090 L1, Q1): "Fastest" is the cheapest city, "Fast" the cheaper one, "Sharp" the full one. */
-export const TIER_WORD: Record<QualityTier, string> = { lowest: "Fastest", low: "Fast", high: "Sharp" };
+/** The player-facing name of each tier (090 L1, Q1): "Fastest" is the cheapest city, "Fast" the cheaper one, "High" the full one. */
+export const TIER_WORD: Record<QualityTier, string> = { lowest: "Fastest", low: "Fast", high: "High" };
 
-/** The Graphics row, in order: Auto, then Fastest, Fast and Sharp. Auto's label names the tier the page chose. */
+/** The Graphics row, in order: Auto, then Fastest, Fast and High. Auto's label names the tier the page chose. */
 export function graphicsOptions(chosen: QualityTier): readonly GraphicsOption[] {
   return [
     { value: null, label: `Auto (${TIER_WORD[chosen]})` },
