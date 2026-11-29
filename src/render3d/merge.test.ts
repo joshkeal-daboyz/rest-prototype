@@ -54,13 +54,15 @@ describe("the batched building draw (090 G1a)", () => {
       mesh.getMatrixAt(placed.index, m);
       expect(m.elements[12]).toBe(want[n]);
     });
-    expect(out.reach).toHaveLength(2);
-    const far = out.reach.find((r) => r.x > 50)!;
-    const farId = out.at[1]![0]![0]!.index;
-    far.object.visible = false;
-    expect(mesh.getVisibleAt(farId)).toBe(false);
-    expect([0, 1, 2].filter((k) => k !== 1).every((k) => mesh.getVisibleAt(out.at[k]![0]![0]!.index))).toBe(true);
-    far.object.visible = true;
-    expect(mesh.getVisibleAt(farId)).toBe(true);
+    // One reach entry per input at main's grain (the transparent one has its own instancer), each hiding and showing only its own instances, its sphere the union of the shape's sphere under each placement.
+    expect(out.reach).toHaveLength(3);
+    const first = out.reach.find((r) => r.x < 20 && r.x > 10)!;
+    const ids = out.at[0]!.map((p) => p[0]!.index);
+    first.object.visible = false;
+    expect(ids.map((id) => mesh.getVisibleAt(id))).toEqual([false, false]);
+    expect([1, 2].map((k) => mesh.getVisibleAt(out.at[k]![0]![0]!.index))).toEqual([true, true]);
+    first.object.visible = true;
+    expect(ids.map((id) => mesh.getVisibleAt(id))).toEqual([true, true]);
+    expect(first.r).toBeCloseTo(5 + small.boundingSphere!.radius, 6);
   });
 });

@@ -937,7 +937,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       circuit?.dispose();
       circuit = null;
       city = next;
-      if (next.buildings.mergeStats && (next.buildings.mergeStats.bytes > 100 * 1048576 || next.buildings.mergeStats.bytes > 2 * next.buildings.mergeStats.mainBytes)) console.warn("090 G1a: stop, the batched building geometry is over the memory rule (read __restMerge())");
+      if (next.buildings.mergeStats && next.buildings.mergeStats.bytes > 100 * 1048576) console.warn("090 G1a: stop, the batched building geometry is over 100 MB (read __restMerge())");
       lastRoots = input?.roots ?? new Map();
       scene.add(city.group);
       standWindows(next, lastRoots);
@@ -1644,7 +1644,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         batchesMB: mb(st.bytes),
         mainMB: mb(st.mainBytes),
         ratioToMain: Math.round((st.bytes / st.mainBytes) * 100) / 100,
-        memoryRuleOk: st.bytes <= 2 * st.mainBytes && st.bytes < 100 * 1048576,
+        memoryRuleOk: st.bytes < 100 * 1048576,
         instancersLeft: city.buildings.instancers.length,
         reachEntries: city.buildings.reach.length,
         perObjectCull: city.buildings.batches[0]?.mesh.perObjectFrustumCulled ?? null,

@@ -3,7 +3,7 @@
  * `mergesStatic` is the on-switch (a function of the tier, so a new tier needs no edit here); `materialKey` says which materials are the same in effect; `buildBatches` stores each shape once per batch
  * and places it by a matrix. No DOM; Three types only.
  */
-import { BatchedMesh, Box3, BufferAttribute, BufferGeometry, DataTexture, FloatType, Matrix4, NearestFilter, RedFormat, Sphere, Vector3, type Material, type Texture } from "three";
+import { BatchedMesh, BufferAttribute, BufferGeometry, DataTexture, FloatType, Matrix4, NearestFilter, RedFormat, Sphere, Vector3, type Material, type Texture } from "three";
 import type { QualityTier } from "../core";
 
 /** Every tier but `"high"` merges (Josh, 090: "Fast and Fastest"; Sharp keeps its instancers). */
@@ -31,6 +31,8 @@ export function materialKey(m: Material): string {
   const own = (k: string): boolean => Object.prototype.hasOwnProperty.call(m, k);
   if (own("onBeforeCompile") || own("customProgramCacheKey")) return `u:${m.uuid}`;
   const a = m as unknown as Record<string, unknown>;
+  // A texture in a slot this key does not list cannot be told apart, so the material is never joined with another.
+  for (const [k, v] of Object.entries(a)) if ((v as { isTexture?: boolean } | null)?.isTexture === true && !(TEXTURE_SLOTS as readonly string[]).includes(k)) return `u:${m.uuid}`;
   const parts: string[] = [m.type];
   for (const c of ["color", "emissive"]) {
     const col = a[c] as { getHex?: () => number } | undefined;
@@ -245,9 +247,6 @@ export function buildBatches(
   const batches: BatchInfo[] = [];
   const reach: BatchReach[] = [];
   const sphere = new Sphere();
-  const lo = new Vector3();
-  const hi = new Vector3();
-  const pb = new Box3();
   let n = 0;
   for (const grp of groups.values()) {
     let verts = 0;
@@ -275,8 +274,7 @@ export function buildBatches(
     for (const [key, g] of grp.geoms) ids.set(key, mesh.addGeometry(g));
     const spheres = new Float32Array(count * 4);
     const triangles = new Int32Array(count);
-    const byChunk = new Map<string, { ids: number[]; box: Box3 }>();
-    grp.placements.forEach((p, q) => {
+    grp.placements.forEach((p) => {
       const gid = ids.get(p.geomKey)!;
       const id = mesh.addInstance(gid);
       mesh.setMatrixAt(id, p.matrix);
@@ -287,33 +285,7 @@ export function buildBatches(
       const r = sphere.radius;
       spheres.set([sphere.center.x, sphere.center.y, sphere.center.z, r], id * 4);
       triangles[id] = (g.index ? g.index.count : g.getAttribute("position").count) / 3;
-      const chunk = grp.chunks[q]!;
-      let e = byChunk.get(chunk);
-      if (!e) byChunk.set(chunk, (e = { ids: [], box: new Box3() }));
-      e.ids.push(id);
-      e.box.union(pb.set(lo.copy(sphere.center).subScalar(r), hi.copy(sphere.center).addScalar(r)));
     });
-    for (const e of byChunk.values()) {
-      const ctr = e.box.getCenter(new Vector3());
-      const rad = e.box.getSize(new Vector3()).length() / 2;
-      const list = e.ids;
-      let on = true;
-      reach.push({
-        object: {
-          get visible() {
-            return on;
-          },
-          set visible(v: boolean) {
-            if (v === on) return;
-            on = v;
-            for (const id of list) mesh.setVisibleAt(id, v);
-          },
-        },
-        x: ctr.x,
-        z: ctr.z,
-        r: rad,
-      });
-    }
     let bytes = 0;
     for (const a of Object.values(mesh.geometry.attributes)) bytes += a.array.byteLength;
     if (mesh.geometry.index) bytes += mesh.geometry.index.array.byteLength;
@@ -328,6 +300,32 @@ export function buildBatches(
     stats.indices += idx;
     stats.bytes += bytes;
   }
+  // The reach, at main's grain: one entry per input (key, colourway, sub-mesh, chunk), its sphere built as InstancedMesh.computeBoundingSphere does (the source geometry's sphere under each placement),
+  // and a `visible` that hides and shows every instance of that input, a split piece's other parts included.
+  const keptSet = new Set(kept);
+  inputs.forEach((inp, i) => {
+    if (keptSet.has(i)) return;
+    if (inp.geometry.boundingSphere === null) inp.geometry.computeBoundingSphere();
+    const total = new Sphere().makeEmpty();
+    for (const m of inp.matrices) total.union(sphere.copy(inp.geometry.boundingSphere!).applyMatrix4(m));
+    const parts = at[i]!.flat();
+    let on = true;
+    reach.push({
+      object: {
+        get visible() {
+          return on;
+        },
+        set visible(v: boolean) {
+          if (v === on) return;
+          on = v;
+          for (const p of parts) p.mesh.setVisibleAt(p.index, v);
+        },
+      },
+      x: total.center.x,
+      z: total.center.z,
+      r: total.radius,
+    });
+  });
   return { batches, at, kept, reach, stats };
 }
 
