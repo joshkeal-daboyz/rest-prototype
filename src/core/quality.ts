@@ -43,3 +43,58 @@ export interface QualityChoice {
 export function isQualityTier(v: unknown): v is QualityTier {
   return v === "low" || v === "high";
 }
+
+// ---- Ticket 090 D: the on-device test (types only) ----
+//
+// Josh, 29 Nov 2026: "Fast mode did not help the chrome book. It's running at 5 FPS." A quarter-size window changed little (his card:
+// "Little change"), so the cost is per frame, not per pixel. These types let him split that cost on the device with the menu alone:
+// what the frame's script takes, what the city's draw call takes, and what the frame waits for, with the city or the overlay switched off.
+
+/** Which part of the city the view draws in the test: all of it (as the tier says), only the chunks that meet the puzzle's frame, or none (no `gl.render`). */
+export type CityDrawTest = "all" | "puzzle" | "none";
+
+export const CITY_DRAW_TESTS: readonly CityDrawTest[] = ["all", "puzzle", "none"];
+
+/** The test's two switches. Live (no reload) and never saved: a reload puts both back to `RENDER_TEST_OFF`. */
+export interface RenderTest {
+  city: CityDrawTest;
+  /** False: the overlay canvas is cleared once and not painted again until the switch is back on. Clicks still pick as before. */
+  overlay: boolean;
+}
+
+/** The test switched off: the game as it is. */
+export const RENDER_TEST_OFF: Readonly<RenderTest> = { city: "all", overlay: true };
+
+/**
+ * What the view measured, medians over its last 60 drawn frames, in ms of wall time on the page's main thread, and the last frame's counts.
+ * Calls and triangles are `renderer.info.render` of the last `gl.render` (0 when the city is not drawn).
+ */
+export interface RenderStats {
+  calls: number;
+  triangles: number;
+  /** The view's whole `draw()`: the live layer, the effects, the reach, `gl.render` and the overlay. */
+  drawMs: number;
+  /** `gl.render` alone (the scene's matrix walk and the WebGL calls handed to the browser; not the GPU's own work). */
+  renderMs: number;
+  /** Building and painting the overlay canvas (icons, labels, markers) alone. */
+  overlayMs: number;
+  /** The GPU's time for `gl.render`, from `EXT_disjoint_timer_query_webgl2` where the browser offers it; null where it does not. */
+  gpuMs: number | null;
+  /** The view's canvas in device pixels, and its pixel ratio. */
+  canvasWidth: number;
+  canvasHeight: number;
+  pixelRatio: number;
+}
+
+/** The detailed readout's numbers (D2): main.ts's frame loop plus the view's stats. */
+export interface FrameDetails {
+  /** Frames per second, as the plain readout (084 F3's `frameRate`). */
+  fps: number;
+  /** Median interval between frames, ms. */
+  frameMs: number;
+  /** Median of main.ts's whole frame callback (play, the ui, the view's draw), ms. `frameMs` less this is what the frame waits for. */
+  scriptMs: number;
+  tier: QualityTier;
+  /** Null before the view has drawn 60 frames, or when there is no 3D view. */
+  render: RenderStats | null;
+}
