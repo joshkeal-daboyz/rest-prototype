@@ -65,6 +65,8 @@ export interface UIDeps {
   puzzles: { id: string; name: string; locked: boolean }[];
   current: string;
   onPick(id: string): void;
+  /** Ticket 086: whether a map may be picked. Absent means every map is open. A closed map is a disabled option labelled "· locked". */
+  isOpen?: (id: string) => boolean;
   /** The map's feeds in file order (puzzleFeeds). One feed, or none: the single capacity row. Two or more: one row per feed. */
   feeds?: readonly FeedInfo[];
   /** The session's sound (src/audio's engine). Without it no sound control is drawn. */
@@ -109,6 +111,8 @@ export interface WinSplash {
 
 export interface UI {
   update(): void;
+  /** Ticket 086: re-reads isOpen and re-labels the Map dropdown in place, keeping the current stage chosen. */
+  refreshPicker(): void;
   /** Shows a short text notice at the top of the map. It fades after a few seconds. */
   notify(text: string): void;
   /** Shows the win splash below the HUD. Not modal: the HUD stays usable. */
@@ -526,12 +530,23 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   const pickerLabel = el("label", "picker", "Map ");
   const picker = el("select");
   picker.id = "map-picker";
+  // Ticket 086: a stage the gate has not reached is a disabled option, labelled "· locked". Without isOpen every entry is open.
+  const pickerOptions: { map: UIDeps["puzzles"][number]; option: HTMLOptionElement }[] = [];
   for (const map of deps.puzzles) {
-    const option = el("option", undefined, mapLabel(map));
+    const option = el("option");
     option.value = map.id;
-    option.selected = map.id === deps.current;
+    pickerOptions.push({ map, option });
     picker.append(option);
   }
+  const paintPicker = (): void => {
+    for (const { map, option } of pickerOptions) {
+      const open = deps.isOpen?.(map.id) ?? true;
+      option.textContent = mapLabel(map, open);
+      option.disabled = !open;
+      option.selected = map.id === deps.current;
+    }
+  };
+  paintPicker();
   picker.addEventListener("change", () => deps.onPick(picker.value));
   pickerLabel.htmlFor = picker.id;
   pickerLabel.append(picker);
@@ -912,5 +927,5 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     setText(frameReadout, frameRateText(fps));
   }
 
-  return { update, notify, showWin, hideWin, highlight, showLoadNumbers, showTipsButton, setFrameRate };
+  return { update, notify, showWin, hideWin, highlight, showLoadNumbers, showTipsButton, setFrameRate, refreshPicker: paintPicker };
 }

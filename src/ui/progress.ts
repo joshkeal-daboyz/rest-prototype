@@ -158,3 +158,26 @@ export function stageList(entries: readonly StageEntry[], progress: Progress): S
   if (next) rows.push({ ...next, next: true });
   return rows;
 }
+
+/**
+ * The ids a gated page may open (ticket 086). Pure. The lowest-numbered series stage; every won stage (a replay); the stage after a
+ * won one, by number among the unlocked series stages (a gap in the numbers doesn't block); and every unlocked entry that is not a
+ * series stage, so a dev puzzle is never locked. A locked copy is never open.
+ */
+export function openStages(entries: readonly StageEntry[], progress: Progress): ReadonlySet<string> {
+  const open = new Set<string>();
+  const stages: { id: string; number: number }[] = [];
+  for (const entry of entries) {
+    if (entry.locked) continue;
+    const number = stageNumber(entry.id);
+    if (number === null) open.add(entry.id);
+    else stages.push({ id: entry.id, number });
+  }
+  stages.sort((a, b) => a.number - b.number);
+  stages.forEach((stage, i) => {
+    const previous = i > 0 ? stages[i - 1] : undefined;
+    const previousWon = previous !== undefined && progress.has(previous.id);
+    if (i === 0 || previousWon || progress.has(stage.id)) open.add(stage.id);
+  });
+  return open;
+}

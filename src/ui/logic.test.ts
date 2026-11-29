@@ -6,6 +6,7 @@ import {
   liveNotices,
   menuStep,
   mapLabel,
+  stagesGated,
   noticeFor,
   noticeOpacity,
   partsSummary,
@@ -189,6 +190,20 @@ describe("mapLabel", () => {
   it("marks locked maps in the picker text", () => {
     expect(mapLabel({ name: "The shrine circuit", locked: false })).toBe("The shrine circuit");
     expect(mapLabel({ name: "The shrine circuit", locked: true })).toBe("The shrine circuit (locked)");
+  });
+
+  it("adds · locked to a stage the gate has not reached (ticket 086)", () => {
+    expect(mapLabel({ name: "03 · Not enough for all", locked: false }, false)).toBe("03 · Not enough for all · locked");
+    expect(mapLabel({ name: "03 · Not enough for all", locked: false }, true)).toBe("03 · Not enough for all");
+  });
+});
+
+describe("stagesGated", () => {
+  it("gates every non-dev build unless stages=all, and dev only with stages=locked (ticket 086)", () => {
+    expect(stagesGated("", true)).toBe(false);
+    expect(stagesGated("?stages=locked", true)).toBe(true);
+    expect(stagesGated("", false)).toBe(true);
+    expect(stagesGated("?stages=all", false)).toBe(false);
   });
 });
 
