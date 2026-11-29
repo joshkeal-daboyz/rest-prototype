@@ -44,8 +44,13 @@ export interface SoundEngine extends AudioControl {
    * scheduled from BEAT (src/core/beat.ts) at that time, so it lands with the drawn pulses. Absent: no beat.
    */
   update(view: SoundView, dtSeconds: number, timeSeconds?: number): void;
-  /** The Relight: seconds from its start at which each lamp ignites (in order), and its total length. */
-  relight(igniteAt: readonly number[], durationSeconds: number): void;
+  /**
+   * The Relight: seconds from its start at which each lamp the puzzle names ignites (in order), and its total length.
+   * `sceneryAt` (ticket 089): seconds at which each lit scenery building's hidden lamp ignites (081 S1; several buildings
+   * may share one lamp, so one time per lamp), in order. Absent or empty: no scenery lights, the Relight as before 089.
+   * The two lists together are every lamp the Relight lights; a lamp is in one list or the other, never both.
+   */
+  relight(igniteAt: readonly number[], durationSeconds: number, sceneryAt?: readonly number[]): void;
   // No levelDone(): the win splash makes no sound of its own (ticket 034; Josh: "The light chimes are enough.").
 }
 
