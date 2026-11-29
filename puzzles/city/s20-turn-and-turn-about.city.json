@@ -350,9 +350,9 @@
   "tips": {
     "title": "New: the timed breaker",
     "lines": [
-      "A timed breaker is thrown by a clock, never by you. It stays closed for 8 seconds, then open for 8, and so on.",
+      "A timed breaker {timer} is thrown by a clock, never by you. It stays closed for 8 seconds, then open for 8, and so on.",
       "There are two here, and they take turns: when one opens, the other closes. The clocks start on your first move.",
-      "What is dark waits for its turn: nothing there can be read or mended, and no relay or spring switch moves. Undo does not turn the clocks back."
+      "What is dark waits for its turn: nothing there can be read or mended, and no relay {relay} or spring switch {spring} moves. Undo does not turn the clocks back."
     ]
   }
 }
