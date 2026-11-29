@@ -233,5 +233,14 @@
       }
     }
   ],
-  "faults": []
+  "faults": [],
+  "tips": {
+    "title": "New: the fuse's limit",
+    "lines": [
+      "A fuse box {fusebox} has a limit too. Its reading {fuse-load} is what the buildings past it draw, of what its fuse can carry.",
+      "Only what is past the box counts toward it. The power source still counts every lit building, so now there are two limits.",
+      "Over the power source's limit, buildings flicker and nothing is lost. Over a fuse box's limit the fuse blows {blown-fuse}, and everything past it goes dark.",
+      "A blown fuse needs a new fuse, and that spends one. Fitted with the same load still past it, the new fuse blows too."
+    ]
+  }
 }
