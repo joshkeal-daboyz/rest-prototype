@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearProgress, loadProgress, PROGRESS_KEY, recordWin, saveProgress, stageList, stageNumber, type Progress, type StageEntry } from "./progress";
+import { clearProgress, loadProgress, openStages, PROGRESS_KEY, recordWin, saveProgress, stageList, stageNumber, type Progress, type StageEntry } from "./progress";
 import type { StorageLike } from "./logic";
 
 function memoryStorage(): StorageLike & { map: Map<string, string> } {
@@ -79,5 +79,30 @@ describe("stageList", () => {
     for (const e of series) all = recordWin(all, e.id, 3, 30, "2026-11-25");
     expect(stageList(entries, all).some((r) => r.next)).toBe(false);
     expect(stageList(entries.filter((e) => stageNumber(e.id) === null), new Map())).toEqual([]);
+  });
+});
+
+describe("openStages", () => {
+  it("opens the first stage, every won stage, the stage after a won one and non-stage entries (ticket 086)", () => {
+    const entries: StageEntry[] = [
+      { id: "s01-first-light", name: "01 · First light" },
+      { id: "s02-this-way", name: "02 · This way" },
+      { id: "s03-not-enough", name: "03 · Not enough for all" },
+      { id: "s05-later", name: "05 · Later" },
+      { id: "dev-puzzle", name: "Dev puzzle" },
+      { id: "s04-locked-copy", name: "04 · Copy", locked: true },
+    ];
+    const none = openStages(entries, new Map());
+    expect([...none].sort()).toEqual(["dev-puzzle", "s01-first-light"]);
+    const won01 = recordWin(new Map(), "s01-first-light", 7, 42, "2026-11-29");
+    expect(openStages(entries, won01).has("s02-this-way")).toBe(true);
+    expect(openStages(entries, won01).has("s03-not-enough")).toBe(false);
+    const won03 = recordWin(new Map(), "s03-not-enough", 9, 60, "2026-11-29");
+    const open03 = openStages(entries, won03);
+    expect(open03.has("s01-first-light")).toBe(true);
+    expect(open03.has("s03-not-enough")).toBe(true);
+    expect(open03.has("s05-later")).toBe(true);
+    expect(open03.has("s02-this-way")).toBe(false);
+    expect(open03.has("s04-locked-copy")).toBe(false);
   });
 });

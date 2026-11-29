@@ -313,9 +313,21 @@ export function batteryCountdown(state: {
   return lowest === null ? null : `Battery: ${Math.ceil(lowest)} s`;
 }
 
-/** Map picker label; locked maps are marked in words. */
-export function mapLabel(map: { name: string; locked: boolean }): string {
-  return map.locked ? `${map.name} (locked)` : map.name;
+/**
+ * Map picker label; locked maps are marked in words. `open` false (ticket 086, a stage the gate has not reached) adds ` · locked`.
+ */
+export function mapLabel(map: { name: string; locked: boolean }, open = true): string {
+  if (map.locked) return `${map.name} (locked)`;
+  return open ? map.name : `${map.name} · locked`;
+}
+
+/**
+ * Whether the stage gate (ticket 086) applies. A non-dev build (the itch build) is gated unless the address has `stages=all` (Q2).
+ * A dev build is open unless the address has `stages=locked`, so the locks can be seen in `npm run dev`. Pure.
+ */
+export function stagesGated(search: string, dev: boolean): boolean {
+  const stages = new URLSearchParams(search).get("stages");
+  return dev ? stages === "locked" : stages !== "all";
 }
 
 // ---- event notices: short text lines near the top of the map, each fading after a few seconds ----

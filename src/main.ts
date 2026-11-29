@@ -8,8 +8,8 @@ import { planRelight } from "./render3d/relightplan";
 import { attachPan, createMapPlay, type MapPlay } from "./play";
 import { createAudio } from "./audio";
 import { mountUI, restoreAudio, type UI } from "./ui";
-import { brownoutNotices, nextMap, noticeFor, placeHighlight, splashDue, startScreen } from "./ui/logic";
-import { clearProgress, loadProgress, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
+import { brownoutNotices, nextMap, noticeFor, placeHighlight, splashDue, stagesGated, startScreen } from "./ui/logic";
+import { clearProgress, loadProgress, openStages, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
 import { mountScreens, type Screens } from "./ui/screens";
 import { measureBlockers, type Rect as BlockRect } from "./ui/blockers";
 import { createGuideRun, loadSeen, mountCallout, mountTipsBox, PARTS_ANCHOR_ID, saveSeen, type CalloutAnchor, type CalloutHost, type GuideRun, type TipsHost } from "./ui/onboarding";
@@ -99,6 +99,9 @@ if (entries.length === 0) {
   // Progress (ticket 081 T2, T-Q4): one record per puzzle id in this browser, read at load. Storage that is missing or refused reads as none.
   const storage = browserStorage();
   let progress: Progress = loadProgress(storage);
+  // The stage gate (ticket 086): on the itch build, a stage opens once the one before it is won. Read once at load; isOpenNow reads progress each time.
+  const gated = stagesGated(location.search, import.meta.env.DEV);
+  const isOpenNow = (id: string): boolean => !gated || openStages(puzzles, progress).has(id);
   // The first-time callouts already shown (084 C3): saved with the progress and cleared with it on the stage select.
   const seen = loadSeen(storage);
   // The splash, title and stage select (ticket 081 T3), up until a stage opens. Null once play has started.
@@ -237,7 +240,13 @@ if (entries.length === 0) {
       onShow: (lampId) => {
         renderer.centreOn(lampId);
       },
+      // Ticket 086: on a gated page a closed stage is refused, and the dropdown goes back to the current stage.
+      ...(gated ? { isOpen: isOpenNow } : {}),
       onPick: (next) => {
+        if (!isOpenNow(next)) {
+          session?.ui.refreshPicker();
+          return;
+        }
         history.replaceState(null, "", urlFor(next));
         open(next);
       },
@@ -473,7 +482,9 @@ if (entries.length === 0) {
   }
 
   const requested = new URLSearchParams(location.search).get("puzzle");
-  const first = requested !== null && byKey.has(requested) ? requested : (entries[0] as CityMapEntry).key;
+  // Ticket 086: the fallback opens `?puzzle=`'s stage only when it is open, else the first open entry.
+  const firstOpen = entries.find((e) => isOpenNow(e.key)) ?? (entries[0] as CityMapEntry);
+  const first = requested !== null && byKey.has(requested) && isOpenNow(requested) ? requested : firstOpen.key;
   void import("./render3d").then((m) => {
     r3d = m;
     // The graphics tier (084 F3): chosen once, from the saved setting, before any view or title is made. A change reloads the page.
@@ -526,6 +537,8 @@ if (entries.length === 0) {
         if (stageNumber(s.key) !== null) {
           progress = recordWin(progress, s.key, state.actions, view.elapsed, todayIso());
           saveProgress(storage, progress);
+          // Ticket 086: the win opens the next stage in the Map dropdown at once.
+          s.ui.refreshPicker();
         }
         const cues = relightCues(planRelight(s.puzzle, state), s.puzzle.nodes.map((n) => n.id), s.hidden);
         s.relightDuration = cues.duration;
