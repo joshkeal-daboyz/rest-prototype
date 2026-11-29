@@ -78,7 +78,7 @@ export function partsSummary(parts: readonly Part[]): string {
 }
 
 /**
- * "Lv4 Powersource — using 3 of 4", or "Powersource — using 3 (no limit)" when capacity is null.
+ * "Lv4 Power source — using 3 of 4", or "Power source — using 3 (no limit)" when capacity is null.
  * The capacity is a fixed level; the load is a live total, so it reads as a plain number.
  * "Brownout" is added as text (never colour alone) when the section is browned out.
  */
@@ -95,7 +95,7 @@ export interface CapacityRow {
 
 /**
  * The capacity readout rows. A one-feed map (or no feed list) gets the single 014 row from `capacityReadout`,
- * unchanged. A multi-feed map gets one row per feed in file order: `North · Lv4 Powersource — using 3 of 4`,
+ * unchanged. A multi-feed map gets one row per feed in file order: `North · Lv4 Power source — using 3 of 4`,
  * with ` · Brownout` on the rows that are over. Each row's alarm is its own feed's `over`.
  */
 export function capacityRows(
@@ -115,7 +115,7 @@ export function capacityRows(
 
 /**
  * The brownout notices on a multi-feed map: one per over feed, in file order, e.g.
- * `Brownout: North · Lv4 Powersource using 5 of 4`. Empty when the section is not browned out.
+ * `Brownout: North · Lv4 Power source using 5 of 4`. Empty when the section is not browned out.
  */
 export function brownoutNotices(
   brownout: boolean,
