@@ -24,7 +24,7 @@ A first-time playtester, new to this kind of game, played series v1 (probably th
 2. **Finding the goal:** "Marker over building (Recommended)": a floating icon and name over each goal building that pulses until lit, plus an edge-of-screen arrow when it is off screen. (Section B.) And, in his words: "I think that the names should be generic for now. Part of the problem is that the buildings don't currently look like the titles. Building 1, 2 & 3 would be less confusing." (Section A.)
 3. **Clickable:** "Idle pulse (Recommended)". Breakers and switches get a soft ring or pulse before any hover. (Section B.)
 5. **Tutorials:** "Both (Recommended)": step-by-step guidance for s01 to s03 (point at the control, explain, let the player try), and s04 to s10 re-laid so each has a tempting wrong move that visibly fails, with the prompt saying why (for example "Too much load: 4 of 3"). The re-lay is puzzle-designer work, run on model Fable 5.2. Josh, 26 Nov 2026: 1 to 10 "are literally just to teach you the basics". (Sections D and E.)
-6. **Performance:** "Ask Alice first (Recommended)". Her answer, relayed by Josh on 29 Nov 2026: "She has a 5 year old msft surface 128GB. Not the pro version." (Section F, re-cut that day; G1 on F pending.)
+6. **Performance:** "Ask Alice first (Recommended)". Her answer, relayed by Josh on 29 Nov 2026: "She has a 5 year old msft surface 128GB. Not the pro version." (Section F, re-cut that day; approved, G1, Josh, 29 Nov 2026, on a card: "Approve (Recommended)".)
 - **Generic names:** "All 25 series puzzles + remove the old puzzles." Every goal and prompt in s01 to s25 uses Building 1, 2, 3, numbered per puzzle. (Section A.)
 
 ## What exists (read at 24e6e2b)
@@ -488,7 +488,7 @@ Josh, 28 Nov 2026, on a card: "Two words (Recommended)", asked whether the HUD's
 
 ---
 
-### F · Performance on Alice's machine (re-cut 29 Nov 2026). Four PRs: F1 and F2a, F2b (renderer), F3 (ui); two measurements by the main session, M3a and M3b. **G1 on F is pending**
+### F · Performance on Alice's machine (re-cut 29 Nov 2026). Four PRs: F1 and F2a, F2b (renderer), F3 (ui); two measurements by the main session, M3a and M3b. **Approved** (G1, Josh, 29 Nov 2026, on a card: "Approve (Recommended)")
 Josh, 28 Nov 2026: "Ask Alice first (Recommended)". Her answer, relayed by Josh on 29 Nov 2026, in his words: **"She has a 5 year old msft surface 128GB. Not the pro version."** Still unknown, and not assumed below: her browser, which stages were slow, whether it is slow all the time or only when the camera moves, and her window size (open questions F-1 and F-2). F1 needs none of them.
 
 **The device the cut assumes (the architect's reading).** A **Surface Go 2** (2020), 128 GB: the 8 GB model, with a Pentium Gold 4425Y or Core m3-8100Y, **Intel UHD Graphics 615**, and a 10.5" 1920 x 1280 screen at 150 % (device pixel ratio 1.5, about 1280 x 853 CSS px, nearer 1280 x 720 inside a maximised browser). Why: five years old is 2020 or 2021; "not the pro version" names the Surface whose familiar sibling is the Pro, which is the Go tablet; and 128 GB is the Go 2's usual model. The Go 3 (2021: Pentium 6500Y or i3-10100Y, the same UHD 615 and screen) is the same class and gets the same tier. The Surface Laptop Go (2020: i5-1035G1, "Intel UHD Graphics", 12.4" 1536 x 1024, ratio 1.25 to 1.5) is a step faster and is covered too. The cut aims at the slowest of the three: two cores at 1.7 GHz and 24 execution units of graphics sharing the system's memory.
@@ -507,7 +507,7 @@ Josh, 28 Nov 2026: "Ask Alice first (Recommended)". Her answer, relayed by Josh 
 - the pane emulated to her browser's inside, **1280 x 720**; `quality=low`, and for comparison `quality=high&dpr=1.5` (her ratio);
 - `perf=1` before power and after the Relight, on **`s06-behind-the-fuse`** (where she got lost) and **`city-two-ways-round`** (P0, so the rows continue 081's note); a fresh load per run, the pane in view, two loads each;
 - the rows: draw calls, triangles, programs, canvas pixels, point lights, CPU median and whole frame, added to `docs/design/081-F-measurements.md` under a new "084 F" heading;
-- if Josh's PC also has integrated graphics, Windows' per-app graphics setting can put Edge on it ("Power saving"), and the same rows there are the closest he can get to her GPU (F-4);
+- no integrated-graphics run: Josh's PC has only an NVIDIA GeForce RTX 3080 (F-4, settled 29 Nov 2026 by the main session);
 - the true check is hers: F3's frame readout in the itch build, read by Alice (F-2).
 
 **The bar for the low tier (F-3; the architect's starting point, Josh may move it).** At the opening view of s06 and of P0, 1280 x 720, `quality=low`, before power and after the Relight:
