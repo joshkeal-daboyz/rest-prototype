@@ -1,7 +1,7 @@
 # 090 · A Fastest tier for the Chromebook
 
 owner: renderer (D1, L1b, R, G1a, G1b, P), ui (D2, L1c, J), lead-architect (L1a)
-status: open
+status: open (approved: G1, Josh, 29 Nov 2026, on a card: "Approve (Recommended)")
 branch: ticket/090-mali-tier (the cut); one branch per PR below
 
 ## Why
@@ -32,7 +32,7 @@ A section that would break one of these stops and reports.
 
 ## Goal
 
-On Josh's Chromebook (Mali-G52), the game picks a new lowest tier, **Fastest**, by itself. In it s06 plays at the bar (Q2, recommended: 30 fps standing still) with the night city, its lit windows, the gold targets and the Relight intact. Before that, Josh can tell from the menu alone where the frame's time goes: script, the city's draw, or waiting on the GPU. Fast and Sharp are unchanged on Alice's Surface and on Josh's PC.
+On Josh's Chromebook (Mali-G52), the game picks a new lowest tier, **Fastest**, by itself. In it s06 plays at the bar, **30 fps standing still** (Q2, answered) with the night city, its lit windows, the gold targets and the Relight intact. Before that, Josh can tell from the menu alone where the frame's time goes: script, the city's draw, or waiting on the GPU. Fast and Sharp are unchanged on Alice's Surface and on Josh's PC.
 
 ## Sections and PRs, in order
 
@@ -40,15 +40,15 @@ On Josh's Chromebook (Mali-G52), the game picks a new lowest tier, **Fastest**, 
 | --- | --- | --- | --- | --- |
 | 1 | **D1** the view measures itself and obeys the test switches; **D2** the test rows and the detailed readout | renderer, then ui, on one branch `ticket/090d-device-test` | G1 | at most 3 added |
 | — | **M1**: Josh reads the readout on the Chromebook (protocol below) | Josh, relayed by the main session | PR 1 merged, in an itch build | |
-| 2 | **L1a** the tier in core; **L1b** Fastest chosen and set; **L1c** the Graphics row and the frame cap | lead-architect, renderer, ui, on one branch `ticket/090l1-fastest` | M1 read; Q1 answered | 2 rewritten, at most 2 added |
+| 2 | **L1a** the tier in core; **L1b** Fastest chosen and set; **L1c** the Graphics row and the frame cap | lead-architect, renderer, ui, on one branch `ticket/090l1-fastest` | M1 read (Q1 answered: Fastest) | 2 rewritten, at most 2 added |
 | — | **M2**: M1's protocol again, in Fastest | Josh | PR 2 merged | |
-| 3 | **R** in Fastest the frame is drawn only when something changed | renderer, `ticket/090r-on-demand` | PR 2; Q3 answered | at most 2 added |
+| 3 | **R** in Fastest the frame is drawn only when something changed | renderer, `ticket/090r-on-demand` | PR 2 (Q3 answered: 15 a second) | at most 2 added |
 | 4 | **G1a** building pieces merged per chunk and material, in Fastest | renderer, `ticket/090g1a-merge-buildings` | PR 2 | at most 2 added |
 | 5 | **G1b** street tiles, dressing and furniture merged per chunk and material, in Fastest | renderer, `ticket/090g1b-merge-dressing` | PR 4 | at most 1 added |
 | 6 | **P** small props dropped in Fastest | renderer, `ticket/090p-props` | PR 2 | 1 added |
 | 7 | **J** the HUD's rects measured only when they can have moved | ui, `ticket/090j-blockers` | PR 2 | 1 added |
 
-**The stop at the bar.** After each PR from 3 on merges, Josh reads M1's protocol again on the Chromebook. When s06 holds the bar (Q2), the PRs not yet started are not started. The main session asks Josh on a card whether to stop or go on. **M1's readings set the order of PRs 3 to 7, not whether they exist.** The main session puts that order to Josh on a card after M1 (the rule for reading it is under M1). The order in the table is the recommendation if the readings point nowhere clearly.
+**The stop at the bar.** After each PR from 3 on merges, Josh reads M1's protocol again on the Chromebook. When s06 holds the bar (30 fps standing still, Q2), the PRs not yet started are not started. The main session asks Josh on a card whether to stop or go on. **M1's readings set the order of PRs 3 to 7, not whether they exist.** The main session puts that order to Josh on a card after M1 (the rule for reading it is under M1). The order in the table is the recommendation if the readings point nowhere clearly.
 
 **Not cut, held for the readings (the pixel levers).** Cheaper materials in Fastest (`MeshLambertMaterial` clones carrying the window shader's patch) and fewer street lights (0, with ground glow pools on the street faces in their place) are per pixel. The quarter-window answer says they are not the cost. If M2 or a later reading still shows a large wait after R and G1, the architect cuts them as their own sections and asks Josh about the street lights then, since the spill on the street is his 081 W2 look.
 
@@ -151,7 +151,7 @@ Written when the branch is made, not on the cut branch: widening the tier type b
 - `isQualityTier` accepts `"lowest"`;
 - `QUALITY_STORAGE_KEY` and `QUALITY_PARAM` stay. A build before this one reads a stored `"lowest"` as Auto.
 
-The id is `lowest` whatever Q1's player word is.
+The id is `lowest`; the player word is "Fastest" (Q1).
 
 ### L1b · Fastest chosen and set (renderer). PR 2, after L1a
 
@@ -188,17 +188,17 @@ The id is `lowest` whatever Q1's player word is.
 
 ### L1c · The Graphics row names Fastest, and the frame cap (ui). PR 2, after L1b
 
-**Goal.** The Graphics row reads Auto (Fastest), Fastest, Fast and Sharp (with Q1's word). In Fastest the frame loop draws at most 30 times a second, so the Chromebook is not asked for 60 frames it cannot make, and heats less.
+**Goal.** The Graphics row reads Auto (Fastest), Fastest, Fast and Sharp. In Fastest the frame loop draws at most 30 times a second, so the Chromebook is not asked for 60 frames it cannot make, and heats less.
 
 **How (the architect's choice).**
-- `TIER_WORD.lowest` is Q1's word. `graphicsOptions` lists Auto, then lowest, low and high. `readQuality` accepts `"lowest"` through `isQualityTier`, unchanged.
+- `TIER_WORD.lowest` is `"Fastest"` (Q1). `graphicsOptions` lists Auto, then lowest, low and high. `readQuality` accepts `"lowest"` through `isQualityTier`, unchanged.
 - `frameDue(now, lastDrawn, maxFps): boolean`, pure: true when `maxFps` is Infinity, or when `now - lastDrawn >= 1000 / maxFps - 2` (2 ms of slack, so a 60 Hz screen draws every second vsync and does not drift to 20 fps).
 - `main.ts`'s `frame` returns early, after requesting the next frame, when it is not due. The skipped frame does nothing: no tick, no draw, no ui update.
 - `dt` on the drawn frame is `now - last drawn`, still clamped to 0.1 s as today, so play, the clock and the Relight keep real time. The Relight is never skipped or cut short (Decided: it can't be interrupted).
 - The fps readout counts drawn frames.
 
 **Acceptance criteria.**
-1. [ ] **Fastest's word.** **test**: rewrite `src/ui/quality.test.ts`'s first case (1 rewritten): `"lowest"` reads back as lowest, and `graphicsOptions("lowest")` is `Auto (Fastest), Fastest, Fast, Sharp` (with Q1's word).
+1. [ ] **Fastest's word.** **test**: rewrite `src/ui/quality.test.ts`'s first case (1 rewritten): `"lowest"` reads back as lowest, and `graphicsOptions("lowest")` is `Auto (Fastest), Fastest, Fast, Sharp`.
 2. [ ] **The cap.** **test**: 1 added: at 30 fps, a frame 31.3 ms after the last drawn is due, 16.7 ms after is not, and with Infinity every frame is due.
 3. [ ] **Seen, in the itch build.** On Josh's PC with Fastest chosen, the readout holds at about 30. A Relight on s01 runs its whole course and the win splash comes when it did. **browser**.
 
@@ -212,7 +212,7 @@ As M1, with Auto showing "Auto (Fastest)". The rows go under "090 M2". If s06 ho
 
 ### R · In Fastest the frame is drawn only when something changed (renderer). PR 3, branch `ticket/090r-on-demand`
 
-**Goal.** In Fastest, when nothing on screen has changed, the city is not drawn again and the overlay is not repainted. While only animations run (pulses, the idle pulse, sparks, flicker, the cue), they are drawn at Q3's rate (recommended 15 a second), not at 30. Every frame of the Relight is drawn at the full 30. Fast and Sharp draw every frame as today.
+**Goal.** In Fastest, when nothing on screen has changed, the city is not drawn again and the overlay is not repainted. While only animations run (pulses, the idle pulse, sparks, flicker, the cue), they are drawn at **15 a second** (Q3), not at 30. Every frame of the Relight is drawn at the full 30. Fast and Sharp draw every frame as today.
 
 **How (the architect's choice).**
 - In `draw()`, the view builds a change key from what it already has. It does not allocate; it compares numbers and references:
@@ -223,7 +223,7 @@ As M1, with Auto showing "Auto (Fastest)". The rows go under "090 M2". If s06 ho
   - the test switches.
 - Then:
   - **The key changed, or the Relight runs:** draw everything, as today.
-  - **Only an animation is alive** (a live pulse, sparks or a blow with particles alive, a flickering building, an idle pulse, the cue's motion): draw everything, at most at Q3's rate.
+  - **Only an animation is alive** (a live pulse, sparks or a blow with particles alive, a flickering building, an idle pulse, the cue's motion): draw everything, at most at 15 a second (Q3).
   - **Otherwise:** skip `drawLive`, `drawFx`, `gl.render` and the overlay's build and paint. The canvas keeps the last frame (`preserveDrawingBuffer` is not needed: a WebGL canvas is not cleared when it is not drawn to).
 - `symbols()`, `hitTest` and `placeAt` keep the last frame's lists, which are still true, because nothing moved.
 - Whether a pulse is alive comes from the live layer's own state, not a new rule: a powered line with pulses is an animation.
@@ -238,7 +238,7 @@ As M1, with Auto showing "Auto (Fastest)". The rows go under "090 M2". If s06 ho
 3. [ ] **Seen.** On Josh's PC, s06, `quality=lowest`, with D2's details on:
    - standing still before power, `draw` falls to about 0 ms and calls to 0 between redraws;
    - a pan, a hover, a throw and a repair each show at once;
-   - pulses move smoothly enough to read their direction, at Q3's rate;
+   - pulses move smoothly enough to read their direction, at 15 a second;
    - the Relight ignites in order with the flare, and its win splash comes when it did;
    - the callouts and the guide's ring still sit on their symbols.
 
@@ -320,7 +320,7 @@ As M1, with Auto showing "Auto (Fastest)". The rows go under "090 M2". If s06 ho
 
 ## Acceptance criteria (the ticket as a whole)
 
-- [ ] On Josh's Chromebook, Auto shows "Auto (Fastest)" (or Q1's word), and s06 holds the bar (Q2) standing still, read off D2's readout and photographed. **browser** (M2 or the last M).
+- [ ] On Josh's Chromebook, Auto shows "Auto (Fastest)", and s06 holds 30 fps standing still (Q2), read off D2's readout and photographed. **browser** (M2 or the last M).
 - [ ] The night city, lit windows in the Relight's order, the gold targets, live pulses and a whole Relight are all there in Fastest. **browser** (R's and G1a's criterion 3).
 - [ ] Fast and Sharp are unchanged on Josh's PC (each section's "seen"). **browser**.
 - [ ] Every PR adds or rewrites at most 15 test cases (planned: 3, 4, 2, 2, 1, 1, 1). No whole-city test is added: every new case is on a fixture. No existing test is removed except the two rewritten in L1b and the one in L1c.
