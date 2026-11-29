@@ -345,7 +345,7 @@
   "tips": {
     "title": "New: the relay",
     "lines": [
-      "A relay is a switch that moves only while power reaches it. In the dark a click does nothing, and the game says \"No power at that relay\".",
+      "A relay {relay} is a switch that moves only while power reaches it. In the dark a click does nothing, and the game says \"No power at that relay\".",
       "Once thrown, it keeps its place when the power goes. It is still there when power comes back."
     ]
   }

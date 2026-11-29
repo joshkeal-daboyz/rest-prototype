@@ -340,8 +340,8 @@
   "tips": {
     "title": "New: a fuse box behind a fuse box",
     "lines": [
-      "A fuse box can stand behind another fuse box. Each has its own limit and its own \"x of y\" reading.",
-      "A building behind two boxes counts against both. If either is short of room for it, that box's fuse blows.",
+      "A fuse box {fusebox} can stand behind another fuse box. Each has its own limit and its own \"x of y\" reading {fuse-load}.",
+      "A building behind two boxes counts against both. If either is short of room for it, that box's fuse blows {blown-fuse}.",
       "Room in the nearer box says nothing about the box above it. A red number can be about either box: read each box's \"x of y\"."
     ]
   }
