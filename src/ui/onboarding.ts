@@ -10,7 +10,7 @@
  * restarts on Reset.
  */
 
-import type { GuideStep, GuideUntil, SymbolAnchor, SymbolKind } from "../core";
+import { tipLineParts, type GuideStep, type GuideUntil, type PuzzleTips, type SymbolAnchor, type SymbolKind } from "../core";
 import type { Rect as BlockRect } from "./blockers";
 import { promptPosition, type Rect } from "./logic";
 import type { StorageLike } from "./logic";
@@ -404,4 +404,166 @@ export function mountCallout(
       node.remove();
     },
   };
+}
+
+// ---- The tips box (084 T3) ----
+
+/** The steps a stage's first play runs through, in order (084 T3 criterion 1). Not yet won: the box, the guide (if any), then the callouts. Won: the callouts only. */
+export type FirstPlayStep = "tips" | "guide" | "callouts";
+
+/**
+ * The order a stage's onboarding runs in (084 T3 criterion 1; Josh, 28 Nov 2026: "Until won (Recommended)"). A stage already won starts its box closed, and the
+ * Tips button reopens it; the guide does not run again. Pure: the page reads the same order from the box's and the guide's own state.
+ */
+export function firstPlayOrder(hasTips: boolean, hasGuide: boolean, won: boolean): FirstPlayStep[] {
+  if (won) return ["callouts"];
+  const order: FirstPlayStep[] = [];
+  if (hasTips) order.push("tips");
+  if (hasGuide) order.push("guide");
+  order.push("callouts");
+  return order;
+}
+
+/** The tips box's open state. `blocked` is set from the Relight's start until the Relight is gone (a reset), and on the win splash (084 T3 criterion 2). */
+export interface TipsBoxState {
+  readonly open: boolean;
+  readonly blocked: boolean;
+}
+
+/** What happened to the box: `start` (the stage opened; `won` is whether it was won before), the player's "Got it" or Tips button, the Relight, the win splash, a reset. */
+export type TipsBoxEvent =
+  | { readonly kind: "start"; readonly won: boolean }
+  | { readonly kind: "got-it" }
+  | { readonly kind: "reopen" }
+  | { readonly kind: "relight" }
+  | { readonly kind: "win-splash" }
+  | { readonly kind: "reset" };
+
+/**
+ * The tips box's state after `event` (084 T3 criterion 2). Opens at the start unless the stage was won; "Got it" closes it; the Tips button reopens it except
+ * during the Relight and on the win splash; the Relight closes it; a reset (the puzzle's) leaves it as it is and lets the next Reopen work again.
+ */
+export function tipsBox(state: TipsBoxState, event: TipsBoxEvent): TipsBoxState {
+  switch (event.kind) {
+    case "start":
+      return { open: !event.won, blocked: false };
+    case "got-it":
+      return { open: false, blocked: state.blocked };
+    case "reopen":
+      return state.blocked ? state : { open: true, blocked: false };
+    case "relight":
+    case "win-splash":
+      return { open: false, blocked: true };
+    case "reset":
+      return { open: state.open, blocked: false };
+  }
+}
+
+/** The tips box as the page holds it: its state, the DOM sync, and the room it takes while open. */
+export interface TipsHost {
+  /** Whether the box is open now (the page holds the guide, the callouts and the clock while it is). */
+  readonly open: boolean;
+  dispatch(event: TipsBoxEvent): void;
+  /** The whole room while the box is open (the map takes no hover, click or throw under it), else nothing. */
+  blockers(): BlockRect[];
+  dispose(): void;
+}
+
+const TIPS_STYLE_ID = "ui-tips-style";
+const TIPS_CSS = `
+#ui .tips-backdrop { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(8, 12, 18, 0.45); pointer-events: auto; }
+#ui .tips-backdrop[hidden] { display: none; }
+#ui .tips-box { box-sizing: border-box; width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 16px 20px; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; }
+#ui .tips-box h2 { margin: 0 0 8px; font-size: 18px; }
+#ui .tips-box p { margin: 0 0 8px; font-size: 15px; line-height: 1.4; }
+#ui .tips-box button { margin-top: 6px; }
+`;
+
+function ensureTipsStyle(): void {
+  if (document.getElementById(TIPS_STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = TIPS_STYLE_ID;
+  style.textContent = TIPS_CSS;
+  document.head.append(style);
+}
+
+/**
+ * Mounts a stage's tips box in `root` (the ui layer, after mountUI). Its text is in the DOM so a screen reader reads it. The box is modal: a backdrop covers the
+ * room, "Got it" is focused when it opens, and Escape closes it. An icon token leaves an empty `.tip-icon` span, hidden from screen readers, for TI3 to fill; the words stay.
+ */
+export function mountTipsBox(root: HTMLElement, tips: PuzzleTips): TipsHost {
+  ensureTipsStyle();
+  let state: TipsBoxState = { open: false, blocked: false };
+
+  const backdrop = document.createElement("div");
+  backdrop.className = "tips-backdrop";
+  backdrop.hidden = true;
+  const dialog = document.createElement("div");
+  dialog.className = "tips-box";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("aria-labelledby", "tips-heading");
+
+  const heading = document.createElement("h2");
+  heading.id = "tips-heading";
+  heading.textContent = tips.title;
+  dialog.append(heading);
+  for (const line of tips.lines) {
+    const p = document.createElement("p");
+    for (const part of tipLineParts(line)) {
+      if ("text" in part) {
+        p.append(part.text);
+      } else {
+        const gap = document.createElement("span");
+        gap.className = "tip-icon";
+        gap.dataset["kind"] = part.icon;
+        gap.setAttribute("aria-hidden", "true");
+        p.append(gap);
+      }
+    }
+    dialog.append(p);
+  }
+
+  const gotIt = document.createElement("button");
+  gotIt.type = "button";
+  gotIt.textContent = "Got it";
+  gotIt.addEventListener("click", () => host.dispatch({ kind: "got-it" }));
+  dialog.append(gotIt);
+  dialog.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      host.dispatch({ kind: "got-it" });
+    } else if (event.key === "Tab") {
+      // The box has one control: Tab stays on it, so the keyboard cannot wander to the map under the box.
+      event.preventDefault();
+      gotIt.focus({ preventScroll: true });
+    }
+  });
+  backdrop.append(dialog);
+  root.append(backdrop);
+
+  const sync = (wasOpen: boolean): void => {
+    backdrop.hidden = !state.open;
+    if (state.open && !wasOpen) gotIt.focus({ preventScroll: true });
+  };
+
+  const host: TipsHost = {
+    get open() {
+      return state.open;
+    },
+    dispatch(event) {
+      const wasOpen = state.open;
+      state = tipsBox(state, event);
+      sync(wasOpen);
+    },
+    blockers() {
+      if (!state.open) return [];
+      const bounds = root.getBoundingClientRect();
+      return [{ left: 0, top: 0, right: bounds.width, bottom: bounds.height }];
+    },
+    dispose() {
+      backdrop.remove();
+    },
+  };
+  return host;
 }

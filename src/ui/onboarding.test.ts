@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GuideStep, SymbolAnchor, SymbolKind } from "../core";
-import { calloutLine, createGuideRun, guideStep, loadSeen, nextCallout, ONBOARDING_KEY, saveSeen } from "./onboarding";
+import { calloutLine, createGuideRun, firstPlayOrder, guideStep, loadSeen, nextCallout, ONBOARDING_KEY, saveSeen, tipsBox, type TipsBoxState } from "./onboarding";
 import type { StorageLike } from "./logic";
 
 function anchor(kind: SymbolKind, id: string, onScreen = true): SymbolAnchor {
@@ -109,5 +109,39 @@ describe("the guide run", () => {
     expect(won.update({ ...state, complete: true }, [])).toBeNull();
     expect(marked[1]).toEqual(["breaker", "switch"]);
     expect(won.update(state, anchors)).toBeNull();
+  });
+});
+
+describe("firstPlayOrder", () => {
+  it("runs the box, then the guide, then the callouts; a won stage runs the callouts only; a missing box or guide is skipped", () => {
+    expect(firstPlayOrder(true, true, false)).toEqual(["tips", "guide", "callouts"]);
+    expect(firstPlayOrder(true, true, true)).toEqual(["callouts"]);
+    expect(firstPlayOrder(true, false, false)).toEqual(["tips", "callouts"]);
+    expect(firstPlayOrder(false, false, false)).toEqual(["callouts"]);
+  });
+});
+
+describe("tipsBox", () => {
+  it("opens at the start unless won, closes on Got it, reopens from Tips, and is refused in the Relight and on the win splash until a reset", () => {
+    const closed: TipsBoxState = { open: false, blocked: false };
+    let state = tipsBox(closed, { kind: "start", won: false });
+    expect(state.open).toBe(true);
+    state = tipsBox(state, { kind: "got-it" });
+    expect(state.open).toBe(false);
+    state = tipsBox(state, { kind: "reopen" });
+    expect(state.open).toBe(true);
+    // The Relight closes it and refuses Tips; so does the win splash.
+    state = tipsBox(state, { kind: "relight" });
+    expect(state.open).toBe(false);
+    expect(tipsBox(state, { kind: "reopen" }).open).toBe(false);
+    state = tipsBox(state, { kind: "win-splash" });
+    expect(tipsBox(state, { kind: "reopen" }).open).toBe(false);
+    // A reset ends the Relight: the box stays as it was (closed), and Tips works again.
+    state = tipsBox(state, { kind: "reset" });
+    expect(state.open).toBe(false);
+    expect(tipsBox(state, { kind: "reopen" }).open).toBe(true);
+    // A stage already won starts closed, and Tips still opens it.
+    expect(tipsBox(closed, { kind: "start", won: true }).open).toBe(false);
+    expect(tipsBox(tipsBox(closed, { kind: "start", won: true }), { kind: "reopen" }).open).toBe(true);
   });
 });

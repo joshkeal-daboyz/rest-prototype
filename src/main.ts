@@ -11,7 +11,7 @@ import { brownoutNotices, nextMap, noticeFor, placeHighlight, splashDue, startSc
 import { clearProgress, loadProgress, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
 import { mountScreens, type Screens } from "./ui/screens";
 import { measureBlockers, type Rect as BlockRect } from "./ui/blockers";
-import { createGuideRun, loadSeen, mountCallout, saveSeen, type CalloutHost, type GuideRun } from "./ui/onboarding";
+import { createGuideRun, loadSeen, mountCallout, mountTipsBox, saveSeen, type CalloutHost, type GuideRun, type TipsHost } from "./ui/onboarding";
 import { collectCityMaps, type CityMapEntry } from "./ui/maps";
 import { assetGalleryRequested } from "./ui/assetgallerylogic";
 import { pageView } from "./ui/view3d";
@@ -131,6 +131,8 @@ if (entries.length === 0) {
     /** 084 D2: the stage's guide (inactive unless the stage has a guide and no win yet), and the point the last step aimed at (for centring it). */
     guide: GuideRun;
     guideAt: string | null;
+    /** 084 T3: the stage's tips box (null when the stage has none), opened at the start unless the stage was won. */
+    tips: TipsHost | null;
     hudBlockers: BlockRect[];
     detach: () => void;
   }
@@ -215,6 +217,8 @@ if (entries.length === 0) {
       entry.city.priority,
       entry.city.nodes.filter((n) => n.type === "lamp").map((n) => n.id),
     );
+    // The tips box (084 T3). Made after mountUI (which clears the ui root); the HUD's Tips button reaches it through `tips`.
+    let tips: TipsHost | null = null;
     const ui = mountUI(uiRoot as HTMLElement, {
       grid,
       play,
@@ -223,6 +227,7 @@ if (entries.length === 0) {
       names,
       feeds,
       audio,
+      onTips: () => tips?.dispatch({ kind: "reopen" }),
       onHighlight: (lampId) => setHighlight(lampId),
       // A "Priests want lit" entry was clicked or Entered (ticket 027 C): bring that lamp to the centre.
       onShow: (lampId) => {
@@ -235,6 +240,11 @@ if (entries.length === 0) {
     });
     // The HUD and the parts panel exist only after mountUI, so measure again now that they are in place.
     renderer.setInsets({ top: hudTopInset(), bottom: bottomInset() });
+    // 084 T3: a stage with a tips box gets the Tips button, and the box opens now unless the stage was won before (Until won). The box goes first:
+    // the guide and the callouts wait while it is open.
+    ui.showTipsButton(entry.city.tips !== undefined);
+    tips = entry.city.tips ? mountTipsBox(uiRoot as HTMLElement, entry.city.tips) : null;
+    tips?.dispatch({ kind: "start", won: progress.has(id) });
 
     // First-time callouts (084 C) and the guided start (084 D2). The bubble is mounted after mountUI, which clears the ui root. A thrown breaker or switch
     // (not a timer's flip or a spring's return) or a repair marks the shown callout seen; so does its "Got it". The guide takes the same bubble, one step at
@@ -248,8 +258,10 @@ if (entries.length === 0) {
         for (const k of kinds) seen.add(k);
         saveSeen(storage, seen);
       },
+      // 084 T3: the box goes first, so the guide holds while it is open and starts when it closes.
+      mayRun: () => !(tips?.open ?? false),
     });
-    // 084 T3 will hold the guide until the tips box closes (the box goes first): the `mayRun` option of createGuideRun, when T3 adds it.
+    // The guide waits while the tips box is open (084 T3): it starts when the box closes.
     if (guideEligible()) guide.restart();
     const callout = mountCallout(uiRoot as HTMLElement, names, seen, (s) => saveSeen(storage, s), {
       next: () => guide.next(),
@@ -372,6 +384,7 @@ if (entries.length === 0) {
       for (const off of offs) off();
       for (const off of offCallout) off();
       callout.dispose();
+      tips?.dispose();
     };
     session = {
       grid,
@@ -392,6 +405,7 @@ if (entries.length === 0) {
       callout,
       guide,
       guideAt: null,
+      tips,
       hudBlockers: [],
       detach,
     };
@@ -478,16 +492,21 @@ if (entries.length === 0) {
     const s = session;
     if (s) {
       const dt = Math.min(0.1, (now - last) / 1000);
-      s.play.tick(dt);
+      // 084 T3 (Holds, always): the clock stands still while the tips box is open, so a timer, a battery and the stage's time wait for "Got it".
+      const tipsOpen = s.tips?.open ?? false;
+      s.play.tick(tipsOpen ? 0 : dt);
       const view = s.play.view();
       const state = s.grid.state();
       s.refreshPreview(state, view.relightT !== null);
       // The Relight starts on the frame play first reports it (the job completing sets relightT to 0).
       if (view.relightT === null) {
+        // The Relight is gone (a reset, or an undo of the win): the box may open again (084 T3).
+        if (s.relightStarted) s.tips?.dispatch({ kind: "reset" });
         s.relightStarted = false;
         s.winShown = false;
       } else if (!s.relightStarted) {
         s.relightStarted = true;
+        s.tips?.dispatch({ kind: "relight" });
         // A numbered stage's win is kept when the job completes (ticket 081 T3), so leaving during the Relight loses nothing. Only a better run changes a best (T2).
         if (stageNumber(s.key) !== null) {
           progress = recordWin(progress, s.key, state.actions, view.elapsed, todayIso());
@@ -500,6 +519,7 @@ if (entries.length === 0) {
       // The win splash, once per win, after the Relight has run its course (ticket 020 B).
       if (!s.winShown && splashDue(view.relightT, s.relightDuration)) {
         s.winShown = true;
+        s.tips?.dispatch({ kind: "win-splash" });
         showWin(s, view.elapsed, state.actions);
       }
       audio.update(state, dt, now / 1000);
@@ -522,16 +542,18 @@ if (entries.length === 0) {
         if (!anchors.some((x) => x.id === at && x.onScreen)) s.renderer.centreOn(at);
       }
       s.guideAt = at;
-      overlay.focus = s.callout.update({
+      // While the tips box is open (084 T3) the callouts wait and nothing is focused on the map; the box's room is a blocker below.
+      const focus = s.callout.update({
         anchors,
-        blocked: relighting || guideView !== null,
+        blocked: relighting || tipsOpen || guideView !== null,
         avoid: s.hudBlockers,
         guide: guideShown,
       });
+      overlay.focus = tipsOpen ? null : focus;
       s.renderer.draw(state, overlay, now / 1000);
       s.ui.update();
       s.hudBlockers = measureBlockers(uiRoot as HTMLElement, canvas as HTMLCanvasElement);
-      s.renderer.setBlockers([...s.hudBlockers, ...s.callout.blockers()]);
+      s.renderer.setBlockers([...s.hudBlockers, ...s.callout.blockers(), ...(s.tips?.blockers() ?? [])]);
       // The HUD is filled by the first ui.update(), so measure the insets and centre the map once, now.
       if (!s.centred) {
         s.centred = true;
