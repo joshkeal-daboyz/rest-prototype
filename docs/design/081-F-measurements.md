@@ -193,3 +193,16 @@ Also checked in the pane:
 - touch emulation (375 x 812): a tap throws the switch and leaves its cue up, and a tap on empty ground clears it.
 
 Touch event order seen: pointerdown, pointerup, click.
+
+## 090 M1 (Surface)
+
+Josh's photos of the 090 readout, 29 Nov 2026: Surface (Intel UHD 615), stage s06, Fast, canvas 1368 x 912 device px, gpu timer not available. Each reading was taken after the 60-frame medians settled.
+
+| City | Overlay | fps | Frame | Script | Wait | Draw (render, overlay) | Calls | Triangles |
+|---|---|---|---|---|---|---|---|---|
+| All | On | 20 | 50 ms | 24 ms | 26 ms | 24 (23, 1) | 1,132 | 1.55 M |
+| Puzzle only | On | 60 | 17 ms | 10 ms | 7 ms | 9 (8, 1) | 47 | 0.19 M |
+| Puzzle only | Off | 60 | 17 ms | 10 ms | 7 ms | 9 (9, 0) | 47 | 0.19 M |
+| Off | On | 60 | 17 ms | 2 ms | 15 ms | 2 (0, 1) | 0 | 0 |
+
+Reading: the scenery city is the whole cost. Script time is almost all `gl.render` (draw-call submission), and the wait is the GPU on 1.5 M triangles. The overlay and the frame's own script are about 1 to 2 ms. The Chromebook was not read (Josh, 29 Nov 2026: "The Chromebook is acting up. Just continue with the development").

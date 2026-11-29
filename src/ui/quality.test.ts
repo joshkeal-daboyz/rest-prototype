@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QUALITY_STORAGE_KEY, type FrameDetails, type RenderStats } from "../core";
-import { frameDetailsText, frameRate, readQuality, writeQuality, type QualityStorage } from "./quality";
+import { frameDetailsText, frameDue, frameRate, graphicsOptions, readQuality, writeQuality, type QualityStorage } from "./quality";
 
 /** A plain Map-backed storage; `broken` makes every call throw, as a refused localStorage does. */
 function fakeStorage(broken = false): QualityStorage & { map: Map<string, string> } {
@@ -16,10 +16,12 @@ function fakeStorage(broken = false): QualityStorage & { map: Map<string, string
   };
 }
 
-describe("the saved graphics choice (084 F3)", () => {
-  it("reads low and high, ignores anything else, and reads a refusing storage as Auto", () => {
+describe("the saved graphics choice (084 F3, 090 L1c)", () => {
+  it("reads lowest (Fastest), low and high, ignores anything else, and reads a refusing storage as Auto; the row lists Auto, Fastest, Fast, High", () => {
     const s = fakeStorage();
     expect(readQuality(s)).toBeNull();
+    s.map.set(QUALITY_STORAGE_KEY, "lowest");
+    expect(readQuality(s)).toBe("lowest");
     s.map.set(QUALITY_STORAGE_KEY, "low");
     expect(readQuality(s)).toBe("low");
     s.map.set(QUALITY_STORAGE_KEY, "medium");
@@ -27,8 +29,8 @@ describe("the saved graphics choice (084 F3)", () => {
     s.map.set(QUALITY_STORAGE_KEY, "high");
     expect(readQuality(s)).toBe("high");
 
-    expect(writeQuality(s, "low")).toBe(true);
-    expect(s.map.get(QUALITY_STORAGE_KEY)).toBe("low");
+    expect(writeQuality(s, "lowest")).toBe(true);
+    expect(s.map.get(QUALITY_STORAGE_KEY)).toBe("lowest");
     expect(writeQuality(s, null)).toBe(true);
     expect(s.map.has(QUALITY_STORAGE_KEY)).toBe(false);
 
@@ -36,6 +38,18 @@ describe("the saved graphics choice (084 F3)", () => {
     expect(readQuality(broken)).toBeNull();
     expect(writeQuality(broken, "high")).toBe(false);
     expect(readQuality(null)).toBeNull();
+
+    expect(graphicsOptions("lowest").map((o) => o.label)).toEqual(["Auto (Fastest)", "Fastest", "Fast", "High"]);
+    expect(graphicsOptions("lowest").map((o) => o.value)).toEqual([null, "lowest", "low", "high"]);
+  });
+});
+
+describe("the frame cap (090 L1c)", () => {
+  it("draws at 30 fps once 1000 / 30 - 2 ms have passed, and every frame when uncapped", () => {
+    // 33.3 ms is the second vsync on a 60 Hz screen: due. One vsync (16.7 ms) is not.
+    expect(frameDue(1033.3, 1000, 30)).toBe(true);
+    expect(frameDue(1016.7, 1000, 30)).toBe(false);
+    expect(frameDue(1016.7, 1000, Infinity)).toBe(true);
   });
 });
 

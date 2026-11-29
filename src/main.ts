@@ -28,7 +28,7 @@ import { assetGalleryRequested } from "./ui/assetgallerylogic";
 import { pageView } from "./ui/view3d";
 import { relightCues } from "./ui/relightcues";
 import { isLoadKey, previewFor, previewKey } from "./ui/preview";
-import { frameRate, medianMs, readQuality } from "./ui/quality";
+import { frameDue, frameRate, medianMs, readQuality } from "./ui/quality";
 
 /** This browser's localStorage, or null where the browser refuses it (ticket 081 T3). */
 function browserStorage(): Storage | null {
@@ -513,10 +513,13 @@ if (entries.length === 0) {
   // Ticket 086: the fallback opens `?puzzle=`'s stage only when it is open, else the first open entry.
   const firstOpen = entries.find((e) => isOpenNow(e.key)) ?? (entries[0] as CityMapEntry);
   const first = requested !== null && byKey.has(requested) && isOpenNow(requested) ? requested : firstOpen.key;
+  // The frame cap (090 L1c): the tier's maxFps, Infinity until the tier is chosen (Fast and High are uncapped).
+  let frameCap = Infinity;
   void import("./render3d").then((m) => {
     r3d = m;
     // The graphics tier (084 F3): chosen once, from the saved setting, before any view or title is made. A change reloads the page.
     m.initPageQuality(readQuality(browserStorage()));
+    frameCap = m.QUALITY_SETTINGS[m.pageQuality().tier].maxFps;
     if (m.planHidesHud(location.search, import.meta.env.DEV)) uiRoot.hidden = true;
     // A plain address opens on the splash (ticket 081 T3); a dev address (`puzzle=`, `city=`, `title=`, `assets=`) plays straight away, as before.
     if (startScreen(location.search, import.meta.env.DEV) === "splash" && startScreens(m)) return;
@@ -531,11 +534,16 @@ if (entries.length === 0) {
     session.renderer.resetView();
   });
 
+  // The time of the last drawn frame (not the last rAF call): a frame the cap skips leaves it alone (090 L1c).
   let last = performance.now();
   // The last 60 frame intervals for the "Show frame rate" readout (084 F3). The readout is handed to the ui twice a second.
   const frameIntervals: number[] = [];
   let readoutAt = 0;
   function frame(now: number): void {
+    // The next frame is asked for first, so a skipped frame still keeps the loop going (090 L1c).
+    requestAnimationFrame(frame);
+    // A frame that is not due does nothing: no tick, no draw, no ui update. The Relight is never skipped or cut short: its clock is the drawn frames' dt.
+    if (!frameDue(now, last, frameCap)) return;
     const frameStart = performance.now();
     screens?.frame(now);
     const s = session;
@@ -640,7 +648,6 @@ if (entries.length === 0) {
     last = now;
     scriptTimes.push(performance.now() - frameStart);
     if (scriptTimes.length > 60) scriptTimes.shift();
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }
