@@ -542,7 +542,7 @@ if (entries.length === 0) {
         }
         const cues = relightCues(planRelight(s.puzzle, state), s.puzzle.nodes.map((n) => n.id), s.hidden);
         s.relightDuration = cues.duration;
-        audio.relight(cues.igniteAt, cues.duration);
+        audio.relight(cues.igniteAt, cues.duration, cues.sceneryAt);
       }
       // The win splash, once per win, after the Relight has run its course (ticket 020 B).
       if (!s.winShown && splashDue(view.relightT, s.relightDuration)) {
