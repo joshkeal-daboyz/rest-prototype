@@ -11,7 +11,7 @@ import { brownoutNotices, nextMap, noticeFor, placeHighlight, splashDue, startSc
 import { clearProgress, loadProgress, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
 import { mountScreens, type Screens } from "./ui/screens";
 import { measureBlockers, type Rect as BlockRect } from "./ui/blockers";
-import { loadSeen, mountCallout, saveSeen, type CalloutHost } from "./ui/onboarding";
+import { createGuideRun, loadSeen, mountCallout, saveSeen, type CalloutHost, type GuideRun } from "./ui/onboarding";
 import { collectCityMaps, type CityMapEntry } from "./ui/maps";
 import { assetGalleryRequested } from "./ui/assetgallerylogic";
 import { pageView } from "./ui/view3d";
@@ -104,7 +104,7 @@ if (entries.length === 0) {
 
   interface Session {
     grid: Grid;
-    renderer: MapRenderer & MapPanView & MapPlaces & MapBlockers;
+    renderer: MapRenderer & MapPanView & MapPlaces & MapBlockers & MapCentre;
     play: MapPlay;
     ui: UI;
     puzzle: Puzzle;
@@ -128,6 +128,9 @@ if (entries.length === 0) {
     /** 084 B: the renderer's symbol reports and goal arrows, or null. 084 C: the first-time callout bubble, and the HUD's rects it keeps clear of. */
     symbols: MapSymbols | null;
     callout: CalloutHost;
+    /** 084 D2: the stage's guide (inactive unless the stage has a guide and no win yet), and the point the last step aimed at (for centring it). */
+    guide: GuideRun;
+    guideAt: string | null;
     hudBlockers: BlockRect[];
     detach: () => void;
   }
@@ -233,18 +236,41 @@ if (entries.length === 0) {
     // The HUD and the parts panel exist only after mountUI, so measure again now that they are in place.
     renderer.setInsets({ top: hudTopInset(), bottom: bottomInset() });
 
-    // First-time callouts (084 C). The bubble is mounted after mountUI, which clears the ui root. A thrown breaker or switch (not a timer's flip or a
-    // spring's return) or a repair marks the shown callout seen; so does its "Got it".
+    // First-time callouts (084 C) and the guided start (084 D2). The bubble is mounted after mountUI, which clears the ui root. A thrown breaker or switch
+    // (not a timer's flip or a spring's return) or a repair marks the shown callout seen; so does its "Got it". The guide takes the same bubble, one step at
+    // a time, on a stage with no win yet; Reset starts it again at step 1 and Undo does not.
     const symbols = symbolsOf(renderer);
-    const callout = mountCallout(uiRoot as HTMLElement, names, seen, (s) => saveSeen(storage, s));
+    const guideSteps = entry.city.guide ?? [];
+    const guideEligible = (): boolean => guideSteps.length > 0 && !progress.has(id);
+    const guide = createGuideRun({
+      steps: guideSteps,
+      markSeen: (kinds) => {
+        for (const k of kinds) seen.add(k);
+        saveSeen(storage, seen);
+      },
+    });
+    // 084 T3 will hold the guide until the tips box closes (the box goes first): the `mayRun` option of createGuideRun, when T3 adds it.
+    if (guideEligible()) guide.restart();
+    const callout = mountCallout(uiRoot as HTMLElement, names, seen, (s) => saveSeen(storage, s), {
+      next: () => guide.next(),
+      skip: () => guide.skip(),
+    });
     const offCallout = [
       bus.on("breaker:thrown", (e) => {
         if (!e.timer) callout.dismiss();
+        guide.event({ kind: "throw", id: e.nodeId, automatic: e.timer === true });
       }),
       bus.on("switch:thrown", (e) => {
         if (!e.spring) callout.dismiss();
+        guide.event({ kind: "throw", id: e.nodeId, automatic: e.spring === true });
       }),
-      bus.on("repair:completed", () => callout.dismiss()),
+      bus.on("repair:completed", (e) => {
+        callout.dismiss();
+        guide.event({ kind: "repair", at: e.at });
+      }),
+      bus.on("play:click", (e) => {
+        if (e.kind === "reset" && guideEligible()) guide.restart();
+      }),
     ];
     // A click on an edge arrow centres its building, as the goal list does (084 C). Not during the Relight or on the win splash.
     const onArrowClick = (e: MouseEvent): void => {
@@ -364,6 +390,8 @@ if (entries.length === 0) {
       refreshPreview,
       symbols,
       callout,
+      guide,
+      guideAt: null,
       hudBlockers: [],
       detach,
     };
@@ -482,10 +510,23 @@ if (entries.length === 0) {
       if (view.relightT !== null) overlay.relightT = view.relightT;
       // First-time callouts (084 C): the symbols of the last frame drawn, so the bubble and its focus ring are one frame behind at most. No callout
       // during the Relight, on the win splash or on the splash and select screens (those have no session).
+      // The guided start (084 D2): the guide's step takes the bubble and holds the callouts, but never shows during the Relight or on the win splash. A step
+      // that points off screen brings its point to the centre when it starts.
+      const anchors = s.symbols?.symbols() ?? [];
+      const guideView = s.guide.update({ lit: state.lit, brownout: state.brownout, complete: state.complete }, anchors);
+      const relighting = view.relightT !== null || s.winShown;
+      const guideShown = relighting ? null : guideView;
+      const at = guideShown?.at ?? null;
+      if (at !== null && at !== s.guideAt) {
+        // Any node id centres (not only a goal marker, which is the one symbol reported off screen); a point with no symbol on screen is centred.
+        if (!anchors.some((x) => x.id === at && x.onScreen)) s.renderer.centreOn(at);
+      }
+      s.guideAt = at;
       overlay.focus = s.callout.update({
-        anchors: s.symbols?.symbols() ?? [],
-        blocked: view.relightT !== null || s.winShown,
+        anchors,
+        blocked: relighting || guideView !== null,
         avoid: s.hudBlockers,
+        guide: guideShown,
       });
       s.renderer.draw(state, overlay, now / 1000);
       s.ui.update();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { SymbolAnchor, SymbolKind } from "../core";
-import { calloutLine, loadSeen, nextCallout, ONBOARDING_KEY, saveSeen } from "./onboarding";
+import type { GuideStep, SymbolAnchor, SymbolKind } from "../core";
+import { calloutLine, createGuideRun, guideStep, loadSeen, nextCallout, ONBOARDING_KEY, saveSeen } from "./onboarding";
 import type { StorageLike } from "./logic";
 
 function anchor(kind: SymbolKind, id: string, onScreen = true): SymbolAnchor {
@@ -48,5 +48,66 @@ describe("calloutLine", () => {
     expect(calloutLine("goal", "lamp_a", names)).toBe("Building 1 is the one to light.");
     expect(calloutLine("feed", "f", names)).toBe("The power source. All the power starts here.");
     expect(calloutLine("feed-load", "f", names)).not.toMatch(/feed/i);
+  });
+});
+
+describe("guideStep", () => {
+  it("meets each kind of step by the player's act: Next, a throw (not a timer's flip or a spring's return), a repair, a lit lamp, the job", () => {
+    const guide: GuideStep[] = [
+      { at: "a", text: "Read it.", until: { next: true } },
+      { at: "sw", text: "Throw it.", until: { throw: "sw" } },
+      { at: "f", text: "Mend it.", until: { repair: "f" } },
+      { at: "lamp", text: "Light it.", until: { lit: "lamp" } },
+      { at: "lamp", text: "Finish.", until: { complete: true } },
+    ];
+    const none = { lit: new Set<string>(), brownout: false, complete: false };
+    const lit = { lit: new Set(["lamp"]), brownout: false, complete: false };
+    expect(guideStep(guide, 0, { kind: "throw", id: "sw", automatic: false }, none)).toBe(0);
+    expect(guideStep(guide, 0, { kind: "next" }, none)).toBe(1);
+    expect(guideStep(guide, 1, { kind: "throw", id: "sw", automatic: true }, none)).toBe(1);
+    expect(guideStep(guide, 1, { kind: "throw", id: "sw", automatic: false }, none)).toBe(2);
+    expect(guideStep(guide, 2, { kind: "repair", at: "f" }, none)).toBe(3);
+    // A browned-out lamp does not count; a lamp already lit when its step is reached is passed at once.
+    expect(guideStep(guide, 3, null, { ...lit, brownout: true })).toBe(3);
+    expect(guideStep(guide, 3, null, lit)).toBe(4);
+    expect(guideStep(guide, 4, null, { ...none, complete: true })).toBe(5);
+  });
+});
+
+describe("the guide run", () => {
+  it("shows one step at a time, and marks the kinds its steps point at seen once, when it ends", () => {
+    const marked: SymbolKind[][] = [];
+    const run = createGuideRun({
+      steps: [
+        { at: "b1", text: "Click it.", until: { next: true } },
+        { at: "s1", text: "Throw it.", until: { throw: "s1" } },
+      ],
+      markSeen: (kinds) => marked.push([...kinds]),
+    });
+    const anchors = [anchor("breaker", "b1"), anchor("switch", "s1")];
+    const state = { lit: new Set<string>(), brownout: false, complete: false };
+    expect(run.update(state, anchors)).toBeNull();
+    run.restart();
+    expect(run.update(state, anchors)).toEqual({ text: "Click it.", at: "b1", next: true, step: 1, steps: 2 });
+    run.next();
+    expect(run.update(state, anchors)).toEqual({ text: "Throw it.", at: "s1", next: false, step: 2, steps: 2 });
+    run.event({ kind: "throw", id: "s1", automatic: false });
+    expect(run.update(state, anchors)).toBeNull();
+    expect(marked).toEqual([["breaker", "switch"]]);
+    // Kinds count from every frame the run is live, not only the last: the breaker seen on frame 1 and the switch on frame 2 both count. A win on
+    // step 1 (the job completes) ends the guide at once, marking what it pointed at.
+    const won = createGuideRun({
+      steps: [
+        { at: "b1", text: "Click it.", until: { next: true } },
+        { at: "s1", text: "Throw it.", until: { throw: "s1" } },
+      ],
+      markSeen: (kinds) => marked.push([...kinds]),
+    });
+    won.restart();
+    expect(won.update(state, [anchor("breaker", "b1")])).toEqual({ text: "Click it.", at: "b1", next: true, step: 1, steps: 2 });
+    expect(won.update(state, [anchor("switch", "s1")])?.step).toBe(1);
+    expect(won.update({ ...state, complete: true }, [])).toBeNull();
+    expect(marked[1]).toEqual(["breaker", "switch"]);
+    expect(won.update(state, anchors)).toBeNull();
   });
 });
