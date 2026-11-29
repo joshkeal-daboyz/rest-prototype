@@ -696,6 +696,23 @@ export function meshParts(root: Object3D): { mesh: Mesh; local: Matrix4 }[] {
 
 const GLASS_KEYS: ReadonlySet<CalibrationKey> = new Set(SHOP_GLASS);
 
+/**
+ * Split a list by a square grid on the ground (084 F2a): one part per occupied cell, each in the list's order, the parts in the order their first member appears. `at` gives an item's x and z in the same unit as `size`.
+ * With no `size` (the tile sheet, the tests) the list is returned whole as the one part, so nothing changes. Pure.
+ */
+export function chunkSplit<T>(list: readonly T[], size: number | undefined, at: (t: T) => readonly [number, number]): (readonly T[])[] {
+  if (size === undefined || !(size > 0) || list.length === 0) return [list];
+  const parts = new Map<string, T[]>();
+  for (const t of list) {
+    const [x, z] = at(t);
+    const id = `${Math.floor(x / size)},${Math.floor(z / size)}`;
+    const part = parts.get(id);
+    if (part) part.push(t);
+    else parts.set(id, [t]);
+  }
+  return [...parts.values()];
+}
+
 /** What `dressGroup` made: the group to add, how many InstancedMeshes (draw calls) it holds, and what frees what it owns (never the cached models' geometry or textures). */
 export interface DressDraw {
   group: Group;
@@ -714,7 +731,7 @@ export interface DressDraw {
  * A piece may carry a y-scale (a fire escape's, ticket 058: `dressMatrix` applies it) and boxes of its own (`DressPiece.parts`: the first landing's ladder down to the walk, or a whole escape
  * drawn in code, `CODE_ESCAPE_KEY`): every box of every placement is one more InstancedMesh, hung under the escape's mesh, so the group keeps one child per drawn mesh (`DressDraw.boxCalls`).
  */
-export function dressGroup(placements: readonly DressPlacement[], roots: ReadonlyMap<CalibrationKey, Object3D>, maxCalls: number = DRESS_DRAW_CALLS_MAX): DressDraw {
+export function dressGroup(placements: readonly DressPlacement[], roots: ReadonlyMap<CalibrationKey, Object3D>, maxCalls: number = DRESS_DRAW_CALLS_MAX, chunk_m?: number): DressDraw {
   const group = new Group();
   group.name = "city-dressing";
   group.userData["sharedModel"] = true;
@@ -757,22 +774,33 @@ export function dressGroup(placements: readonly DressPlacement[], roots: Readonl
     .filter((k) => k.parts.length > 0)
     .sort((a, b) => b.list.length - a.list.length || (a.key < b.key ? -1 : 1));
   let calls = 0;
+  // The cap counts keys' sub-meshes, never chunks: a key is drawn or left out whole, however many chunks it is split into.
+  let capCalls = 0;
   const drawnKeys = new Set<CalibrationKey>();
+  const at = new Matrix4();
+  const place = (p: DressPlacement): readonly [number, number] => {
+    dressMatrix(p.frame, p.piece, at);
+    return [at.elements[12]!, at.elements[14]!];
+  };
   for (const { key, parts, list } of keys) {
-    if (calls + parts.length > maxCalls) continue;
+    if (capCalls + parts.length > maxCalls) continue;
     drawnKeys.add(key);
+    capCalls += parts.length;
+    const chunks = chunkSplit(list, chunk_m === undefined ? undefined : chunk_m * WORLD_PER_METRE, place);
     for (const part of parts) {
       const src = part.mesh.material as Material | Material[];
       const material = GLASS_KEYS.has(key) ? glassMaterial() : Array.isArray(src) ? src.map(plain) : plain(src);
-      const im = new InstancedMesh(part.mesh.geometry, material, list.length);
-      im.name = `dress:${key.slice(key.indexOf(":") + 1)}`;
-      im.raycast = () => {};
-      list.forEach((p, i) => im.setMatrixAt(i, m.multiplyMatrices(dressMatrix(p.frame, p.piece), part.local)));
-      im.instanceMatrix.needsUpdate = true;
-      im.computeBoundingSphere();
-      group.add(im);
-      meshes.push(im);
-      calls++;
+      for (const chunk of chunks) {
+        const im = new InstancedMesh(part.mesh.geometry, material, chunk.length);
+        im.name = `dress:${key.slice(key.indexOf(":") + 1)}`;
+        im.raycast = () => {};
+        chunk.forEach((p, i) => im.setMatrixAt(i, m.multiplyMatrices(dressMatrix(p.frame, p.piece), part.local)));
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+        group.add(im);
+        meshes.push(im);
+        calls++;
+      }
     }
   }
   // The code-drawn parts (ticket 058: a pack escape's ladder down to the walk, or a whole escape drawn in code), every box of every placement in one InstancedMesh: one draw call, whatever the count.

@@ -38,7 +38,7 @@ import type { LoadPreview } from "../core/preview";
 import { CUE_THICK, createCueLayer } from "./controlcue";
 import { cueIds, createFlipTracker } from "./timerring";
 import { createPicker, type Picker } from "./pick";
-import { PlanStopError, plan3dGroups, planInput, planKeys, planFailureText } from "./plan3d";
+import { BUILDING_CHUNK_M, PlanStopError, plan3dGroups, planInput, planKeys, planFailureText } from "./plan3d";
 import { createRelightClock, lampIgnition, lineFraction, type LampIgnition } from "./relight3d";
 import type { MapRenderer3d } from "./renderer";
 import { SIDEWALK_WALK_M, TILE_M } from "./tilecity";
@@ -824,7 +824,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       circuit.dispose();
     }
     const readable = new Set(cutIds.filter((_, i) => cutReadable[i]));
-    circuit = circuitGroup(circuitDraws(layer, streets, { converted, readable }), lastRoots as ReadonlyMap<string, Object3D>);
+    circuit = circuitGroup(circuitDraws(layer, streets, { converted, readable }), lastRoots as ReadonlyMap<string, Object3D>, BUILDING_CHUNK_M);
     city.group.add(circuit.group);
   };
   // The lit buildings (081 L1, F1b): each job lamp's building lights through its instances' window level (set each frame), and its shop glass is one more instanced layer.
@@ -885,7 +885,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   const build = (set: ModelSet | null): void => {
     const input = set ? planInput(set) : null;
     try {
-      const next = plan3dGroups(plan, input?.roots ?? new Map(), input?.entries ?? new Map(), input?.colourways, input?.stopAtlas, undefined, job);
+      const next = plan3dGroups(plan, input?.roots ?? new Map(), input?.entries ?? new Map(), input?.colourways, input?.stopAtlas, undefined, job, BUILDING_CHUNK_M);
       freeWindows();
       if (city) {
         scene.remove(city.group);
@@ -1419,7 +1419,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   const perfGap = new Float64Array(PERF_FRAMES);
   let perfLastStart = 0;
   // F0: draw calls and triangles in view, per family, counted as three culls (a bounding sphere meets the frustum; an instancer counts all its instances; a mesh counts index or position / 3). Runs once per log.
-  const perfFamilies = (): string => {
+  const perfFamilies = (all = false): string => {
     const roots = new Map<Object3D, string>();
     if (city) {
       roots.set(city.tiles.group, "street tiles");
@@ -1447,7 +1447,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         const geo = m.geometry as BufferGeometry;
         const inst = (o as InstancedMesh).isInstancedMesh === true ? (o as InstancedMesh) : null;
         let seen = true;
-        if (o.frustumCulled) {
+        if (o.frustumCulled && !all) {
           if (inst) {
             if (inst.boundingSphere === null) inst.computeBoundingSphere();
             sphere.copy(inst.boundingSphere!).applyMatrix4(o.matrixWorld);
@@ -1478,6 +1478,15 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     }
     return `families (calls/triangles): ${parts.join(", ")}; sum ${calls}/${Math.round(tris)}`;
   };
+  // 084 F2a (dev only): the same count with no frame drawn, for a page that cannot draw. `__restFamilies()` reads from the code in a console: the instancers and triangles of every family drawn whole (the sum of the chunks), and
+  // those the camera's frustum meets now (a bounding sphere each; the camera is the one the last frame left, or its starting place).
+  if (import.meta.env.DEV) {
+    (globalThis as { __restFamilies?: () => { all: string; inView: string } }).__restFamilies = () => {
+      scene.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      return { all: perfFamilies(true), inView: perfFamilies(false) };
+    };
+  }
   let perfFrames = 0;
   let perfLabel = "before power";
   let perfSawPlan = false;
