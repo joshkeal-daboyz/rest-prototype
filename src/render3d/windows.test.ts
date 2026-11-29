@@ -2,7 +2,7 @@
  * Ticket 081 L1: the lit building's windows. The mask's texels, a building's level through the Relight (on P0's file, 6 x 6 seed 1, the module cache) and in a brownout, and the window level written per instance on a fixture.
  */
 import { readFileSync } from "node:fs";
-import { BoxGeometry, Color, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, Texture } from "three";
+import { BoxGeometry, BufferAttribute, Color, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Texture } from "three";
 import { describe, expect, it } from "vitest";
 import { EventBus, loadCityPuzzle } from "../core";
 import { convertCityPuzzle } from "../city/circuit";
@@ -131,6 +131,21 @@ describe("the lit building's windows (081 L1)", () => {
     setBuildingGlow(draw, "nobody", { level: 1, flare: 0 });
     expect(shared.material).toBe(twin);
     expect(alone.material).toBe(twin);
+  });
+
+  it("a merged piece's glow fills every vertex of its range and no other, marks only that range for upload, and a target's level is written negative (090 G1a)", () => {
+    const geo = new BoxGeometry(1, 1, 1);
+    geo.setAttribute(WINDOW_LEVEL, new BufferAttribute(new Float32Array(12), 1));
+    const mesh = new Mesh(geo, new MeshBasicMaterial());
+    const attr = geo.getAttribute(WINDOW_LEVEL) as BufferAttribute;
+    const draw = { instances: new Map([["a", [{ mesh, index: 4, count: 4 }]], ["b", [{ mesh, index: 8, count: 4 }]]]) };
+    const before = attr.version;
+    setBuildingGlow(draw, "a", { level: 1, flare: 0 });
+    expect([...(attr.array as Float32Array)]).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]);
+    expect(attr.updateRanges).toEqual([{ start: 4, count: 4 }]);
+    expect(attr.version).toBeGreaterThan(before);
+    setBuildingGlow(draw, "b", { level: 1, flare: 0, target: true });
+    expect([...(attr.array as Float32Array)].slice(8)).toEqual([-1, -1, -1, -1]);
   });
 
   const open = (i: number, j: number, ...sides: [string, string][]) => ({ i, j, open: sides.map(([side, faces]) => ({ side, faces, frontage: "street" })) });

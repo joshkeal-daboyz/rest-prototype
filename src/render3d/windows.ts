@@ -224,13 +224,23 @@ export function setBuildingGlow(draw: Pick<BuildingsDraw, "instances">, building
   if (!list) return;
   const v = (windowIntensity(g) / WINDOW_LIT) * (g.target === true ? -1 : 1); // a target building's level is written negative: the shader reads the sign as "gold"
   for (let at = 0; at < list.length; at++) {
-    const { mesh, index } = list[at]!;
+    const { mesh, index, count } = list[at]!;
     if (skip?.has(at)) continue;
     const attr = mesh.geometry.getAttribute(WINDOW_LEVEL) as BufferAttribute | undefined;
     if (!attr || attr.array[index] === Math.fround(v)) continue;
-    attr.array[index] = v;
-    attr.needsUpdate = true;
+    writeLevel(attr, index, count, v);
   }
+}
+
+/** Write `v` into one instancer slot, or (090 G1a) into every vertex of a merged piece's range, marking only that range for upload. */
+function writeLevel(attr: BufferAttribute, index: number, count: number | undefined, v: number): void {
+  if (count === undefined) {
+    attr.array[index] = v;
+  } else {
+    (attr.array as Float32Array).fill(v, index, index + count);
+    attr.addUpdateRange(index, count);
+  }
+  attr.needsUpdate = true;
 }
 
 const GLASS: ReadonlySet<CalibrationKey> = new Set(SHOP_GLASS);
@@ -531,8 +541,7 @@ export function setDimWindows(draw: Pick<BuildingsDraw, "instances">, picks: Rea
       const inst = list[o];
       const attr = inst?.mesh.geometry.getAttribute(WINDOW_LEVEL) as BufferAttribute | undefined;
       if (!inst || !attr) continue;
-      attr.array[inst.index] = DIM_LEVEL;
-      attr.needsUpdate = true;
+      writeLevel(attr, inst.index, inst.count, DIM_LEVEL);
     }
   }
 }

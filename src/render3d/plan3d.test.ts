@@ -692,7 +692,7 @@ const listedOnce = (layer: CityBuildingsLayer, draws: readonly PlanPieceDraw[]):
 /** The instance's matrix is exactly its placement's position, turn about y, and WORLD_PER_METRE scale (the stub roots' one mesh sits at the root's origin). */
 function expectInstance(inst: BuildingInstance, pl: CityPlacement, what: string): void {
   const have = new Matrix4();
-  inst.mesh.getMatrixAt(inst.index, have);
+  (inst.mesh as InstancedMesh).getMatrixAt(inst.index, have);
   const want = new Matrix4().compose(new Vector3(pl.x_m * 0.18, pl.y_m * 0.18, pl.z_m * 0.18), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (pl.yaw_deg * Math.PI) / 180), new Vector3(0.18, 0.18, 0.18));
   have.elements.forEach((e, k) => expect(e, `${what} ${pl.key} [${k}]`).toBeCloseTo(want.elements[k]!, 4));
 }

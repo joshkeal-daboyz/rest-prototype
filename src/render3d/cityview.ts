@@ -43,7 +43,8 @@ import { BUILDING_CHUNK_M, PlanStopError, plan3dGroups, planInput, planKeys, pla
 import { createRelightClock, lampIgnition, lineFraction, type LampIgnition } from "./relight3d";
 import type { MapRenderer3d } from "./renderer";
 import { SIDEWALK_WALK_M, TILE_M } from "./tilecity";
-import { createCityRig, type CityRig } from "./tilecity3d";
+import { createCityRig, PUZZLE_ROOM_M, type CityRig } from "./tilecity3d";
+import { mergeBoundsOf } from "./merge";
 import { STOP_SIGN_COLOURWAY } from "./colourway";
 
 const S = WORLD_PER_METRE;
@@ -850,9 +851,16 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     const sphere = new Sphere();
     const take = (o: Object3D): void => {
       const im = o as InstancedMesh;
-      if (im.isInstancedMesh !== true || CITY_WIDE.has(o.name)) return;
-      if (im.boundingSphere === null) im.computeBoundingSphere();
-      sphere.copy(im.boundingSphere!).applyMatrix4(o.matrixWorld);
+      const merged = o.userData["reachChunk"] === true;
+      if ((im.isInstancedMesh !== true && !merged) || CITY_WIDE.has(o.name)) return;
+      if (merged) {
+        const geo = (o as Mesh).geometry;
+        if (geo.boundingSphere === null) geo.computeBoundingSphere();
+        sphere.copy(geo.boundingSphere!).applyMatrix4(o.matrixWorld);
+      } else {
+        if (im.boundingSphere === null) im.computeBoundingSphere();
+        sphere.copy(im.boundingSphere!).applyMatrix4(o.matrixWorld);
+      }
       reachChunks.push({ object: o, x: sphere.center.x, z: sphere.center.z, r: sphere.radius });
     };
     const groups: Object3D[] = [city.tiles.group, city.dress.group, city.furniture.group, ...[city.tech, city.holdout, city.ruin].flatMap((e) => (e ? [e.group] : []))];
@@ -860,6 +868,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     if (circuit) groups.push(circuit.group);
     for (const g of groups) for (const c of g.children) take(c);
     for (const im of city.buildings.instancers) take(im);
+    for (const m of city.buildings.merged) take(m);
   };
   // The lit buildings (081 L1, F1b): each job lamp's building lights through its instances' window level (set each frame), and its shop glass is one more instanced layer.
   const lampsOf = lampBuildings(puzzle.nodes, converted.places, layer.roofs ?? [], plan.layers.buildings?.buildings ?? []);
@@ -916,10 +925,13 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     for (const l of pool.lights) next.group.add(l);
     for (const id of lampsOf.keys()) lightGlows.set(id, { level: 0, flare: 0 });
   };
+  // 090 G1a: the ground a chunk can come within reach of, from the opening's points (with the camera limits on); null merges nothing and builds every chunk.
+  const mergePts = playRigOptions(opts.search ?? "", import.meta.env.DEV).limit ? puzzleFrame(view, layer) : [];
+  const mergeBounds = mergePts.length > 0 ? mergeBoundsOf(mergePts, PUZZLE_ROOM_M * S, reachW) : null;
   const build = (set: ModelSet | null): void => {
     const input = set ? planInput(set) : null;
     try {
-      const next = plan3dGroups(plan, input?.roots ?? new Map(), input?.entries ?? new Map(), input?.colourways, input?.stopAtlas, undefined, job, BUILDING_CHUNK_M);
+      const next = plan3dGroups(plan, input?.roots ?? new Map(), input?.entries ?? new Map(), input?.colourways, input?.stopAtlas, undefined, job, BUILDING_CHUNK_M, { tier: quality.tier, mergeBounds });
       freeWindows();
       if (city) {
         scene.remove(city.group);
@@ -1525,6 +1537,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       roots.set(city.tiles.group, "street tiles");
       roots.set(city.interior.group, "interior");
       for (const m of city.buildings.instancers) roots.set(m, "building pieces");
+      for (const m of city.buildings.merged) roots.set(m, "building pieces");
       roots.set(city.grey.mesh, "grey boxes");
       roots.set(city.dress.group, "dressing");
       roots.set(city.furniture.group, "furniture+traffic");
