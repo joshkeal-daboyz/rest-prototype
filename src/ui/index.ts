@@ -74,6 +74,8 @@ export interface UIDeps {
    * The "Priests want lit" list reads these; a lamp not in it reads its place name.
    */
   names?: ReadonlyMap<string, string>;
+  /** The Tips button in the HUD was pressed (084 T3): main.ts reopens the stage's tips box. The button is drawn only when `showTipsButton(true)` is called. */
+  onTips?(): void;
 }
 
 /** What the win splash shows. All of it is plain data from the play layer and the picker. */
@@ -101,6 +103,8 @@ export interface UI {
   highlight(lampId: string | null): void;
   /** Names the load-numbers key in the HUD and says whether the numbers are shown (ticket 081 V4). The numbers are main.ts's, handed to the renderer. */
   showLoadNumbers(on: boolean): void;
+  /** Shows or hides the HUD's Tips button (084 T3): on only for a stage whose file has a tips box. */
+  showTipsButton(on: boolean): void;
 }
 
 /** Styles for the HUD's line that names the load-numbers key (ticket 081 V4). */
@@ -226,6 +230,7 @@ const SOUND_CSS = `
 #ui .action { position: relative; display: inline-flex; align-items: center; gap: 6px; }
 #ui .action-icon { display: block; width: 18px; height: 18px; flex: none; }
 #ui .action-log { margin-left: 12px; }
+#ui .action-tips[hidden] { display: none; }
 .sound-dock { position: absolute; right: 14px; bottom: 14px; box-sizing: border-box; width: 40px; height: 40px; color: var(--ink); background: #141b24; border: 0.5px solid #2a3644; border-radius: 10px; pointer-events: auto; }
 #ui .sound-dock .speaker { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); }
 #ui .sound-dock .speaker.muted { color: var(--ink-dim); }
@@ -239,6 +244,7 @@ const SOUND_CSS = `
 #ui input[type="range"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 600px) {
   #ui .action { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; }
+  #ui .action-tips::before { content: "?"; font-weight: 600; }
   #ui .action-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 }
 `;
@@ -492,6 +498,14 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     button.addEventListener("click", actionHandlers[action.id]);
     controls.append(button);
   }
+  // The Tips button (084 T3): hidden unless the stage has a tips box (showTipsButton). Its label stays for screen readers at every width.
+  const tipsButton = el("button", "action action-tips", undefined);
+  tipsButton.type = "button";
+  tipsButton.title = "Tips";
+  tipsButton.hidden = true;
+  tipsButton.append(el("span", "action-label", "Tips"));
+  tipsButton.addEventListener("click", () => deps.onTips?.());
+  controls.append(tipsButton);
   hudRight.append(controls);
 
   // ---- bottom left: parts on hand (ticket 021). Not a .hud column, so the top inset ignores it. ----
@@ -808,5 +822,9 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     setText(loadKeyEl, loadKeyText(on));
   }
 
-  return { update, notify, showWin, hideWin, highlight, showLoadNumbers };
+  function showTipsButton(on: boolean): void {
+    tipsButton.hidden = !on;
+  }
+
+  return { update, notify, showWin, hideWin, highlight, showLoadNumbers, showTipsButton };
 }
