@@ -3,6 +3,7 @@ import {
   batteryCountdown,
   bannerText,
   capacityReadout,
+  capacityRows,
   liveNotices,
   menuStep,
   mapLabel,
@@ -21,6 +22,7 @@ import {
   targetsAreMany,
   WIN_TEXT,
 } from "./logic";
+import { SOURCE_COLOURS, type FeedInfo } from "../core";
 import type { LogEntry } from "../play";
 
 describe("batteryCountdown", () => {
@@ -321,5 +323,21 @@ describe("startScreen (ticket 081 T3)", () => {
     for (const search of ["?puzzle=01-first-light", "?city=tiles", "?title=splash", "?assets=props"]) {
       expect(startScreen(search, true)).toBe("play");
     }
+  });
+});
+
+describe("capacityRows swatches (088 B)", () => {
+  it("gives each feed its source colour in file order, and no swatch on a one-feed map", () => {
+    const feeds: FeedInfo[] = [
+      { id: "west", name: "West", capacity: 4 },
+      { id: "east", name: "East", capacity: 4 },
+    ];
+    const readouts = new Map([
+      ["west", { load: 1, capacity: 4, over: false }],
+      ["east", { load: 2, capacity: 4, over: false }],
+    ]);
+    const state = { load: 3, capacity: null, brownout: false, feeds: readouts };
+    expect(capacityRows(state, feeds).map((row) => row.swatch)).toEqual([SOURCE_COLOURS[0].css, SOURCE_COLOURS[1].css]);
+    expect(capacityRows(state, [feeds[0]!])[0]!.swatch).toBeUndefined();
   });
 });

@@ -168,6 +168,7 @@ const INVENTORY_CSS = `
 .inventory { position: absolute; left: 14px; bottom: 14px; box-sizing: border-box; display: grid; grid-template-columns: 26px 3ch; grid-auto-rows: 32px; column-gap: 4px; row-gap: 2px; align-items: center; color: var(--ink); background: #141b24; border: 0.5px solid #2a3644; border-radius: 10px; padding: 8px 10px; }
 .inventory .row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; height: 32px; }
 .inventory .row.empty { opacity: 0.4; }
+.readout .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 .inventory .icon { display: block; width: 26px; height: 26px; }
 .inventory .count { text-align: right; font-variant-numeric: tabular-nums; }
 .inventory.focus-parts { border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -838,7 +839,15 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
       capacityKey = nextCapacityKey;
       capacityEl.textContent = "";
       for (const row of capRows) {
-        const node = el("div", "readout capacity", row.text);
+        const node = el("div", "readout capacity");
+        // The source's colour (088 B): a dot only; the row's words name the source.
+        if (row.swatch) {
+          const dot = el("span", "swatch");
+          dot.style.background = row.swatch;
+          dot.setAttribute("aria-hidden", "true");
+          node.append(dot);
+        }
+        node.append(row.text);
         node.classList.toggle("brownout", row.alarm);
         capacityEl.append(node);
       }
