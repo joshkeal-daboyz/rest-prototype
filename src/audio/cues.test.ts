@@ -273,7 +273,10 @@ describe("the Relight", () => {
       const ringing = chimes.filter((o) => o.at <= c.at && o.at + (o.voices[0]?.duration ?? 0) > c.at);
       expect(ringing.reduce((a, o) => a + peak(o), 0)).toBeLessThan(dbToGain(CUE_CEILING_DB));
     });
-    expect(chimes[0]?.voices[0]?.gainDb).toBe(CHIME_DB);
+    // audibility: every chime stays within 12 dB of its uncrowded level, none falls toward silence
+    chimes.forEach((c) => expect(c.voices[0]?.gainDb ?? -999).toBeGreaterThan(CHIME_DB + (c.name.endsWith(":scenery") ? SCENERY_CHIME_DB : 0) - 12));
+    const five = relightCues([0, 0.15, 0.3, 0.45, 0.6], 1).filter((c) => c.name.startsWith("relight:chime"));
+    five.forEach((c) => expect(c.voices[0]?.gainDb ?? -999).toBeGreaterThan(CHIME_DB - 12));
   });
 
   it("the bed's filter opens 200 to 2000 Hz over the duration and rings 1.5 s past the last chime", () => {
