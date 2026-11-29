@@ -30,6 +30,7 @@ import { lightModeFor, type LightModeId } from "./lighting";
 import { addSurface, applyLightMode, newLightOwners, releaseSky, setRendererMode } from "./lightrig";
 import { ARCS_AT_ONCE, arcFlashes, arcSpots, blowBolts, blowBurstDue, createFxLayer, fxSwitch, gatherTargets, newFxBolts, relightBursts, repairedFaults, sharedFx, sparkingCuts, type FxCut, type FxEmitter, type FxLamp, type FxPiece, type FxPort, type FxRoute } from "./fx";
 import { lampFlicker } from "./look";
+import { ANIMATION_HZ, copyDrawKey, createDrawKey, drawDue, sameDrawKey } from "./drawdue";
 import { QUALITY_SETTINGS, createTimingRing, freezeStatic, medianOf, pageQuality, pushTiming, reachVisible, type ReachChunk } from "./quality";
 import { DIM_SHARE, STREET_LIGHTS_MAX, buildingHeights, buildingGlow, dimBuildings, dimPieces, glowCardMesh, glowCards, roofOffsets, setDimWindows, lampBuildings, lightPlaces, litGlass, sceneryLamps, setBuildingGlow, setStreetLights, streetLights, targetBuildings, type BuildingGlow, type BuildingLamp, type GlowCards, type LitGlass, type StreetLights } from "./windows";
 import { WORLD_PER_METRE } from "./models";
@@ -826,6 +827,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     });
     return changed;
   };
+  let drawRev = 0;
   const standCircuit = (): void => {
     if (!city) return;
     if (circuit) {
@@ -833,6 +835,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       circuit.dispose();
     }
     const readable = new Set(cutIds.filter((_, i) => cutReadable[i]));
+    drawRev++;
     circuit = circuitGroup(circuitDraws(layer, streets, { converted, readable }), lastRoots as ReadonlyMap<string, Object3D>, BUILDING_CHUNK_M);
     city.group.add(circuit.group);
     // 084 F2b: city.group is no longer walked each frame, so this new subtree is placed once and frozen here.
@@ -932,6 +935,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       scene.add(city.group);
       standWindows(next, lastRoots);
       modelsLoaded = input !== null;
+      drawRev++;
       for (const key of ["street", "pavement", "kerb", "grass"]) {
         const mats = [...(city.tiles.surfaces.get(key) ?? []), ...(city.interior.surfaces.get(key) ?? [])];
         if (mats.length > 0) owners.materials.set(key, mats);
@@ -1107,6 +1111,12 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   // 084 F2b: where the camera looks on the ground, the chunks within reach of it (or of the puzzle's frame) drawn, and the fog's range moved to match. Run when the camera has moved or the city was rebuilt, never every frame.
   // 090 D1: the test's switches (live, never saved) and the frame's timings: whole draw, gl.render alone, the overlay alone, and the GPU's time where the browser offers it.
   let test: RenderTest = { ...RENDER_TEST_OFF };
+  // 090 R (Fastest only): the last drawn frame's key, this frame's, and when it was drawn. `drawRev` is bumped by the setters when the scene changed under the view.
+  const onDemand = quality.tier === "lowest";
+  const keyDrawn = createDrawKey();
+  const keyNow = createDrawKey();
+  let keyHeld = false;
+  let lastDrawnS = -Infinity;
   const drawRing = createTimingRing();
   const renderRing = createTimingRing();
   const overlayRing = createTimingRing();
@@ -1182,6 +1192,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     size.height = h;
     gl.setPixelRatio(viewDpr);
     gl.setSize(w, h, false);
+    drawRev++;
     rig.resize(w, h, insets);
     overlayLayer?.resize();
     drawnW = w;
@@ -1600,6 +1611,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   return {
     setLoadPreview(p: LoadPreview | null) {
       preview = p;
+      drawRev++;
     },
     draw(state: GridState, overlay: MapOverlay, timeSeconds: number) {
       const t0 = performance.now();
@@ -1611,16 +1623,73 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       if (readableNow(state)) standCircuit();
       updateReach(false);
       cueFlow = state.flowFrom;
-      cueLayer.update(cueIds(cueScratch, overlay.hover ?? null, state.timers, state.clock), preview);
-      drawLive(state, plan_, relT, timeSeconds);
-      drawFx(state, plan_, relT, timeSeconds);
+      cueIds(cueScratch, overlay.hover ?? null, state.timers, state.clock);
+      // 090 R: in Fastest a frame where nothing changed is not drawn, and one where only animations run is drawn at ANIMATION_HZ. The Relight is drawn every frame.
+      let drawScene = true;
+      if (onDemand) {
+        const k = keyNow;
+        k.px = camera.position.x;
+        k.py = camera.position.y;
+        k.pz = camera.position.z;
+        k.qx = camera.quaternion.x;
+        k.qy = camera.quaternion.y;
+        k.qz = camera.quaternion.z;
+        k.qw = camera.quaternion.w;
+        k.zoom = camera.zoom;
+        k.fov = camera.fov;
+        k.proj0 = camera.projectionMatrix.elements[0]!;
+        k.proj5 = camera.projectionMatrix.elements[5]!;
+        k.width = size.width;
+        k.height = size.height;
+        k.state = state;
+        k.preview = preview;
+        k.hover = overlay.hover ?? null;
+        k.highlight = overlay.highlight ?? null;
+        k.focus = overlay.focus ?? null;
+        let sig = cueScratch.length;
+        for (let i = 0; i < cueScratch.length; i++) {
+          const id = cueScratch[i]!;
+          for (let j = 0; j < id.length; j++) sig = (Math.imul(sig, 31) + id.charCodeAt(j)) | 0;
+        }
+        k.cues = sig;
+        k.rev = drawRev;
+        k.relighting = overlay.relightT !== undefined;
+        const changed = !keyHeld || !sameDrawKey(keyDrawn, k);
+        // Alive in the scene: a powered line's pulses, a spark, a blow or a particle, a flicker (brownout), the cue's motion, the Relight. Alive in the overlay alone: the idle pulse, a timer's ring.
+        const sceneAnim = state.powered.size > 0 || state.sparking.size > 0 || state.brownout || cueScratch.length > 0 || blows.length > 0 || (fx?.alive() ?? 0) > 0 || fxMode === "all" || plan_ !== null;
+        // The overlay's time-driven pieces: a timer's ring, an icon's idle pulse, a dark goal's star, name pill and edge arrow (pulse < 1 on the last drawn markers).
+        let overlayAnim = state.timers.size > 0;
+        for (let i = 0; i < icons.length && !overlayAnim; i++) overlayAnim = icons[i]!.idle !== undefined;
+        for (let i = 0; i < markers.length && !overlayAnim; i++) overlayAnim = markers[i]!.pulse < 1;
+        if (!drawDue(keyHeld ? keyDrawn : null, k, sceneAnim || overlayAnim, timeSeconds, lastDrawnS, ANIMATION_HZ)) {
+          lastCalls = 0;
+          lastTriangles = 0;
+          pushTiming(renderRing, 0);
+          pushTiming(overlayRing, 0);
+          pushTiming(drawRing, performance.now() - t0);
+          return;
+        }
+        drawScene = changed || k.relighting || sceneAnim;
+        copyDrawKey(keyDrawn, k);
+        keyHeld = true;
+        lastDrawnS = timeSeconds;
+      }
+      if (drawScene) {
+        cueLayer.update(cueScratch, preview);
+        drawLive(state, plan_, relT, timeSeconds);
+        drawFx(state, plan_, relT, timeSeconds);
+      }
       if (skyCam) {
         // 081 SK, dev only: the rig's place, level and pitched up (the picking and the overlay are not meant to be used in this view).
         camera.rotation.set((SKY_CAM_PITCH_DEG * Math.PI) / 180, 0, 0, "YXZ");
         camera.updateMatrixWorld(true);
       }
       const tRender = performance.now();
-      if (test.city !== "none") {
+      if (!drawScene) {
+        // Only the overlay's idle pulse moved: the city keeps its last frame.
+        lastCalls = 0;
+        lastTriangles = 0;
+      } else if (test.city !== "none") {
         const timing = gl2 !== null && timerExt !== null;
         let started = false;
         if (timing) {
@@ -1725,6 +1794,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     },
     setRenderTest(next: RenderTest) {
       test = { city: next.city, overlay: next.overlay };
+      drawRev++;
       reachDirty = true;
     },
     symbols: () => symbolList,
@@ -1736,10 +1806,12 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     resize,
     setInsets(next) {
       insets = { ...next };
+      drawRev++;
       rig.resize(Math.max(canvas.clientWidth, 1), Math.max(canvas.clientHeight, 1), insets);
     },
     notify(event) {
       if (!fx || event.type !== "fuse:blown") return;
+      drawRev++;
       const e = event.payload;
       const paths = e.lamps ? e.lamps.map((l) => l.path) : e.path.length > 0 ? [e.path] : [];
       if (blows.length < 8) blows.push(blowOf(e.faultId, e.nodeId, paths, false));
