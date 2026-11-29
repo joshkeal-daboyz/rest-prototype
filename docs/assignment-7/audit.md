@@ -8,7 +8,26 @@ Rest: Circuits, by Joshua Keal. 29 Nov 2026. The one-page version is at the top 
 
 ## The pipeline
 
-A crew of Claude Code agents, each with its own instruction file in [`.claude/agents/`](../../.claude/agents/) and its own folder of the repo, run by one orchestrating session. A hook ([`.claude/hooks/pipeline_guard.py`](../../.claude/hooks/pipeline_guard.py)) keeps each agent in its lane: builders can't merge or push, only the reviewer writes reviews, nobody touches locked puzzles.
+A crew of Claude Code agents, each with its own instruction file in [`.claude/agents/`](../../.claude/agents/) and its own folder of the repo, run by one orchestrating session. A hook ([`.claude/hooks/pipeline_guard.py`](../../.claude/hooks/pipeline_guard.py)) keeps each agent in its lane: builders can't merge or push, only the reviewer writes reviews, nobody touches locked puzzles. Every workflow is drawn in [workflows.md](workflows.md).
+
+```mermaid
+flowchart LR
+    J1["Josh: a request"] --> LA("lead-architect<br/>cuts a ticket")
+    LA --> G1{"Josh approves<br/>the ticket"}
+    G1 -- yes --> B("builder agent<br/>code + tests on a branch")
+    B --> CI{"GitHub Actions CI<br/>typecheck + tests"}
+    CI -- red --> B
+    CI -- green --> CR("code-reviewer<br/>reviews/NNN.md")
+    CR -- "must-fix > 0" --> B
+    CR -- "must-fix 0" --> G2{"Josh plays it<br/>and says merge"}
+    G2 -- yes --> M["merge into main<br/>by pull request"]
+    M --> BC("branch-cleaner<br/>orphaned branches")
+    M --> REL["npm run build:itch"]
+    REL --> ITCH["itch.io page<br/>(password-protected)"]
+
+    PD("puzzle-designer") --> LV["puzzles/city/*.city.json"]
+    LV --> CI
+```
 
 1. **Cut.** `lead-architect` turns a request into a ticket with acceptance criteria and test budgets (`tickets/`, 84 files).
 2. **Build.** The owning agent (`grid-simulator`, `renderer`, `interaction`, `ui`, `sound`, `puzzle-designer`, the city stage agents) implements it on a branch, with tests.
@@ -28,6 +47,22 @@ A crew of Claude Code agents, each with its own instruction file in [`.claude/ag
 ## Engine integration
 
 Target engine: WebGL through Three.js, built with Vite.
+
+```mermaid
+flowchart LR
+    I["Josh's idea, or an element<br/>from the brief"] --> PD("puzzle-designer")
+    PD --> F1["puzzles/city/sNN-name.city.json<br/>city seed, nodes on named poles<br/>and buildings, capacity, target"]
+    PD --> F2["sNN-name.md<br/>intended read, trap, numbers"]
+    F1 --> T["npm run check / analyze / fit<br/>solvable, one intended solution"]
+    T -- fails --> PD
+    T -- passes --> V["Vite build:<br/>import.meta.glob loads<br/>puzzles/city/**/*.city.json"]
+    V --> CITY["src/city regenerates the city<br/>from blocksX, blocksZ, seed"]
+    CITY --> P["nodes placed on its poles<br/>and buildings"]
+    P --> S["stage on the stage select<br/>(Three.js / WebGL)"]
+    S --> PLAY{"Josh plays it"}
+    PLAY --> W["his verdict under<br/>'What it taught us'"]
+    W -- "he says lock" --> L["copied to puzzles/locked/"]
+```
 
 The `puzzle-designer` writes a `.city.json` file in `puzzles/city/`. `src/main.ts` loads every file in that folder with `import.meta.glob("../puzzles/city/**/*.city.json")` at build time, checks it (`collectCityMaps` skips and logs any file that does not parse), places each node on the pole or building it names in the regenerated city, and adds it to the stage select. Nothing is copied, converted or reformatted by hand: a new file in that folder is a new playable stage on the next build. The same holds for code: a merged agent branch is the game on the next build, and `npm run build:itch` turns `main` into the uploaded zip.
 
