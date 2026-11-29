@@ -23,7 +23,6 @@ import type { SymbolAnchor } from "../core/onboarding";
 import type { Insets, Rect } from "./maprender";
 import { drawBreakIcon, drawGoalStar, drawNodeGlyph, drawOverlayLabel, drawTimerRing, FONT, WARM, TARGET } from "./glyphs";
 import { circuitDraws, circuitGroup, COMPONENT_H_M, type CircuitDraws, type CircuitDrawn, type CircuitJob } from "./circuitdraw";
-import { createDayToggle, pageDayToggleHost, type DayToggle, type DayToggleHost } from "./daytoggle";
 import type { Vec3 } from "./kitunits";
 import { GROUND } from "./kitunits";
 import { lightModeFor, type LightModeId } from "./lighting";
@@ -745,7 +744,6 @@ export interface CityPlayOptions {
   overlay?: boolean;
   /** The models to load once the view is up (default: the page's shared tile load). A test passes its own so nothing is fetched. */
   load?: () => Promise<ModelSet>;
-  toggleHost?: DayToggleHost;
 }
 
 const GROUND_MARGIN_M = 60;
@@ -1075,16 +1073,6 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   for (const n of puzzle.nodes) if (n.type === "fusebox" && n.rating !== undefined) ratings.set(n.id, n.rating);
   let drawnW = -1;
   let drawnH = -1;
-
-  let toggle: DayToggle | null = null;
-  if (import.meta.env.DEV) {
-    let mode: LightModeId = lightId0;
-    toggle = createDayToggle(opts.toggleHost ?? pageDayToggleHost(), mode, () => {
-      mode = mode === "day" ? "night" : "day";
-      applyLightMode(scene, gl, mode, owners);
-      toggle?.sync(mode);
-    });
-  }
 
   function resize(): void {
     const w = Math.max(canvas.clientWidth, 1);
@@ -1618,8 +1606,6 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     dispose() {
       disposed = true;
       releaseSky(scene);
-      toggle?.dispose();
-      toggle = null;
       overlayLayer?.remove();
       setRendererMode(gl, "night");
       if (city) {
