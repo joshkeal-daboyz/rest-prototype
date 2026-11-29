@@ -30,7 +30,7 @@ export interface DrawKey {
   hover: string | null;
   highlight: string | null;
   focus: string | null;
-  /** How many ids the cue holds. */
+  /** A hash of the cue's ids. */
   cues: number;
   /** A counter the view bumps when the scene or its switches changed under it: models, the circuit, insets, the test switches, a blow. */
   rev: number;
@@ -52,7 +52,7 @@ export function sameDrawKey(a: DrawKey, b: DrawKey): boolean {
   return (
     a.px === b.px && a.py === b.py && a.pz === b.pz && a.qx === b.qx && a.qy === b.qy && a.qz === b.qz && a.qw === b.qw && a.zoom === b.zoom && a.fov === b.fov &&
     a.proj0 === b.proj0 && a.proj5 === b.proj5 && a.width === b.width && a.height === b.height && a.state === b.state && a.preview === b.preview &&
-    a.hover === b.hover && a.highlight === b.highlight && a.focus === b.focus && a.cues === b.cues && a.rev === b.rev
+    a.hover === b.hover && a.highlight === b.highlight && a.focus === b.focus && a.cues === b.cues && a.rev === b.rev && a.relighting === b.relighting
   );
 }
 

@@ -17,6 +17,8 @@ describe("drawDue (090 R)", () => {
     expect(drawDue(prev, { ...same(), px: 2 }, false, t + 0.001, t, ANIMATION_HZ)).toBe(true);
     expect(drawDue(prev, { ...same(), state: {} }, false, t + 0.001, t, ANIMATION_HZ)).toBe(true);
     expect(drawDue(prev, { ...same(), relighting: true }, false, t + 0.001, t, ANIMATION_HZ)).toBe(true);
+    // The frame after a Relight ends is due.
+    expect(drawDue({ ...prev, relighting: true }, same(), false, t + 0.001, t, ANIMATION_HZ)).toBe(true);
     // An animation alone waits for 1 / rate (a 30 a second caller gets every second frame).
     expect(drawDue(prev, same(), true, t + 1 / 30, t, ANIMATION_HZ)).toBe(false);
     expect(drawDue(prev, same(), true, t + 2 / 30, t, ANIMATION_HZ)).toBe(true);
