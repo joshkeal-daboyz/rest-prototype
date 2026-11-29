@@ -12,7 +12,7 @@ import { brownoutNotices, nextMap, noticeFor, placeHighlight, splashDue, stagesG
 import { clearProgress, loadProgress, openStages, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
 import { mountScreens, type Screens } from "./ui/screens";
 import { measureBlockers, type Rect as BlockRect } from "./ui/blockers";
-import { createGuideRun, loadSeen, mountCallout, mountTipsBox, saveSeen, type CalloutHost, type GuideRun, type TipsHost } from "./ui/onboarding";
+import { createGuideRun, loadSeen, mountCallout, mountTipsBox, PARTS_ANCHOR_ID, saveSeen, type CalloutAnchor, type CalloutHost, type GuideRun, type TipsHost } from "./ui/onboarding";
 import { collectCityMaps, type CityMapEntry } from "./ui/maps";
 import { assetGalleryRequested } from "./ui/assetgallerylogic";
 import { pageView } from "./ui/view3d";
@@ -570,14 +570,19 @@ if (entries.length === 0) {
         if (!anchors.some((x) => x.id === at && x.onScreen)) s.renderer.centreOn(at);
       }
       s.guideAt = at;
+      // The parts panel (084 I) joins the callouts' anchors while the player carries a part; its callout rings the panel, not a map node.
+      const parts = s.ui.partsAnchor();
+      const calloutAnchors: readonly CalloutAnchor[] = parts ? [...anchors, parts] : anchors;
       // While the tips box is open (084 T3) the callouts wait and nothing is focused on the map; the box's room is a blocker below.
       const focus = s.callout.update({
-        anchors,
+        anchors: calloutAnchors,
         blocked: relighting || tipsOpen || guideView !== null,
         avoid: s.hudBlockers,
         guide: guideShown,
       });
-      overlay.focus = tipsOpen ? null : focus;
+      const partsShown = focus === PARTS_ANCHOR_ID;
+      overlay.focus = tipsOpen || partsShown ? null : focus;
+      s.ui.focusParts(partsShown);
       s.renderer.draw(state, overlay, now / 1000);
       s.ui.update();
       s.hudBlockers = measureBlockers(uiRoot as HTMLElement, canvas as HTMLCanvasElement);
