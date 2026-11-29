@@ -10,6 +10,7 @@ import { BoxGeometry, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, WebG
 import { loadCityPuzzle, type CalibrationKey, type CityCell, type CityPlan, type CityPuzzleView } from "../core";
 import { GROUND, FOV_DEG } from "./kitunits";
 import { loadCityView } from "./cityview";
+import { QUALITY_SETTINGS, pageQuality } from "./quality";
 import { lampBuildings, setBuildingGlow, litGlass, glowCards, glowCardMesh, lightPlaces, streetLights, setStreetLights, targetBuildings, roofOffsets, dimBuildings, STREET_LIGHTS_MAX, type BuildingGlow, type GlowCards, type LitGlass, type StreetLights } from "./windows";
 import { moonDirection, NIGHT_SKY } from "./nightsky";
 import { WORLD_PER_METRE } from "./models";
@@ -233,7 +234,7 @@ const glByCanvas = new WeakMap<HTMLCanvasElement, WebGLRenderer>();
 export function glForCanvas(canvas: HTMLCanvasElement): WebGLRenderer {
   let gl = glByCanvas.get(canvas);
   if (!gl) {
-    gl = new WebGLRenderer({ canvas, antialias: true });
+    gl = new WebGLRenderer({ canvas, antialias: QUALITY_SETTINGS[pageQuality().tier].antialias });
     glByCanvas.set(canvas, gl);
   }
   return gl;
@@ -251,7 +252,7 @@ export function createTitleView(canvas: HTMLCanvasElement, view: CityPuzzleView,
   const win = titleWindow(plan, target.building);
   const wplan = windowedPlan(plan, win);
   const poses = titlePoses(plan, target.building);
-  const dpr = Math.min(Math.max(opts.dpr, 1), 2);
+  const dpr = Math.min(Math.max(opts.dpr, 1), 2, QUALITY_SETTINGS[pageQuality().tier].maxPixelRatio);
 
   const scene = new Scene();
   const owners = newLightOwners();
