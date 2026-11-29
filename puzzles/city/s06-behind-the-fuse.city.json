@@ -146,5 +146,14 @@
       "at": "home",
       "kind": "dead-lamp"
     }
-  ]
+  ],
+  "tips": {
+    "title": "New: the fuse box and the bulb",
+    "lines": [
+      "A fuse box {fusebox} sits on a wire. When its fuse is blown {blown-fuse}, everything past it is dark.",
+      "Click a blown fuse to fit a new one. That spends a fuse.",
+      "A building with power at its wall and dark windows {dead-lamp} has a dead bulb. Click it to fit a bulb.",
+      "A dark wire shows nothing that is wrong on it. A fault can sit behind another, unseen until power gets there."
+    ]
+  }
 }
