@@ -2,7 +2,7 @@
  * Ticket 081 L1: the lit building's windows. The mask's texels, a building's level through the Relight (on P0's file, 6 x 6 seed 1, the module cache) and in a brownout, and the window level written per instance on a fixture.
  */
 import { readFileSync } from "node:fs";
-import { BoxGeometry, BufferAttribute, Color, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Texture } from "three";
+import { BatchedMesh, BoxGeometry, Color, DataTexture, FloatType, RedFormat, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Texture } from "three";
 import { describe, expect, it } from "vitest";
 import { EventBus, loadCityPuzzle } from "../core";
 import { convertCityPuzzle } from "../city/circuit";
@@ -133,19 +133,29 @@ describe("the lit building's windows (081 L1)", () => {
     expect(alone.material).toBe(twin);
   });
 
-  it("a merged piece's glow fills every vertex of its range and no other, marks only that range for upload, and a target's level is written negative (090 G1a)", () => {
-    const geo = new BoxGeometry(1, 1, 1);
-    geo.setAttribute(WINDOW_LEVEL, new BufferAttribute(new Float32Array(12), 1));
-    const mesh = new Mesh(geo, new MeshBasicMaterial());
-    const attr = geo.getAttribute(WINDOW_LEVEL) as BufferAttribute;
-    const draw = { instances: new Map([["a", [{ mesh, index: 4, count: 4 }]], ["b", [{ mesh, index: 8, count: 4 }]]]) };
-    const before = attr.version;
-    setBuildingGlow(draw, "a", { level: 1, flare: 0 });
-    expect([...(attr.array as Float32Array)]).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]);
-    expect(attr.updateRanges).toEqual([{ start: 4, count: 4 }]);
-    expect(attr.version).toBeGreaterThan(before);
-    setBuildingGlow(draw, "b", { level: 1, flare: 0, target: true });
-    expect([...(attr.array as Float32Array)].slice(8)).toEqual([-1, -1, -1, -1]);
+  it("a batched building's glow writes its instance ids and its other part into the batch's level texture and no other texel, only when changed, a target negative, and the batched twin binds that texture (090 G1a)", () => {
+    const levels = () => new DataTexture(new Float32Array(9), 3, 3, RedFormat, FloatType);
+    const one = levels();
+    const two = levels();
+    const batch = (tex: DataTexture): BatchedMesh => Object.assign(new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial()), { userData: { windowLevels: tex }, isBatchedMesh: true }) as unknown as BatchedMesh;
+    const a = batch(one);
+    const b = batch(two);
+    const draw = { instances: new Map([["x", [{ mesh: a, index: 2, also: [{ mesh: b, index: 5 }] }]], ["y", [{ mesh: a, index: 7 }]]]) };
+    const [v1, v2] = [one.version, two.version];
+    setBuildingGlow(draw, "x", { level: 1, flare: 0 });
+    expect([...(one.image.data as Float32Array)]).toEqual([0, 0, 1, 0, 0, 0, 0, 0, 0]);
+    expect([...(two.image.data as Float32Array)]).toEqual([0, 0, 0, 0, 0, 1, 0, 0, 0]);
+    expect([one.version - v1, two.version - v2]).toEqual([1, 1]);
+    setBuildingGlow(draw, "x", { level: 1, flare: 0 });
+    expect([one.version - v1, two.version - v2]).toEqual([1, 1]);
+    setBuildingGlow(draw, "y", { level: 1, flare: 0, target: true });
+    expect((one.image.data as Float32Array)[7]).toBe(-1);
+    const twin = windowLit(new MeshStandardMaterial({ map: new Texture() }), one);
+    expect(twin.customProgramCacheKey()).toBe("window-lit-batched");
+    const shader = { vertexShader: "#include <common> #include <begin_vertex>", fragmentShader: "#include <common> #include <emissivemap_fragment>", uniforms: {} as Record<string, { value: unknown }> };
+    twin.onBeforeCompile(shader as never, null as never);
+    expect(shader.uniforms["windowLevels"]!.value).toBe(one);
+    expect(shader.vertexShader).toContain("getIndirectIndex(gl_DrawID)");
   });
 
   const open = (i: number, j: number, ...sides: [string, string][]) => ({ i, j, open: sides.map(([side, faces]) => ({ side, faces, frontage: "street" })) });

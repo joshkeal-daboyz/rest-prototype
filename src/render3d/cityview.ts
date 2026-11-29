@@ -7,7 +7,7 @@
  */
 
 import {
-  AdditiveBlending, BoxGeometry, BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, Frustum, GreaterDepth, Group, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  AdditiveBlending, BatchedMesh, BoxGeometry, BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, Frustum, GreaterDepth, Group, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   PerspectiveCamera, Quaternion, Scene, Sphere, Vector3, type Material, type Object3D, type WebGLRenderer,
 } from "three";
 import { type CalibrationKey, type CityCircuitLayer, type CityPlan, type CityPlanRun, type CityPuzzle, type CityStreetsLayer, type CityPuzzleCity, type CityPuzzleConverted, type CityPuzzleView } from "../core";
@@ -851,16 +851,9 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     const sphere = new Sphere();
     const take = (o: Object3D): void => {
       const im = o as InstancedMesh;
-      const merged = o.userData["reachChunk"] === true;
-      if ((im.isInstancedMesh !== true && !merged) || CITY_WIDE.has(o.name)) return;
-      if (merged) {
-        const geo = (o as Mesh).geometry;
-        if (geo.boundingSphere === null) geo.computeBoundingSphere();
-        sphere.copy(geo.boundingSphere!).applyMatrix4(o.matrixWorld);
-      } else {
-        if (im.boundingSphere === null) im.computeBoundingSphere();
-        sphere.copy(im.boundingSphere!).applyMatrix4(o.matrixWorld);
-      }
+      if (im.isInstancedMesh !== true || CITY_WIDE.has(o.name)) return;
+      if (im.boundingSphere === null) im.computeBoundingSphere();
+      sphere.copy(im.boundingSphere!).applyMatrix4(o.matrixWorld);
       reachChunks.push({ object: o, x: sphere.center.x, z: sphere.center.z, r: sphere.radius });
     };
     const groups: Object3D[] = [city.tiles.group, city.dress.group, city.furniture.group, ...[city.tech, city.holdout, city.ruin].flatMap((e) => (e ? [e.group] : []))];
@@ -868,7 +861,8 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     if (circuit) groups.push(circuit.group);
     for (const g of groups) for (const c of g.children) take(c);
     for (const im of city.buildings.instancers) take(im);
-    for (const m of city.buildings.merged) take(m);
+    // 090 G1a: a batch is not a chunk (hiding it would hide every chunk it holds); its reach entries are, one per (batch, chunk), and hide only their own instances.
+    for (const e of city.buildings.reach) reachChunks.push(e);
   };
   // The lit buildings (081 L1, F1b): each job lamp's building lights through its instances' window level (set each frame), and its shop glass is one more instanced layer.
   const lampsOf = lampBuildings(puzzle.nodes, converted.places, layer.roofs ?? [], plan.layers.buildings?.buildings ?? []);
@@ -931,7 +925,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   const build = (set: ModelSet | null): void => {
     const input = set ? planInput(set) : null;
     try {
-      const next = plan3dGroups(plan, input?.roots ?? new Map(), input?.entries ?? new Map(), input?.colourways, input?.stopAtlas, undefined, job, BUILDING_CHUNK_M, { tier: quality.tier, mergeBounds });
+      const next = plan3dGroups(plan, input?.roots ?? new Map(), input?.entries ?? new Map(), input?.colourways, input?.stopAtlas, undefined, job, BUILDING_CHUNK_M, { tier: quality.tier, mergeBounds, multiDraw: (gl as { extensions?: { has?: (n: string) => boolean } }).extensions?.has?.("WEBGL_multi_draw") === true });
       freeWindows();
       if (city) {
         scene.remove(city.group);
@@ -940,7 +934,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       circuit?.dispose();
       circuit = null;
       city = next;
-      if (next.buildings.mergeStats && next.buildings.mergeStats.bytes > 150 * 1048576) console.warn(`090 G1a: the merged building geometry is ${Math.round(next.buildings.mergeStats.bytes / 1048576)} MB, over the 150 MB stop`);
+      if (next.buildings.mergeStats && (next.buildings.mergeStats.bytes > 100 * 1048576 || next.buildings.mergeStats.bytes > 2 * next.buildings.mergeStats.mainBytes)) console.warn("090 G1a: stop, the batched building geometry is over the memory rule (read __restMerge())");
       lastRoots = input?.roots ?? new Map();
       scene.add(city.group);
       standWindows(next, lastRoots);
@@ -1538,7 +1532,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       roots.set(city.tiles.group, "street tiles");
       roots.set(city.interior.group, "interior");
       for (const m of city.buildings.instancers) roots.set(m, "building pieces");
-      for (const m of city.buildings.merged) roots.set(m, "building pieces");
+      for (const b of city.buildings.batches) roots.set(b.mesh, "building pieces");
       roots.set(city.grey.mesh, "grey boxes");
       roots.set(city.dress.group, "dressing");
       roots.set(city.furniture.group, "furniture+traffic");
@@ -1553,10 +1547,31 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     const frustum = new Frustum();
     frustum.setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const sphere = new Sphere();
+    const sphereAt = new Vector3();
     const walk = (o: Object3D, parent: string): void => {
       if (!o.visible) return;
       const fam = roots.get(o) ?? parent;
       const m = o as Mesh;
+      if ((o as BatchedMesh).isBatchedMesh === true) {
+        // 090 G1a: a batch counts one call (multi-draw) and the triangles of its visible instances, each tested on its own sphere unless per-object culling is off.
+        const info = city?.buildings.batches.find((b) => b.mesh === o);
+        if (info) {
+          let tris = 0;
+          const cull = !all && info.mesh.perObjectFrustumCulled;
+          for (let id = 0; id < info.triangles.length; id++) {
+            if (!info.mesh.getVisibleAt(id)) continue;
+            if (cull && !frustum.intersectsSphere(sphere.set(sphereAt.set(info.spheres[id * 4]!, info.spheres[id * 4 + 1]!, info.spheres[id * 4 + 2]!), info.spheres[id * 4 + 3]!))) continue;
+            tris += info.triangles[id]!;
+          }
+          if (tris > 0) {
+            const e = total.get(fam) ?? { calls: 0, tris: 0 };
+            e.calls += 1;
+            e.tris += tris;
+            total.set(fam, e);
+          }
+        }
+        return;
+      }
       if (m.isMesh === true || (o as LineSegments).isLineSegments === true) {
         const geo = m.geometry as BufferGeometry;
         const inst = (o as InstancedMesh).isInstancedMesh === true ? (o as InstancedMesh) : null;
@@ -1595,10 +1610,34 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   // 084 F2a (dev only): the same count with no frame drawn, for a page that cannot draw. `__restFamilies()` reads from the code in a console: the instancers and triangles of every family drawn whole (the sum of the chunks), and
   // those the camera's frustum meets now (a bounding sphere each; the camera is the one the last frame left, or its starting place).
   if (import.meta.env.DEV) {
-    // 090 G1a: what the building merge did (inputs, merged, kept by reason, buckets, meshes, vertices, megabytes), read from a console.
-    (globalThis as { __restMerge?: () => unknown }).__restMerge = () => {
+    // 090 G1a: what the batching did, read from a console. `__restMerge(false)` turns per-object frustum culling off on every batch (`true` back on), to read triangles against main's.
+    (globalThis as { __restMerge?: (cull?: boolean) => unknown }).__restMerge = (cull) => {
       const st = city?.buildings.mergeStats;
-      return st ? { ...st, megabytes: Math.round(st.bytes / 1048576), instancersLeft: city!.buildings.instancers.length } : null;
+      if (cull !== undefined && city) for (const b of city.buildings.batches) b.mesh.perObjectFrustumCulled = cull;
+      const mb = (n: number): number => Math.round((n / 1048576) * 100) / 100;
+      if (!st || !city) return { batched: false, multiDraw: (gl as { extensions?: { has?: (n: string) => boolean } }).extensions?.has?.("WEBGL_multi_draw") === true };
+      return {
+        batched: true,
+        multiDraw: true,
+        inputs: st.inputs,
+        merged: st.merged,
+        split: st.split,
+        kept: st.kept,
+        keptBy: st.keptBy,
+        canonicalMaterials: st.canonicalMaterials,
+        batches: st.batches,
+        distinctGeometries: st.distinctGeometries,
+        instances: st.instances,
+        vertices: st.vertices,
+        indices: st.indices,
+        batchesMB: mb(st.bytes),
+        mainMB: mb(st.mainBytes),
+        ratioToMain: Math.round((st.bytes / st.mainBytes) * 100) / 100,
+        memoryRuleOk: st.bytes <= 2 * st.mainBytes && st.bytes < 100 * 1048576,
+        instancersLeft: city.buildings.instancers.length,
+        reachEntries: city.buildings.reach.length,
+        perObjectCull: city.buildings.batches[0]?.mesh.perObjectFrustumCulled ?? null,
+      };
     };
     (globalThis as { __restFamilies?: () => { all: string; inView: string } }).__restFamilies = () => {
       scene.updateMatrixWorld(true);

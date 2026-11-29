@@ -21,8 +21,8 @@
 
 import type { QualityTier } from "../core";
 import type { ReachKeep } from "./quality";
-import { mergeInstances, mergesStatic, type MergeInput, type MergeStats } from "./merge";
-import { BoxGeometry, BufferGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Quaternion, Scene, Vector3, type Material, type Texture, type WebGLRenderer, } from "three";
+import { batchesStatic, buildBatches, materialKey, type BatchInfo, type BatchInput, type BatchReach, type MergeStats } from "./merge";
+import { BatchedMesh, BoxGeometry, BufferGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Quaternion, Scene, Vector3, type Material, type Texture, type WebGLRenderer, } from "three";
 import { type AssetEntry, type CalibrationKey, type CityBuildingsLayer, type CityCell, type CityEra, type CityEraPiece, type CityEraRun, type CityEraStageFailure, type CityFacadesLayer, type CityGroundPieceKind, type CityGroundCell, type CityGroundPlace, type CityGroundProp, type CityHoldoutPieceKind, type CityWallBox, type CityKerbPath, type CityMassLayer, type CityPieceRole, type CityPlacement, type CityPlan, type CityPlanRun, type CityRuinPieceKind, type CitySide, type CityStageFailure, type CityStreetsLayer, type CityTechPieceKind, type CityTrafficPieceKind } from "../core";
 import { CITY_ERAS } from "../core";
 import { CityResolveError, resolvePlan, runCity, runCityEra, stableHash } from "../city/pipeline";
@@ -493,31 +493,31 @@ export interface GreyDraw {
 /** The side of a chunk of building pieces on the ground, in metres: about one block with its streets (081 F1a). A chunk is the unit one instancer is culled by. */
 export const BUILDING_CHUNK_M = 60;
 
-/** One instance of a building's piece: the instancer it is in, and its slot there. */
+/** One instance of a building's piece: the instancer it is in, and its slot there (090 G1a: or the batch it is drawn in, and its instance id). */
 export interface BuildingInstance {
-  /** The instancer, or (090 G1a) the merged mesh the piece was baked into. */
-  readonly mesh: InstancedMesh | Mesh;
-  /** The instance's slot in an instancer; in a merged mesh, the first vertex of the piece's range. */
+  readonly mesh: InstancedMesh | BatchedMesh;
   readonly index: number;
-  /** Absent for an instancer's slot; in a merged mesh, the number of vertices in the range. */
-  readonly count?: number;
-  /** A piece with several materials, merged, has one range per material: the first is this entry, the others are here. Offsets in the building's list are unchanged. */
-  readonly also?: readonly { mesh: Mesh; index: number; count: number }[];
+  /** A piece with several materials, batched, is one instance per material: the first is this entry, the others are here. Offsets in the building's list are unchanged. */
+  readonly also?: readonly { mesh: BatchedMesh; index: number }[];
 }
 
-/** 090 G1a: how the play view asks for the merged draw. Merging happens when `mergesStatic(tier)` and `mergeBounds` is not null; every other caller passes nothing. */
+/** 090 G1a: how the play view asks for the batched draw. It batches when `mergesStatic(tier)`, `multiDraw` and `mergeBounds` is not null; every other caller passes nothing and draws as on main. */
 export interface PlanDrawOptions {
   readonly tier: QualityTier;
   /** The ground (world units, `minY` and `maxY` are z) any chunk that can come within reach lies in; a building with every piece outside it is not built. */
   readonly mergeBounds: ReachKeep | null;
+  /** The page's WEBGL_multi_draw: without it three issues one call per instance, so nothing is batched. */
+  readonly multiDraw: boolean;
 }
 
 export interface BuildingsDraw {
-  /** One instancer per (key, colourway, sub-mesh, chunk), each culled on its own bounding sphere (081 F1a). Each carries a `windowLevel` attribute, one float per instance, 0 at build (081 F1b). */
+  /** One instancer per (key, colourway, sub-mesh, chunk), each culled on its own bounding sphere (081 F1a). Each carries a `windowLevel` attribute, one float per instance, 0 at build (081 F1b). Under 090 G1a, only the parts that could not be batched. */
   instancers: readonly InstancedMesh[];
-  /** 090 G1a: the merged meshes (one per chunk and opaque material) that hold the pieces the instancers do not; empty unless the draw merged. */
-  merged: readonly Mesh[];
-  /** 090 G1a: what the merge did (dev diagnostic, read by `__restMerge()`); null when the draw did not merge. */
+  /** 090 G1a: the batches (one `BatchedMesh` per shared material and attribute signature); empty unless the draw batched. */
+  batches: readonly BatchInfo[];
+  /** 090 G1a: one reach entry per (batch, chunk), which hides and shows only that chunk's instances. */
+  reach: readonly BatchReach[];
+  /** 090 G1a: what the batching did (dev diagnostic, read by `__restMerge()`); null when the draw did not batch. */
   mergeStats: MergeStats | null;
   /** Where each instanced building's pieces are: floors first, in the list's order, then its ground pieces. */
   instances: ReadonlyMap<string, readonly BuildingInstance[]>;
@@ -574,7 +574,7 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
   }
   const batches = new Map<string, Batch>();
   const taken = new Map<string, number>();
-  const bounds = opts && mergesStatic(opts.tier) ? opts.mergeBounds : null;
+  const bounds = opts && batchesStatic(opts.tier, opts.multiDraw) ? opts.mergeBounds : null;
   const chunkOf = (pl: CityPlacement): string => `${Math.floor(pl.x_m / BUILDING_CHUNK_M)},${Math.floor(pl.z_m / BUILDING_CHUNK_M)}`;
   // With bounds, a chunk is wanted when its square, grown by one chunk, meets them; a building is built whole when any of its pieces is in a wanted chunk, so its instance list keeps its offsets.
   const wanted = (pl: CityPlacement): boolean => {
@@ -663,14 +663,26 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
     batch: Batch;
     placed: Matrix4[];
     part: ReturnType<typeof meshParts>[number];
+    /** The part's material after painting (not yet its window-lit twin). */
     material: Material | Material[];
   }
+  // 090 G1a: materials that are the same in effect become one before painting, so the paint cache and the twins give one material per key. Only when batching; High is as on main.
+  const canonical = new Map<string, Material>();
+  const canon = (m: Material | Material[]): Material | Material[] => {
+    if (!bounds) return m;
+    const one = (x: Material): Material => {
+      const k = materialKey(x);
+      let c = canonical.get(k);
+      if (!c) canonical.set(k, (c = x));
+      return c;
+    };
+    return Array.isArray(m) ? m.map(one) : one(m);
+  };
   const jobs: Job[] = [];
   for (const [id, batch] of batches) {
     const placed = batch.placements.map(({ placement: pl }) => new Matrix4().compose(new Vector3(pl.x_m * S, pl.y_m * S, pl.z_m * S), new Quaternion().setFromAxisAngle(yAxis, (pl.yaw_deg * Math.PI) / 180), new Vector3(S, S, S)));
     meshParts(roots.get(batch.key)!).forEach((part, n) => {
-      const painted = paintOf(part.mesh.material, batch.colourway);
-      jobs.push({ id, n, batch, placed, part, material: Array.isArray(painted) ? painted.map(lit) : lit(painted) });
+      jobs.push({ id, n, batch, placed, part, material: paintOf(canon(part.mesh.material), batch.colourway) });
     });
   }
   const note = (who: string, order: number, part: number, at: BuildingInstance): void => {
@@ -678,22 +690,31 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
     list.push({ order, part, at });
     instanceSlots.set(who, list);
   };
-  // 090 G1a: baked per (chunk, material); what cannot be (a transparent or multi-material part) stays an instancer below.
-  const inputs: MergeInput[] = bounds
-    ? jobs.map((j) => ({ chunk: j.id.slice(j.id.lastIndexOf("|") + 1), geometry: j.part.mesh.geometry, material: j.material, matrices: j.placed.map((w) => new Matrix4().multiplyMatrices(w, j.part.local)) }))
-    : [];
-  const baked = bounds ? mergeInstances(inputs, WINDOW_LEVEL, (c, k) => `buildings:merged:${c}:${k}`) : null;
+  // 090 G1a: one BatchedMesh per (material, attribute signature); what cannot be batched (a transparent material) stays an instancer below.
+  const batchTwins: Material[] = [];
+  const baked = bounds
+    ? buildBatches(
+        jobs.map((j): BatchInput => ({ chunk: j.id.slice(j.id.lastIndexOf("|") + 1), geometry: j.part.mesh.geometry, material: j.material, matrices: j.placed.map((w) => new Matrix4().multiplyMatrices(w, j.part.local)) })),
+        (m, levels) => {
+          const t = windowLit(m, levels);
+          if (t !== m) batchTwins.push(t);
+          return t;
+        },
+        (k) => `buildings:batch:${k}`,
+      )
+    : null;
   const keptSet = new Set(baked ? baked.kept : []);
   jobs.forEach((jb, ji) => {
-    const { id, n, batch, placed, part, material } = jb;
+    const { id, n, batch, placed, part, material: painted } = jb;
     if (baked && !keptSet.has(ji)) {
-      baked.ranges[ji]!.forEach((r, k) => {
+      baked.at[ji]!.forEach((r, k) => {
         const { building: who, order } = batch.placements[k]!;
         const [r0, ...rest] = r;
-        note(who, order, n, { mesh: r0!.mesh, index: r0!.first, count: r0!.count, ...(rest.length > 0 ? { also: rest.map((x) => ({ mesh: x.mesh, index: x.first, count: x.count })) } : {}) });
+        note(who, order, n, { mesh: r0!.mesh, index: r0!.index, ...(rest.length > 0 ? { also: rest } : {}) });
       });
       return;
     }
+    const material = Array.isArray(painted) ? painted.map(lit) : lit(painted);
     const geo = new BufferGeometry();
     for (const [name, attr] of Object.entries(part.mesh.geometry.attributes)) geo.setAttribute(name, attr);
     geo.setIndex(part.mesh.geometry.index);
@@ -711,7 +732,7 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
     inst.computeBoundingSphere();
     instancers.push(inst);
   });
-  const mergedMeshes: Mesh[] = baked ? baked.meshes : [];
+  const batchList: BatchInfo[] = baked ? baked.batches : [];
   // A building's instances in the order its pieces were listed (floors, then ground), each piece's sub-meshes in turn.
   const instances = new Map<string, BuildingInstance[]>();
   for (const [who, list] of instanceSlots) instances.set(who, list.sort((a, b) => a.order - b.order || a.part - b.part).map((x) => x.at));
@@ -719,7 +740,8 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
     whole,
     buildings: {
       instancers,
-      merged: mergedMeshes,
+      batches: batchList,
+      reach: baked ? baked.reach : [],
       mergeStats: baked ? baked.stats : null,
       instances,
       draws,
@@ -727,7 +749,11 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
       groundDraws,
       groundPieces,
       dispose() {
-        for (const m of mergedMeshes) m.geometry.dispose();
+        for (const b of batchList) {
+          b.mesh.dispose();
+          b.levels?.dispose();
+        }
+        for (const t of batchTwins) t.dispose();
         for (const m of instancers) {
           m.dispose();
           // The geometry's position, normal, uv and index belong to the cached root: let go of them, and free only the window level the city made.
@@ -1305,7 +1331,7 @@ export function plan3dGroups(plan: CityPlan, roots: ReadonlyMap<CalibrationKey, 
   const circuit = plan.layers.circuit ? circuitGroup(circuitDraws(plan.layers.circuit, streets, job), roots, chunk_m) : null;
   const group = new Group();
   group.name = "plan3d";
-  group.add(tiles.group, interior.group, ...built.buildings.instancers, ...built.buildings.merged, built.grey.mesh, dress.group, furniture.group);
+  group.add(tiles.group, interior.group, ...built.buildings.instancers, ...built.buildings.batches.map((b) => b.mesh), built.grey.mesh, dress.group, furniture.group);
   if (circuit) group.add(circuit.group);
   if (techDrawn) group.add(techDrawn.group);
   if (holdoutDrawn) group.add(holdoutDrawn.group);

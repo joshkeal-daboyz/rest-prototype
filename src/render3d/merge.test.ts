@@ -1,44 +1,66 @@
 /**
- * Ticket 090 G1a: building pieces merged per chunk and material. One case on a typed fixture, no GLB, no WebGL.
+ * Ticket 090 G1a (re-cut): materials the same in effect are one, and building parts draw as one BatchedMesh per shared material. Two cases on typed fixtures, no GLB, no WebGL.
  */
-import { BoxGeometry, Matrix4, MeshStandardMaterial, Vector3 } from "three";
+import { BoxGeometry, Matrix4, MeshStandardMaterial, Texture } from "three";
 import { describe, expect, it } from "vitest";
-import { mergeInstances, mergesStatic } from "./merge";
+import { batchesStatic, buildBatches, materialKey, mergesStatic } from "./merge";
 
-describe("the merged building draw (090 G1a)", () => {
-  it("bakes opaque instances into one mesh per chunk and material at their world places, keeps a transparent key as an instancer, and merges in every tier but high", () => {
-    expect([mergesStatic("high"), mergesStatic("low")]).toEqual([false, true]);
+const atlas = (name: string, size = 1024): Texture => {
+  const t = new Texture({ width: size, height: size } as unknown as HTMLImageElement);
+  t.name = name;
+  return t;
+};
+
+describe("the batched building draw (090 G1a)", () => {
+  it("keys materials by what they draw: the same colour, flags and a same-named, same-sized atlas are one; a different colour, emissive, transparency or atlas name are not; an unnamed atlas keys by uuid", () => {
+    const make = (over: Partial<ConstructorParameters<typeof MeshStandardMaterial>[0]> = {}, tex: Texture = atlas("PolygonCity_Texture")): MeshStandardMaterial => new MeshStandardMaterial({ map: tex, color: 0xffffff, ...over });
+    const base = materialKey(make());
+    expect(materialKey(make())).toBe(base);
+    for (const other of [make({ color: 0xff0000 }), make({ emissive: 0x112233 }), make({ transparent: true }), make({}, atlas("PolygonCity_Texture_01_A")), make({}, atlas("PolygonCity_Texture", 512))]) expect(materialKey(other)).not.toBe(base);
+    const a = make({}, atlas(""));
+    expect(materialKey(a)).toBe(`u:${a.uuid}`);
+    expect(materialKey(make({}, atlas("")))).not.toBe(materialKey(a));
+  });
+
+  it("batches opaque parts into one BatchedMesh holding each shape once, places each instance by its matrix, hides a chunk's instances alone, keeps a transparent key an instancer, and batches only with the tier and multi-draw", () => {
+    expect([mergesStatic("high"), mergesStatic("low"), mergesStatic("lowest")]).toEqual([false, true, true]);
+    expect([batchesStatic("low", true), batchesStatic("low", false), batchesStatic("high", true)]).toEqual([true, false, false]);
     const opaque = new MeshStandardMaterial();
     const glass = new MeshStandardMaterial({ transparent: true });
     const small = new BoxGeometry(1, 1, 1);
-    small.clearGroups();
     const tall = new BoxGeometry(1, 2, 1);
+    small.clearGroups();
     tall.clearGroups();
-    const multi = new BoxGeometry(1, 1, 1);
-    const other = new MeshStandardMaterial();
     const at = (x: number): Matrix4 => new Matrix4().makeTranslation(x, 0, 0);
-    const out = mergeInstances(
+    const out = buildBatches(
       [
         { chunk: "0,0", geometry: small, material: opaque, matrices: [at(10), at(20)] },
-        { chunk: "1,0", geometry: tall, material: opaque, matrices: [at(100)] },
-        { chunk: "0,0", geometry: small, material: glass, matrices: [at(30)] },
-        { chunk: "2,0", geometry: multi, material: [opaque, other, other, other, other, other], matrices: [at(200)] },
+        { chunk: "1,0", geometry: small, material: opaque, matrices: [at(100)] },
+        { chunk: "0,0", geometry: tall, material: opaque, matrices: [at(30)] },
+        { chunk: "0,0", geometry: small, material: glass, matrices: [at(40)] },
       ],
-      "windowLevel",
+      (m) => m,
     );
-    expect(out.meshes).toHaveLength(4);
-    expect(out.kept).toEqual([2]);
-    const verts = (m: (typeof out.meshes)[number]): number => m.geometry.getAttribute("position").count;
-    expect(out.meshes.map(verts).sort((a, b) => a - b)).toEqual([4, 20, tall.getAttribute("position").count, 2 * small.getAttribute("position").count]);
-    // A box with six materials is split by group: one face in the first material, five in the second, and every face keeps its triangles.
-    expect([out.ranges[3]![0]!.length, new Set(out.ranges[3]![0]!.map((x) => x.mesh)).size]).toEqual([6, 2]);
-    expect(out.meshes.reduce((n, m) => n + m.geometry.index!.count, 0)).toBe(3 * 36 + 36);
-    expect(out.meshes.every((m) => m.userData["reachChunk"] === true && m.geometry.getAttribute("windowLevel").count === verts(m))).toBe(true);
-    // The second instance of the first input starts after the first and sits at x = 20 (its box spans 19.5 to 20.5).
-    const r = out.ranges[0]![1]![0]!;
-    expect(r.first).toBe(small.getAttribute("position").count);
-    const p = new Vector3().fromBufferAttribute(r.mesh.geometry.getAttribute("position"), r.first);
-    expect(Math.abs(p.x - 20)).toBeCloseTo(0.5, 6);
-    expect(out.ranges[2]).toEqual([]);
+    expect(out.kept).toEqual([3]);
+    expect(out.batches).toHaveLength(1);
+    const mesh = out.batches[0]!.mesh;
+    expect(mesh.geometry.getAttribute("position").count).toBe(small.getAttribute("position").count + tall.getAttribute("position").count);
+    expect(out.stats).toMatchObject({ batches: 1, distinctGeometries: 2, instances: 4, kept: 1 });
+    expect(mesh.sortObjects).toBe(false);
+    const want = [10, 20, 100, 30];
+    const m = new Matrix4();
+    [0, 1, 2, 3].forEach((n) => {
+      const placed = out.at[n < 2 ? 0 : n === 2 ? 1 : 2]![n < 2 ? n : 0]![0]!;
+      mesh.getMatrixAt(placed.index, m);
+      expect(m.elements[12]).toBe(want[n]);
+    });
+    expect(out.reach).toHaveLength(2);
+    const far = out.reach.find((r) => r.x > 50)!;
+    const farId = out.at[1]![0]![0]!.index;
+    far.object.visible = false;
+    expect(mesh.getVisibleAt(farId)).toBe(false);
+    expect([0, 1, 2].filter((k) => k !== 1).every((k) => mesh.getVisibleAt(out.at[k]![0]![0]!.index))).toBe(true);
+    far.object.visible = true;
+    expect(mesh.getVisibleAt(farId)).toBe(true);
   });
 });

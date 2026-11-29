@@ -1,9 +1,9 @@
 /**
- * Ticket 090 G1a: the building pieces of a chunk drawn as one mesh per material, so hundreds of instancer calls become a few dozen.
- * `mergesStatic` is the on-switch (a function of the tier, so a new tier needs no edit here); `mergeInstances` bakes instances into indexed geometry.
- * No DOM; Three types only.
+ * Ticket 090 G1a (re-cut): the building pieces drawn as one `BatchedMesh` per shared material and attribute signature, so hundreds of instancer calls become a few dozen.
+ * `mergesStatic` is the on-switch (a function of the tier, so a new tier needs no edit here); `materialKey` says which materials are the same in effect; `buildBatches` stores each shape once per batch
+ * and places it by a matrix. No DOM; Three types only.
  */
-import { BufferAttribute, BufferGeometry, Matrix3, Matrix4, Mesh, Vector3, type Material } from "three";
+import { BatchedMesh, Box3, BufferAttribute, BufferGeometry, DataTexture, FloatType, Matrix4, NearestFilter, RedFormat, Sphere, Vector3, type Material, type Texture } from "three";
 import type { QualityTier } from "../core";
 
 /** Every tier but `"high"` merges (Josh, 090: "Fast and Fastest"; Sharp keeps its instancers). */
@@ -11,115 +11,198 @@ export function mergesStatic(tier: QualityTier): boolean {
   return tier !== "high";
 }
 
-/** One instancer's worth: a geometry and material placed at each of `matrices` (world), in a chunk. */
-export interface MergeInput {
+// ---- materials that are the same in effect ----
+
+const TEXTURE_SLOTS = ["map", "emissiveMap", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "alphaMap", "lightMap", "bumpMap"] as const;
+const SCALARS = ["emissiveIntensity", "roughness", "metalness", "opacity", "transparent", "alphaTest", "side", "vertexColors", "flatShading", "depthWrite", "depthTest", "toneMapped", "fog"] as const;
+
+/** A texture's key, or null when it cannot be told from another (no name). */
+function textureKey(t: Texture): string | null {
+  if (!t.name) return null;
+  const img = t.image as { width?: number; height?: number } | null | undefined;
+  return [t.name, img?.width ?? 0, img?.height ?? 0, t.flipY, t.colorSpace, t.wrapS, t.wrapT, t.channel, t.magFilter, t.minFilter, t.offset.x, t.offset.y, t.repeat.x, t.repeat.y, t.rotation].join(",");
+}
+
+/**
+ * A key that is equal for two materials that draw the same pixel: type, colours and flags, and each set texture's name, size and sampling. Anything it cannot tell apart (an unnamed texture, a
+ * `customProgramCacheKey` or `onBeforeCompile` on the source) keys by the material's uuid, so it is never joined with another. Pure.
+ */
+export function materialKey(m: Material): string {
+  const own = (k: string): boolean => Object.prototype.hasOwnProperty.call(m, k);
+  if (own("onBeforeCompile") || own("customProgramCacheKey")) return `u:${m.uuid}`;
+  const a = m as unknown as Record<string, unknown>;
+  const parts: string[] = [m.type];
+  for (const c of ["color", "emissive"]) {
+    const col = a[c] as { getHex?: () => number } | undefined;
+    parts.push(col?.getHex ? String(col.getHex()) : "-");
+  }
+  for (const s of SCALARS) parts.push(String(a[s]));
+  for (const slot of TEXTURE_SLOTS) {
+    const t = a[slot] as Texture | null | undefined;
+    if (!t) {
+      parts.push("-");
+      continue;
+    }
+    const k = textureKey(t);
+    if (k === null) return `u:${m.uuid}`;
+    parts.push(k);
+  }
+  return parts.join("|");
+}
+
+// ---- the batches ----
+
+/** One building part: a shape and material, placed at each of `matrices` (world), in a chunk. */
+export interface BatchInput {
   readonly chunk: string;
   readonly geometry: BufferGeometry;
   readonly material: Material | Material[];
   readonly matrices: readonly Matrix4[];
 }
 
-/** Where one instance went: the merged mesh and the first of its vertices, and how many it has. */
-export interface MergeRange {
-  readonly mesh: Mesh;
-  readonly first: number;
-  readonly count: number;
+/** One chunk's share of a batch, for the reach: its sphere (ground x, z and radius) and a `visible` that hides and shows only its own instances. */
+export interface BatchReach {
+  readonly object: { visible: boolean };
+  readonly x: number;
+  readonly z: number;
+  readonly r: number;
 }
 
-/** What one build did, for the dev hook `__restMerge()`: why inputs were kept as instancers and how the rest were bucketed. */
+/** One batch's own record: the mesh, its per-instance sphere (x, y, z, r) and triangle count, and its level texture. */
+export interface BatchInfo {
+  readonly mesh: BatchedMesh;
+  readonly levels: DataTexture | null;
+  readonly spheres: Float32Array;
+  readonly triangles: Int32Array;
+  readonly bytes: number;
+}
+
+/** Where one placed piece went: a batch and an instance id (one per material part of the input). */
+export interface BatchAt {
+  readonly mesh: BatchedMesh;
+  readonly index: number;
+}
+
+/** What one build did, for the dev hook `__restMerge()`. */
 export interface MergeStats {
   inputs: number;
   merged: number;
-  /** Merged inputs that had several materials (groups) and were split into one piece per group. */
+  /** Merged inputs that had several materials (groups) and were split into one part per group. */
   split: number;
   kept: number;
   /** Kept inputs by reason, e.g. `transparent:Glass:0.5`, `array-no-groups`, `no-position`. */
   keptBy: Record<string, number>;
-  pieces: number;
-  buckets: number;
-  meshes: number;
+  canonicalMaterials: number;
+  batches: number;
+  distinctGeometries: number;
+  instances: number;
   vertices: number;
-  /** Geometry memory of the merged meshes in bytes (attributes and index). */
+  indices: number;
+  /** The batches' vertex and index buffers plus their matrix, indirect and level textures, in bytes. */
   bytes: number;
+  /** What `main`'s instancers for every input would hold: the distinct source attributes once, plus each placement's matrix and level, in bytes. */
+  mainBytes: number;
 }
 
-export interface Merged {
-  readonly meshes: Mesh[];
-  /** By input, then by matrix, then one range per material piece (one unless the input had several materials); empty for an input kept as an instancer. */
-  readonly ranges: MergeRange[][][];
-  /** The inputs not merged (any transparent material, or malformed), by index. */
+export interface Batched {
+  readonly batches: BatchInfo[];
+  /** By input, then by matrix, then one entry per material part (one unless the input had several materials); empty for an input kept as an instancer. */
+  readonly at: BatchAt[][][];
+  /** The inputs not batched (any transparent material, or malformed), by index. */
   readonly kept: number[];
+  readonly reach: BatchReach[];
   readonly stats: MergeStats;
 }
 
-/** One single-material part of an input: the source vertices it uses (null = all, in order) and its triangles as indices into that list. */
-interface Piece {
-  readonly material: Material;
-  readonly verts: Int32Array | null;
-  readonly index: Uint32Array;
-}
-
-/** Why an input cannot merge, or null when it can. Any transparent material keeps the whole input an instancer, so blending order is unchanged and a split input is never drawn twice. */
-export function keepReason(input: Pick<MergeInput, "geometry" | "material">): string | null {
+/** Why an input cannot be batched, or null when it can. Any transparent material keeps the whole input an instancer, so blending order is unchanged and a split input is never drawn twice. */
+export function keepReason(input: Pick<BatchInput, "geometry" | "material">): string | null {
   if (input.geometry.getAttribute("position") === undefined) return "no-position";
   const mats = Array.isArray(input.material) ? input.material : [input.material];
   const t = mats.find((m) => m.transparent);
   if (t) return `transparent:${t.name}:${t.opacity}`;
-  if (Array.isArray(input.material) && input.geometry.groups.length === 0) return "array-no-groups";
   if (Array.isArray(input.material)) {
     const arr = input.material;
+    if (input.geometry.groups.length === 0) return "array-no-groups";
     if (input.geometry.groups.some((g) => arr[g.materialIndex ?? 0] === undefined)) return "bad-group";
   }
   return null;
 }
 
-/** The single-material pieces of a mergeable input: itself, or one per group when it has several materials (the vertices a group uses, remapped). */
-function piecesOf(input: MergeInput): Piece[] {
-  const g = input.geometry;
-  const gi = g.index;
-  const all = (start: number, count: number): number[] => {
-    const out: number[] = [];
-    for (let t = start; t < start + count; t++) out.push(gi ? gi.getX(t) : t);
-    return out;
-  };
-  if (!Array.isArray(input.material)) {
-    const n = gi ? gi.count : g.getAttribute("position").count;
-    return [{ material: input.material, verts: null, index: Uint32Array.from(all(0, n)) }];
-  }
-  const mats = input.material;
-  return g.groups.map((grp) => {
-    const src = all(grp.start, grp.count === Infinity ? (gi ? gi.count : g.getAttribute("position").count) - grp.start : grp.count);
-    const remap = new Map<number, number>();
-    const used: number[] = [];
-    const index = new Uint32Array(src.length);
-    src.forEach((v, k) => {
-      let r = remap.get(v);
-      if (r === undefined) {
-        r = used.length;
-        remap.set(v, r);
-        used.push(v);
-      }
-      index[k] = r;
-    });
-    return { material: mats[grp.materialIndex ?? 0]!, verts: Int32Array.from(used), index };
-  });
+interface Part {
+  readonly material: Material;
+  readonly geometry: BufferGeometry;
 }
 
-const SKIP = new Set(["windowLevel"]);
+/** One group of a multi-material geometry as a geometry of its own (the vertices it uses, remapped). Made once per (geometry, group). */
+function groupGeometry(g: BufferGeometry, start: number, count: number): BufferGeometry {
+  const gi = g.index;
+  const total = gi ? gi.count : g.getAttribute("position").count;
+  const n = count === Infinity ? total - start : count;
+  const remap = new Map<number, number>();
+  const used: number[] = [];
+  const index = new Uint32Array(n);
+  for (let k = 0; k < n; k++) {
+    const v = gi ? gi.getX(start + k) : start + k;
+    let r = remap.get(v);
+    if (r === undefined) {
+      r = used.length;
+      remap.set(v, r);
+      used.push(v);
+    }
+    index[k] = r;
+  }
+  const out = new BufferGeometry();
+  for (const [name, src] of Object.entries(g.attributes)) {
+    const arr = new (src.array.constructor as new (n: number) => Float32Array)(used.length * src.itemSize);
+    for (let q = 0; q < used.length; q++) for (let c = 0; c < src.itemSize; c++) arr[q * src.itemSize + c] = src.getComponent(used[q]!, c);
+    out.setAttribute(name, new BufferAttribute(arr, src.itemSize, src.normalized));
+  }
+  out.setIndex(new BufferAttribute(index, 1));
+  return out;
+}
+
+/** The attribute signature a batch is keyed by: names, item sizes, array types, normalisation and whether it is indexed. */
+function signatureOf(g: BufferGeometry): string {
+  return [g.index ? "i" : "n", ...Object.entries(g.attributes).map(([k, a]) => `${k}:${a.itemSize}:${a.array.constructor.name}:${a.normalized}`).sort()].join("|");
+}
+
+const BYTES_MATRIX = 64;
 
 /**
- * Merge the mergeable inputs into one mesh per (chunk, material), each instance's matrix applied to its vertices. A multi-material input is split into one piece per group first, so its pieces
- * join the single-material ones of the same material. Each mesh carries a zeroed per-vertex `windowLevel` of `levelName` and `userData.reachChunk = true`. The attributes kept are those every geometry in the bucket
- * has with the same item size. Build-time only: it allocates.
+ * Put the batchable inputs into one `BatchedMesh` per (material, attribute signature): each distinct shape is added once (`addGeometry`) and placed once per matrix (`addInstance`, `setMatrixAt`).
+ * A multi-material input is split into one part per group first, so its parts join the batches of their materials. `twinOf(material, levels)` gives the material a batch draws (the window-lit twin bound to
+ * the batch's level texture), or the material itself when it has none; the batch then has no level texture. Build-time only: it allocates.
  */
-export function mergeInstances(inputs: readonly MergeInput[], levelName: string, nameOf: (chunk: string, n: number) => string = (c, n) => `merged:${c}:${n}`): Merged {
-  const stats: MergeStats = { inputs: inputs.length, merged: 0, split: 0, kept: 0, keptBy: {}, pieces: 0, buckets: 0, meshes: 0, vertices: 0, bytes: 0 };
-  interface Member {
-    i: number;
-    piece: Piece;
+export function buildBatches(
+  inputs: readonly BatchInput[],
+  twinOf: (material: Material, levels: DataTexture) => Material,
+  nameOf: (n: number) => string = (n) => `batch:${n}`,
+): Batched {
+  const stats: MergeStats = { inputs: inputs.length, merged: 0, split: 0, kept: 0, keptBy: {}, canonicalMaterials: 0, batches: 0, distinctGeometries: 0, instances: 0, vertices: 0, indices: 0, bytes: 0, mainBytes: 0 };
+  // What main's instancers would hold: each distinct source attribute and index once, and a matrix and a level per placement.
+  const seen = new Set<unknown>();
+  for (const inp of inputs) {
+    for (const a of Object.values(inp.geometry.attributes)) if (!seen.has(a)) (seen.add(a), (stats.mainBytes += a.array.byteLength));
+    const ix = inp.geometry.index;
+    if (ix && !seen.has(ix)) (seen.add(ix), (stats.mainBytes += ix.array.byteLength));
+    stats.mainBytes += inp.matrices.length * (BYTES_MATRIX + 4);
   }
-  const buckets = new Map<string, Member[]>();
+  interface Placement {
+    i: number;
+    k: number;
+    geomKey: string;
+    matrix: Matrix4;
+  }
+  interface Group {
+    material: Material;
+    geoms: Map<string, BufferGeometry>;
+    placements: Placement[];
+    chunks: string[];
+  }
+  const groups = new Map<string, Group>();
   const kept: number[] = [];
+  const cache = new WeakMap<BufferGeometry, Map<number, BufferGeometry>>();
+  const materials = new Set<string>();
   inputs.forEach((inp, i) => {
     const why = keepReason(inp);
     if (why) {
@@ -130,92 +213,122 @@ export function mergeInstances(inputs: readonly MergeInput[], levelName: string,
       return;
     }
     stats.merged++;
-    if (Array.isArray(inp.material)) stats.split++;
-    for (const piece of piecesOf(inp)) {
-      stats.pieces++;
-      const id = `${inp.chunk}|${piece.material.uuid}`;
-      const list = buckets.get(id);
-      if (list) list.push({ i, piece });
-      else buckets.set(id, [{ i, piece }]);
+    let parts: (Part & { key: string })[];
+    if (Array.isArray(inp.material)) {
+      stats.split++;
+      const mats = inp.material;
+      let byGroup = cache.get(inp.geometry);
+      if (!byGroup) cache.set(inp.geometry, (byGroup = new Map()));
+      parts = inp.geometry.groups.map((grp, gIdx) => {
+        let g = byGroup!.get(gIdx);
+        if (!g) byGroup!.set(gIdx, (g = groupGeometry(inp.geometry, grp.start, grp.count)));
+        return { material: mats[grp.materialIndex ?? 0]!, geometry: g, key: `${inp.geometry.uuid}:${gIdx}` };
+      });
+    } else {
+      parts = [{ material: inp.material, geometry: inp.geometry, key: `${inp.geometry.uuid}:-` }];
     }
-  });
-  stats.buckets = buckets.size;
-  const ranges: MergeRange[][][] = inputs.map(() => []);
-  const meshes: Mesh[] = [];
-  const v = new Vector3();
-  const nm = new Matrix3();
-  let n = 0;
-  for (const members of buckets.values()) {
-    const first = inputs[members[0]!.i]!;
-    const names = [...Object.keys(first.geometry.attributes)].filter((a) => !SKIP.has(a) && members.every((m) => inputs[m.i]!.geometry.getAttribute(a)?.itemSize === first.geometry.getAttribute(a)!.itemSize));
-    let verts = 0;
-    let idx = 0;
-    for (const { i, piece } of members) {
-      const per = piece.verts ? piece.verts.length : inputs[i]!.geometry.getAttribute("position").count;
-      verts += per * inputs[i]!.matrices.length;
-      idx += piece.index.length * inputs[i]!.matrices.length;
-    }
-    const out = new Map<string, Float32Array>(names.map((a) => [a, new Float32Array(verts * first.geometry.getAttribute(a)!.itemSize)]));
-    const index = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
-    const mesh = new Mesh();
-    let vo = 0;
-    let io = 0;
-    // Each input's matrices are walked in order, and a split input has several pieces in this bucket or others: its k-th range for a piece is pushed in matrix order.
-    for (const { i, piece } of members) {
-      const { geometry: g, matrices } = inputs[i]!;
-      const count = piece.verts ? piece.verts.length : g.getAttribute("position").count;
-      matrices.forEach((m, k) => {
-        nm.getNormalMatrix(m);
-        const flip = m.determinant() < 0;
-        for (const a of names) {
-          const src = g.getAttribute(a)!;
-          const dst = out.get(a)!;
-          const size = src.itemSize;
-          for (let q = 0; q < count; q++) {
-            const sv = piece.verts ? piece.verts[q]! : q;
-            const o = (vo + q) * size;
-            if (a === "position") {
-              v.fromBufferAttribute(src, sv).applyMatrix4(m);
-              dst[o] = v.x;
-              dst[o + 1] = v.y;
-              dst[o + 2] = v.z;
-            } else if (a === "normal") {
-              v.fromBufferAttribute(src, sv).applyMatrix3(nm).normalize();
-              dst[o] = v.x;
-              dst[o + 1] = v.y;
-              dst[o + 2] = v.z;
-            } else {
-              for (let c = 0; c < size; c++) dst[o + c] = src.getComponent(sv, c);
-            }
-          }
-        }
-        const pi = piece.index;
-        for (let t = 0; t < pi.length; t += 3) {
-          index[io + t] = vo + pi[t]!;
-          index[io + t + 1] = vo + (flip ? pi[t + 2]! : pi[t + 1]!);
-          index[io + t + 2] = vo + (flip ? pi[t + 1]! : pi[t + 2]!);
-        }
-        (ranges[i]![k] ??= []).push({ mesh, first: vo, count });
-        vo += count;
-        io += pi.length;
+    for (const p of parts) {
+      materials.add(p.material.uuid);
+      const id = `${p.material.uuid}|${signatureOf(p.geometry)}`;
+      let grp = groups.get(id);
+      if (!grp) groups.set(id, (grp = { material: p.material, geoms: new Map(), placements: [], chunks: [] }));
+      grp.geoms.set(p.key, p.geometry);
+      inp.matrices.forEach((m, k) => {
+        grp!.placements.push({ i, k, geomKey: p.key, matrix: m });
+        grp!.chunks.push(inp.chunk);
       });
     }
-    const geo = new BufferGeometry();
-    for (const a of names) geo.setAttribute(a, new BufferAttribute(out.get(a)!, first.geometry.getAttribute(a)!.itemSize));
-    geo.setAttribute(levelName, new BufferAttribute(new Float32Array(verts), 1));
-    geo.setIndex(new BufferAttribute(index, 1));
-    geo.computeBoundingSphere();
-    mesh.geometry = geo;
-    mesh.material = members[0]!.piece.material;
-    mesh.name = nameOf(first.chunk, n++);
-    mesh.userData["reachChunk"] = true;
+  });
+  stats.canonicalMaterials = materials.size;
+  const at: BatchAt[][][] = inputs.map((inp) => inp.matrices.map(() => []));
+  for (const i of kept) at[i] = [];
+  const batches: BatchInfo[] = [];
+  const reach: BatchReach[] = [];
+  const sphere = new Sphere();
+  const lo = new Vector3();
+  const hi = new Vector3();
+  const pb = new Box3();
+  let n = 0;
+  for (const grp of groups.values()) {
+    let verts = 0;
+    let idx = 0;
+    for (const g of grp.geoms.values()) {
+      verts += g.getAttribute("position").count;
+      idx += g.index ? g.index.count : 0;
+    }
+    const count = grp.placements.length;
+    const side = Math.max(1, Math.ceil(Math.sqrt(count)));
+    const levels = new DataTexture(new Float32Array(side * side), side, side, RedFormat, FloatType);
+    levels.minFilter = NearestFilter;
+    levels.magFilter = NearestFilter;
+    levels.needsUpdate = true;
+    const drawn = twinOf(grp.material, levels);
+    const hasLevels = drawn !== grp.material;
+    if (!hasLevels) levels.dispose();
+    const mesh = new BatchedMesh(count, verts, idx, drawn);
+    mesh.sortObjects = false;
+    mesh.perObjectFrustumCulled = true;
     mesh.raycast = () => {};
-    meshes.push(mesh);
+    mesh.name = nameOf(n++);
+    if (hasLevels) mesh.userData["windowLevels"] = levels;
+    const ids = new Map<string, number>();
+    for (const [key, g] of grp.geoms) ids.set(key, mesh.addGeometry(g));
+    const spheres = new Float32Array(count * 4);
+    const triangles = new Int32Array(count);
+    const byChunk = new Map<string, { ids: number[]; box: Box3 }>();
+    grp.placements.forEach((p, q) => {
+      const gid = ids.get(p.geomKey)!;
+      const id = mesh.addInstance(gid);
+      mesh.setMatrixAt(id, p.matrix);
+      at[p.i]![p.k]!.push({ mesh, index: id });
+      const g = grp.geoms.get(p.geomKey)!;
+      if (g.boundingSphere === null) g.computeBoundingSphere();
+      sphere.copy(g.boundingSphere!).applyMatrix4(p.matrix);
+      const r = sphere.radius;
+      spheres.set([sphere.center.x, sphere.center.y, sphere.center.z, r], id * 4);
+      triangles[id] = (g.index ? g.index.count : g.getAttribute("position").count) / 3;
+      const chunk = grp.chunks[q]!;
+      let e = byChunk.get(chunk);
+      if (!e) byChunk.set(chunk, (e = { ids: [], box: new Box3() }));
+      e.ids.push(id);
+      e.box.union(pb.set(lo.copy(sphere.center).subScalar(r), hi.copy(sphere.center).addScalar(r)));
+    });
+    for (const e of byChunk.values()) {
+      const ctr = e.box.getCenter(new Vector3());
+      const rad = e.box.getSize(new Vector3()).length() / 2;
+      const list = e.ids;
+      let on = true;
+      reach.push({
+        object: {
+          get visible() {
+            return on;
+          },
+          set visible(v: boolean) {
+            if (v === on) return;
+            on = v;
+            for (const id of list) mesh.setVisibleAt(id, v);
+          },
+        },
+        x: ctr.x,
+        z: ctr.z,
+        r: rad,
+      });
+    }
+    let bytes = 0;
+    for (const a of Object.values(mesh.geometry.attributes)) bytes += a.array.byteLength;
+    if (mesh.geometry.index) bytes += mesh.geometry.index.array.byteLength;
+    const priv = mesh as unknown as { _matricesTexture: DataTexture; _indirectTexture: DataTexture };
+    bytes += (priv._matricesTexture.image.data as ArrayLike<number> & { byteLength: number }).byteLength + (priv._indirectTexture.image.data as { byteLength: number }).byteLength;
+    if (hasLevels) bytes += (levels.image.data as Float32Array).byteLength;
+    batches.push({ mesh, levels: hasLevels ? levels : null, spheres, triangles, bytes });
+    stats.batches++;
+    stats.distinctGeometries += grp.geoms.size;
+    stats.instances += count;
     stats.vertices += verts;
-    stats.bytes += [...out.values()].reduce((s, a) => s + a.byteLength, 0) + verts * 4 + index.byteLength;
+    stats.indices += idx;
+    stats.bytes += bytes;
   }
-  stats.meshes = meshes.length;
-  return { meshes, ranges, kept, stats };
+  return { batches, at, kept, reach, stats };
 }
 
 /**
@@ -237,4 +350,9 @@ export function mergeBoundsOf(points: readonly { x: number; z: number }[], roomW
   const g = roomW + reachW;
   // The frame the reach always draws (`reachVisible`'s keep box) is wanted whatever its distance.
   return { minX: Math.min(minX - g, keep?.minX ?? Infinity), maxX: Math.max(maxX + g, keep?.maxX ?? -Infinity), minY: Math.min(minY - g, keep?.minY ?? Infinity), maxY: Math.max(maxY + g, keep?.maxY ?? -Infinity) };
+}
+
+/** True when the play view batches: a merging tier on a page with WEBGL_multi_draw (without it three issues one call per instance, more than the instancers). */
+export function batchesStatic(tier: QualityTier, multiDraw: boolean): boolean {
+  return multiDraw && mergesStatic(tier);
 }
