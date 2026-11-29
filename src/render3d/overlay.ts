@@ -214,6 +214,70 @@ export function overlayIcons(converted: CityPuzzleConverted, state: GridState, p
   return out;
 }
 
+/** 084 L-2: a scenery building's bulb is drawn at this multiple of the icon size ("Same bulb, same size"; Josh may tune it by eye). */
+export const SCENERY_ICON_SCALE = 1;
+
+/** 084 L: a bulb on a building the conversion wired to the job but that is no file lamp. Not an `OverlayIcon`: no hit circle, no number, no ring and no symbol anchor. */
+export interface OverlaySceneryIcon {
+  readonly building: string;
+  readonly lamp: string;
+  readonly x: number;
+  readonly y: number;
+  readonly size: number;
+  readonly spec: GlyphSpec;
+}
+
+/** 084 L: the drop point of each building in `converted.scenery` that the layer holds a drop for and no file lamp stands on. Found once per circuit build. */
+export function sceneryDrops(converted: CityPuzzleConverted, layer: CityCircuitLayer): Map<string, World> {
+  const out = new Map<string, World>();
+  const scenery = converted.scenery;
+  if (!scenery) return out;
+  const onBuilding = new Set<string>();
+  for (const p of Object.values(converted.places)) if ("building" in p) onBuilding.add(p.building);
+  for (const building of Object.keys(scenery)) {
+    if (onBuilding.has(building)) continue;
+    const w: World = { x: 0, y: 0, z: 0 };
+    if (placePoint({ building }, layer, w)) out.set(building, w);
+  }
+  return out;
+}
+
+/**
+ * 084 L: one bulb per scenery building, in `converted.scenery`'s order, at its drop, looking like its hidden lamp (lit while it draws, hollow while it does not). None for a
+ * building with no drop or whose point is behind the camera or off the canvas. One closer than its size to a file icon or an earlier bulb is nudged by `OVERLAY_NUDGE`.
+ * `drops` is the cached `sceneryDrops`; without it they are found here.
+ */
+export function overlaySceneryIcons(converted: CityPuzzleConverted, state: GridState, project: Project, ctx: OverlayContext, icons: readonly OverlayIcon[], drops: ReadonlyMap<string, World> = sceneryDrops(converted, ctx.layer)): OverlaySceneryIcon[] {
+  const out: OverlaySceneryIcon[] = [];
+  const scenery = converted.scenery;
+  if (!scenery) return out;
+  const size = iconSize(ctx) * SCENERY_ICON_SCALE;
+  const s = { x: 0, y: 0 };
+  for (const [building, lamp] of Object.entries(scenery)) {
+    const w = drops.get(building);
+    if (!w || !project(w.x, w.y, w.z, s)) continue;
+    if (s.x < 0 || s.y < 0 || s.x > ctx.width || s.y > ctx.height) continue;
+    let x = s.x;
+    let y = s.y;
+    const nudge = (o: { x: number; y: number }): boolean => {
+      const dx = x - o.x;
+      const dy = y - o.y;
+      const d = Math.hypot(dx, dy);
+      if (d >= size) return false;
+      if (d === 0) x += OVERLAY_NUDGE;
+      else {
+        x += (dx / d) * OVERLAY_NUDGE;
+        y += (dy / d) * OVERLAY_NUDGE;
+      }
+      return true;
+    };
+    if (!icons.some(nudge)) out.some(nudge);
+    const look = nodeLook(state, lamp);
+    out.push({ building, lamp, x, y, size, spec: { type: "lamp", live: look.live, closed: false, selected: 0, broken: false, lit: look.lit, target: false, charge: 0, faulted: false } });
+  }
+  return out;
+}
+
 /** The icon whose hit circle holds (x, y), nearest first, or null. */
 export function overlayHit(icons: readonly OverlayIcon[], x: number, y: number): string | null {
   let best: string | null = null;

@@ -15,7 +15,7 @@ import { createGrid } from "../grid";
 import type { LoadPreview } from "../core/preview";
 import { nodeLook } from "./look";
 import { GROUND_POLE_ATTACH_UP_M } from "../core/powerpoles";
-import { GOAL_ARROW_INSET_PX, GOAL_MARKER_UP_PX, GOAL_PULSE_S, OVERLAY_HIT_PX, OVERLAY_POLE_Y_M, OVERLAY_NUDGE, goalMarkers, overlayBreakHit, overlayBreaks, overlayIcons, overlayLabels, overlaySymbols, placePoint, type OverlayBreak, type OverlayContext, type OverlayIcon, type Project } from "./overlay";
+import { GOAL_ARROW_INSET_PX, GOAL_MARKER_UP_PX, GOAL_PULSE_S, OVERLAY_HIT_PX, OVERLAY_POLE_Y_M, OVERLAY_NUDGE, goalMarkers, overlayBreakHit, overlayBreaks, overlayIcons, overlayLabels, overlaySceneryIcons, overlaySymbols, placePoint, type OverlayBreak, type OverlayContext, type OverlayIcon, type Project } from "./overlay";
 import type { GridNode } from "../core";
 import type { GridState } from "../grid";
 
@@ -370,8 +370,9 @@ function mini(): { converted: CityPuzzleConverted; layer: CityCircuitLayer; stat
   ] as unknown as GridNode[];
   const poles = nodes.map((n, i) => ({ id: `p_${n.id}`, x_m: 10 + i * 10, z_m: 0 }));
   const places = Object.fromEntries(nodes.map((n) => [n.id, { pole: `p_${n.id}` }]));
-  const layer = { stage: "circuit", poles, spans: [], drops: [], lights: [], posts: [], keep: [], poleModels: {} } as unknown as CityCircuitLayer;
-  const converted = { puzzle: { nodes, lines: [], target: ["lamp1"] }, places, runs: {}, cuts: { fc1: "s1", fc2: "s2" }, hidden: [] } as unknown as CityPuzzleConverted;
+  const drops = [{ building: "b1", x_m: 5, y_m: 3, z_m: 5 }, { building: "b2", x_m: 6, y_m: 3, z_m: 5 }, { building: "b3", x_m: 10, y_m: 3, z_m: 0 }];
+  const layer = { stage: "circuit", poles, spans: [], drops, lights: [], posts: [], keep: [], poleModels: {} } as unknown as CityCircuitLayer;
+  const converted = { puzzle: { nodes, lines: [], target: ["lamp1"] }, places, runs: {}, cuts: { fc1: "s1", fc2: "s2" }, hidden: [], scenery: { b1: "s~1", b2: "s~1", b3: "s~2", b4: "s~2" } } as unknown as CityPuzzleConverted;
   const state = {
     powered: new Set(["f", "rl"]),
     lit: new Set<string>(),
@@ -442,5 +443,18 @@ describe("the idle pulse and the symbol anchors (084 B)", () => {
     const labels = overlayLabels(icons, breaks, preview, state, new Map());
     const got = overlaySymbols(nodes, icons, breaks, labels, [], new Set(["lamp1"])).map((a) => `${a.kind}:${a.id}`);
     expect(got).toEqual(["break:fc1", "feed:f", "breaker:br", "breaker:br2", "timer:tb", "relay:rd", "relay:rl", "building:lamp2", "load-delta:fc1"]);
+  });
+});
+
+describe("scenery bulbs (084 L)", () => {
+  it("one bulb per wired building with a drop, lit by its hidden lamp, nudged off a file icon, none off the canvas", () => {
+    const { converted, layer, state } = mini();
+    const lit = { ...state, lit: new Set(["s~1"]) } as GridState;
+    const icons = overlayIcons(converted, lit, projector(), ctxOf(layer));
+    const bulbs = overlaySceneryIcons(converted, lit, projector(), ctxOf(layer), icons);
+    expect(bulbs.map((b) => [b.building, b.spec.lit, b.spec.type, b.spec.target])).toEqual([["b1", true, "lamp", false], ["b2", true, "lamp", false], ["b3", false, "lamp", false]]);
+    // b3's drop projects onto the feed's icon (100, 300): it is moved off it.
+    expect(bulbs[2]!.x).toBe(100 + OVERLAY_NUDGE);
+    expect(overlaySceneryIcons(converted, lit, projector(), { ...ctxOf(layer), width: 55 }, icons).map((b) => b.building)).toEqual(["b1"]);
   });
 });
