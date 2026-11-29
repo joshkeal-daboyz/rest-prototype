@@ -11,19 +11,19 @@ const readout = (load: number, capacity: number | null, over: boolean): FeedRead
 describe("capacityRows on a one-feed map (014 unchanged)", () => {
   it("is the single capacityReadout row when no feed list is given", () => {
     const state = { load: 3, capacity: 4, brownout: false, feeds: new Map([["feed", readout(3, 4, false)]]) };
-    expect(capacityRows(state, [])).toEqual([{ text: "Lv4 Powersource — using 3 of 4", alarm: false }]);
+    expect(capacityRows(state, [])).toEqual([{ text: "Lv4 Power source — using 3 of 4", alarm: false }]);
     expect(capacityRows(state, [])[0]!.text).toBe(capacityReadout(3, 4, false));
   });
 
   it("is the single row with Brownout and the alarm when browned out", () => {
     const state = { load: 5, capacity: 4, brownout: true, feeds: new Map([["feed", readout(5, 4, true)]]) };
     const rows = capacityRows(state, [{ id: "feed", name: "Feed", capacity: 4 }]);
-    expect(rows).toEqual([{ text: "Lv4 Powersource — using 5 of 4 · Brownout", alarm: true }]);
+    expect(rows).toEqual([{ text: "Lv4 Power source — using 5 of 4 · Brownout", alarm: true }]);
   });
 
   it("keeps the no-limit form", () => {
     const state = { load: 2, capacity: null, brownout: false, feeds: new Map([["feed", readout(2, null, false)]]) };
-    expect(capacityRows(state, [])[0]!.text).toBe("Powersource — using 2 (no limit)");
+    expect(capacityRows(state, [])[0]!.text).toBe("Power source — using 2 (no limit)");
   });
 });
 
@@ -41,8 +41,8 @@ describe("capacityRows on a multi-feed map", () => {
   it("gives one row per feed, in file order, named", () => {
     const rows = capacityRows(state, feeds);
     expect(rows.map((r) => r.text)).toEqual([
-      "North · Lv4 Powersource — using 3 of 4",
-      "South · Powersource — using 3 (no limit)",
+      "North · Lv4 Power source — using 3 of 4",
+      "South · Power source — using 3 (no limit)",
     ]);
   });
 
@@ -57,8 +57,8 @@ describe("capacityRows on a multi-feed map", () => {
       ]),
     };
     expect(capacityRows(over, feeds)).toEqual([
-      { text: "North · Lv4 Powersource — using 5 of 4 · Brownout", alarm: true },
-      { text: "South · Powersource — using 1 (no limit)", alarm: false },
+      { text: "North · Lv4 Power source — using 5 of 4 · Brownout", alarm: true },
+      { text: "South · Power source — using 1 (no limit)", alarm: false },
     ]);
   });
 
@@ -76,12 +76,12 @@ describe("capacityRows on a multi-feed map", () => {
       [north, { id: "south_feed", name: "South", capacity: 2 }],
     );
     expect(rows.map((r) => r.alarm)).toEqual([false, true]);
-    expect(rows[1]!.text).toBe("South · Lv2 Powersource — using 3 of 2 · Brownout");
+    expect(rows[1]!.text).toBe("South · Lv2 Power source — using 3 of 2 · Brownout");
   });
 
   it("skips a feed with no readout", () => {
     const rows = capacityRows({ load: 0, capacity: null, brownout: false, feeds: new Map([["north", readout(0, 4, false)]]) }, feeds);
-    expect(rows.map((r) => r.text)).toEqual(["North · Lv4 Powersource — using 0 of 4"]);
+    expect(rows.map((r) => r.text)).toEqual(["North · Lv4 Power source — using 0 of 4"]);
   });
 });
 
