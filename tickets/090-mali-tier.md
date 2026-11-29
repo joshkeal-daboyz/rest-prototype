@@ -4,6 +4,13 @@ owner: renderer (D1, L1b, R, G1a, G1b, P), ui (D2, L1c, J), lead-architect (L1a)
 status: open (approved: G1, Josh, 29 Nov 2026, on a card: "Approve (Recommended)")
 branch: ticket/090-mali-tier (the cut); one branch per PR below
 
+## Josh's answers (29 Nov 2026, on a card, relayed by the main session)
+
+- **G1:** "Approve (Recommended)". PR 1, the readout, is built first; Josh reads it on the Chromebook before the tier is built.
+- **Q1, the tier's name:** "Fastest (Recommended)".
+- **Q2, the bar:** "30 fps standing still (Recommended)".
+- **Q3, the animation rate in Fastest:** "15 a second (Recommended)".
+
 ## Why
 
 Josh, 29 Nov 2026: **"Fast mode did not help the chrome book. It's running at 5 FPS."** It is 5 fps all the time, on every stage, with the camera still or moving. Auto picks Fast there, because `LOW_GPU` in `src/render3d/quality.ts` matches "Mali".
@@ -338,7 +345,7 @@ By section, above. Across the ticket: `src/render3d/` (renderer), `src/ui/` and 
 - **G1a:** `BuildingsDraw.instances`' entries gain an optional `count` (vertices of a merged instance's range).
 - **No new dependency.** `EXT_disjoint_timer_query_webgl2` is a browser extension, read where offered.
 
-## Open questions (for Josh, each a card; G1 first)
+## Open questions (for Josh, each a card; G1 first). All four answered 29 Nov 2026; see "Josh's answers" at the top
 
 1. **G1 · the ticket.**
    - **Question:** Should ticket 090 start: a menu test that shows where the Chromebook's frame time goes, then a new Fastest graphics tier that cuts draw calls and skips frames when nothing changed?
