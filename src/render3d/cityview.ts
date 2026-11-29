@@ -29,7 +29,7 @@ import { lightModeFor, type LightModeId } from "./lighting";
 import { addSurface, applyLightMode, newLightOwners, releaseSky, setRendererMode } from "./lightrig";
 import { ARCS_AT_ONCE, arcFlashes, arcSpots, blowBolts, blowBurstDue, createFxLayer, fxSwitch, gatherTargets, newFxBolts, relightBursts, repairedFaults, sharedFx, sparkingCuts, type FxCut, type FxEmitter, type FxLamp, type FxPiece, type FxPort, type FxRoute } from "./fx";
 import { lampFlicker } from "./look";
-import { QUALITY_SETTINGS, pageQuality } from "./quality";
+import { QUALITY_SETTINGS, freezeStatic, pageQuality, reachVisible, type ReachChunk } from "./quality";
 import { DIM_SHARE, STREET_LIGHTS_MAX, buildingHeights, buildingGlow, dimBuildings, dimPieces, glowCardMesh, glowCards, roofOffsets, setDimWindows, lampBuildings, lightPlaces, litGlass, sceneryLamps, setBuildingGlow, setStreetLights, streetLights, targetBuildings, type BuildingGlow, type BuildingLamp, type GlowCards, type LitGlass, type StreetLights } from "./windows";
 import { WORLD_PER_METRE } from "./models";
 import { meshParts, sharedTileModels, type ModelSet } from "./models3d";
@@ -787,7 +787,11 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   const quality = pageQuality();
   const tierSet = QUALITY_SETTINGS[quality.tier];
   const viewDpr = devDpr && Number(devDpr[1]) > 0 ? dpr : Math.min(dpr, tierSet.maxPixelRatio);
-  applyLightMode(scene, gl, lightId0, owners);
+  // 084 F2b: the low tier's reach (chunks beyond it are hidden) and the fog that hides the edge; the high tier's reach is Infinity, so it has neither.
+  const reachW = tierSet.reachM * S;
+  const reaching = Number.isFinite(reachW);
+  const fogNow = { near: 0.6 * reachW, far: reachW };
+  applyLightMode(scene, gl, lightId0, owners, reaching ? fogNow : undefined);
 
   // The frame: the district, its four streets and the job's places and wires (081 E3), not every pole in the city.
   const frame = jobFrame(view, layer, streets);
@@ -826,6 +830,31 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     const readable = new Set(cutIds.filter((_, i) => cutReadable[i]));
     circuit = circuitGroup(circuitDraws(layer, streets, { converted, readable }), lastRoots as ReadonlyMap<string, Object3D>, BUILDING_CHUNK_M);
     city.group.add(circuit.group);
+    // 084 F2b: city.group is no longer walked each frame, so this new subtree is placed once and frozen here.
+    freezeStatic(circuit.group);
+    collectReach();
+  };
+  // The chunks the reach may hide (084 F2b): the instancers F2a and 081 F1a split, never the city-wide roads, pavements, kerbs, fire-escape boxes, placeholders or code wires.
+  const CITY_WIDE = new Set(["tile:code-road", "tile:code-pavement", "tile:kerb-strips", "dress:escape-code", "dress:steps-box", "circuit:placeholder", "circuit:wire-code"]);
+  let reachChunks: ReachChunk[] = [];
+  let reachDirty = true;
+  const collectReach = (): void => {
+    reachChunks = [];
+    reachDirty = true;
+    if (!city) return;
+    const sphere = new Sphere();
+    const take = (o: Object3D): void => {
+      const im = o as InstancedMesh;
+      if (im.isInstancedMesh !== true || CITY_WIDE.has(o.name)) return;
+      if (im.boundingSphere === null) im.computeBoundingSphere();
+      sphere.copy(im.boundingSphere!).applyMatrix4(o.matrixWorld);
+      reachChunks.push({ object: o, x: sphere.center.x, z: sphere.center.z, r: sphere.radius });
+    };
+    const groups: Object3D[] = [city.tiles.group, city.dress.group, city.furniture.group, ...[city.tech, city.holdout, city.ruin].flatMap((e) => (e ? [e.group] : []))];
+    if (city.circuit) groups.push(city.circuit.group);
+    if (circuit) groups.push(circuit.group);
+    for (const g of groups) for (const c of g.children) take(c);
+    for (const im of city.buildings.instancers) take(im);
   };
   // The lit buildings (081 L1, F1b): each job lamp's building lights through its instances' window level (set each frame), and its shop glass is one more instanced layer.
   const lampsOf = lampBuildings(puzzle.nodes, converted.places, layer.roofs ?? [], plan.layers.buildings?.buildings ?? []);
@@ -903,8 +932,11 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         if (mats.length > 0) owners.materials.set(key, mats);
         else owners.materials.delete(key);
       }
-      applyLightMode(scene, null, (scene.userData["lightMode"] as LightModeId | undefined) ?? lightId0, owners);
+      applyLightMode(scene, null, (scene.userData["lightMode"] as LightModeId | undefined) ?? lightId0, owners, reaching ? fogNow : undefined);
       standCircuit();
+      // 084 F2b: nothing under city.group moves after this build (instance matrices and window levels are buffers), so its matrices are placed once and no longer recomputed each frame.
+      freezeStatic(city.group);
+      collectReach();
     } catch (e) {
       if (!(e instanceof PlanStopError)) throw e;
       console.info(`City plan cannot be drawn: ${e.message}`, e.cells);
@@ -1059,6 +1091,33 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   const camera = rig.camera;
   scene.add(pickGroup);
   const picker: Picker = createPicker(pickGroup, camera, size);
+
+  // 084 F2b: where the camera looks on the ground, the chunks within reach of it (or of the puzzle's frame) drawn, and the fog's range moved to match. Run when the camera has moved or the city was rebuilt, never every frame.
+  const reachKeep = { minX: frame.minX * S, maxX: frame.maxX * S, minY: frame.minY * S, maxY: frame.maxY * S };
+  const reachAim = new Vector3();
+  const reachAt = { x: 0, z: 0 };
+  const reachCam = { x: NaN, y: NaN, z: NaN };
+  const updateReach = (force: boolean): void => {
+    if (!reaching) return;
+    const cp = camera.position;
+    if (!force && !reachDirty && cp.x === reachCam.x && cp.y === reachCam.y && cp.z === reachCam.z) return;
+    reachCam.x = cp.x;
+    reachCam.y = cp.y;
+    reachCam.z = cp.z;
+    reachDirty = false;
+    camera.getWorldDirection(reachAim);
+    const t = reachAim.y < -1e-6 ? -cp.y / reachAim.y : 0;
+    reachAt.x = cp.x + reachAim.x * t;
+    reachAt.z = cp.z + reachAim.z * t;
+    reachVisible(reachChunks, reachAt, reachW, reachKeep);
+    const fog = scene.fog as { near: number; far: number } | null;
+    if (fog) {
+      fog.near = t + fogNow.near;
+      fog.far = t + fogNow.far;
+    }
+  };
+  // The live layer's glow, pulses and cue stay readable at the puzzle's far edge: they are not fogged.
+  for (const m of [glowMat, pulseMat, glowX.material, pulseX.material, tintMesh.material, cueLayer.material, cueX.material]) Object.assign(m, { fog: false });
 
   // ---- the overlay ----
   const wantOverlay = opts.overlay ?? overlayRequested(opts.search);
@@ -1484,6 +1543,8 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     (globalThis as { __restFamilies?: () => { all: string; inView: string } }).__restFamilies = () => {
       scene.updateMatrixWorld(true);
       camera.updateMatrixWorld(true);
+      // 084 F2b: the reach is applied first, so in the low tier `all` is the chunks within reach (frustum ignored) and `inView` those that are also in the frustum.
+      updateReach(true);
       return { all: perfFamilies(true), inView: perfFamilies(false) };
     };
   }
@@ -1507,6 +1568,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       const relT = overlay.relightT ?? 0;
       const plan_ = clock.update(state, overlay.relightT);
       if (readableNow(state)) standCircuit();
+      updateReach(false);
       cueFlow = state.flowFrom;
       cueLayer.update(cueIds(cueScratch, overlay.hover ?? null, state.timers, state.clock), preview);
       drawLive(state, plan_, relT, timeSeconds);

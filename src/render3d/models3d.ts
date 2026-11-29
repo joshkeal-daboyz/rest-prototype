@@ -823,13 +823,10 @@ export function dressGroup(placements: readonly DressPlacement[], roots: Readonl
     }
     im.instanceMatrix.needsUpdate = true;
     im.computeBoundingSphere();
-    // Under the escape's own mesh when there is one (an instanced mesh's own matrix is the identity, so its child draws in the group's frame).
-    const host = group.children.find((c) => c.name === "dress:SM_Bld_FireEscape_03") ?? group.children[0];
-    if (host) host.add(im);
-    else {
-      group.add(im);
-      calls++;
-    }
+    // On the group itself (084 F2b): a chunk hidden by the low tier's reach hides its children, and the boxes are city-wide. The group's matrix is the identity, so they draw where they did.
+    // `calls` still counts them only when no mesh was drawn, as before.
+    if (group.children.length === 0) calls++;
+    group.add(im);
     boxCalls = 1;
     meshes.push(im);
     geometries.push(geometry);

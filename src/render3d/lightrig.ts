@@ -11,6 +11,7 @@ import {
   AmbientLight,
   Color,
   DirectionalLight,
+  Fog,
   HemisphereLight,
   NoToneMapping,
   type Group,
@@ -137,12 +138,14 @@ export function setRendererMode(gl: RigRenderer, id: LightModeId): void {
  * Put `scene` in a mode: its background, no fog, its global lights, the colours of the registered code-drawn materials and the night-only parts; and `gl`'s tone mapping,
  * exposure and shadow switch when a renderer is given (a call while the scene is built passes none). Calling it again with the mode the scene is already in changes nothing.
  */
-export function applyLightMode(scene: Scene, gl: RigRenderer | null, id: LightModeId, owners?: LightOwners): void {
+export function applyLightMode(scene: Scene, gl: RigRenderer | null, id: LightModeId, owners?: LightOwners, fog?: { near: number; far: number }): void {
   const mode = LIGHT_MODES[id];
   scene.userData["lightMode"] = id;
   scene.fog = null;
   if (scene.background instanceof Color) scene.background.setHex(mode.background);
   else scene.background = new Color(mode.background);
+  // 084 F2b: the low tier's fog, in the background's colour (the caller moves its near and far with the camera).
+  if (fog) scene.fog = new Fog(mode.background, fog.near, fog.far);
 
   ensure(
     scene,

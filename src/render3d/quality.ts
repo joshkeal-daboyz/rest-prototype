@@ -3,6 +3,7 @@
  * the view is made (antialias is fixed when a context is created), and keeps the choice for the page's life.
  * No Three import: the tier is known before the renderer exists.
  */
+import type { Object3D } from "three";
 import { QUALITY_PARAM, isQualityTier, type QualityChoice, type QualitySignals, type QualityTier } from "../core";
 
 /** Intel UHD / HD Graphics (not Iris), software renderers, and mobile GPUs. */
@@ -11,11 +12,52 @@ export const LOW_GPU = /\b(?:UHD|HD) Graphics|SwiftShader|llvmpipe|Microsoft Bas
 /** A browser's `deviceMemory` at or under this reads as a small machine. */
 export const LOW_MEMORY_GB = 4;
 
-export const QUALITY_SETTINGS: Record<QualityTier, { maxPixelRatio: number; antialias: boolean; streetLightsMax: number }> = {
+export const QUALITY_SETTINGS: Record<QualityTier, { maxPixelRatio: number; antialias: boolean; streetLightsMax: number; reachM: number }> = {
   // high is today's values; 32 is windows.ts's STREET_LIGHTS_MAX (kept as the final clamp where the pool is made).
-  high: { maxPixelRatio: 2, antialias: true, streetLightsMax: 32 },
-  low: { maxPixelRatio: 1, antialias: false, streetLightsMax: 8 },
+  // reachM (084 F2b): how far from the look-at point the low tier draws chunks, in metres; the high tier draws all.
+  high: { maxPixelRatio: 2, antialias: true, streetLightsMax: 32, reachM: Infinity },
+  low: { maxPixelRatio: 1, antialias: false, streetLightsMax: 8, reachM: 120 },
 };
+
+/** A chunk of the city the reach may hide (084 F2b): its bounding sphere on the ground (centre x and z, radius, in world units) and the object whose `visible` it sets. */
+export interface ReachChunk {
+  readonly object: { visible: boolean };
+  readonly x: number;
+  readonly z: number;
+  readonly r: number;
+}
+
+/** A box on the ground that is always drawn (the puzzle's frame), in the chunks' units. */
+export interface ReachKeep {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+}
+
+/**
+ * Show each chunk whose sphere comes within `reach` of the look-at point on the ground, or meets `keep` whatever its distance; hide the rest. `reach` of Infinity shows all.
+ * Allocation-free; it runs when the camera moves, never every frame.
+ */
+export function reachVisible(chunks: readonly ReachChunk[], target: { x: number; z: number }, reach: number, keep: ReachKeep | null): void {
+  for (const c of chunks) {
+    let on = Math.hypot(c.x - target.x, c.z - target.z) - c.r <= reach;
+    if (!on && keep) on = c.x >= keep.minX - c.r && c.x <= keep.maxX + c.r && c.z >= keep.minY - c.r && c.z <= keep.maxY + c.r;
+    c.object.visible = on;
+  }
+}
+
+/**
+ * Stop a built, still subtree recomputing its matrices every frame (084 F2b). Places every matrix once, then sets `matrixAutoUpdate` false on `root` and every descendant, and
+ * `matrixWorldAutoUpdate` false on `root` so the renderer's walk skips the subtree. Instance matrices are buffers and are unaffected. Call it again on a subtree added later.
+ */
+export function freezeStatic(root: Object3D): void {
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    o.matrixAutoUpdate = false;
+  });
+  root.matrixWorldAutoUpdate = false;
+}
 
 export function chooseQuality(s: QualitySignals): QualityChoice {
   const renderer = s.renderer;

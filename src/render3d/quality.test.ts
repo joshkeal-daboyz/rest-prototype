@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chooseQuality, qualityFromAddress } from "./quality";
+import { Group, Mesh, Scene } from "three";
+import { chooseQuality, freezeStatic, qualityFromAddress, reachVisible } from "./quality";
 
 const UHD615 = "ANGLE (Intel, Intel(R) UHD Graphics 615 (0x0000591E) Direct3D11 vs_5_0 ps_5_0, D3D11)";
 const LAPTOP_GO = "ANGLE (Intel, Intel(R) UHD Graphics (0x00008A56) Direct3D11 vs_5_0 ps_5_0, D3D11)";
@@ -26,5 +27,39 @@ describe("quality tier", () => {
     expect(qualityFromAddress("?quality=LOW")).toBeNull();
     expect(qualityFromAddress("?quality=")).toBeNull();
     expect(qualityFromAddress("")).toBeNull();
+  });
+});
+
+describe("reach and frozen matrices (084 F2b)", () => {
+  it("draws a chunk within reach, or the puzzle's, and nothing is hidden at an infinite reach", () => {
+    const at = (x: number, z: number) => ({ object: { visible: false }, x, z, r: 10 });
+    const near = at(20, 0);
+    const far = at(500, 0);
+    const farKept = at(500, 500);
+    const farOut = at(-500, 0);
+    const all = [near, far, farKept, farOut];
+    reachVisible(all, { x: 0, z: 0 }, 120, { minX: 480, maxX: 520, minY: 480, maxY: 520 });
+    expect(all.map((c) => c.object.visible)).toEqual([true, false, true, false]);
+    reachVisible(all, { x: 0, z: 0 }, Infinity, null);
+    expect(all.every((c) => c.object.visible)).toBe(true);
+  });
+
+  it("freezes a built subtree where it stands, and keeps it still when the group moves", () => {
+    const scene = new Scene();
+    const group = new Group();
+    const mesh = new Mesh();
+    const child = new Mesh();
+    mesh.position.set(5, 0, 0);
+    child.position.set(0, 3, 0);
+    mesh.add(child);
+    group.add(mesh);
+    scene.add(group);
+    freezeStatic(group);
+    expect([group, mesh, child].map((o) => o.matrixAutoUpdate)).toEqual([false, false, false]);
+    expect(group.matrixWorldAutoUpdate).toBe(false);
+    expect(child.matrixWorld.elements.slice(12, 15)).toEqual([5, 3, 0]);
+    group.position.set(100, 0, 0);
+    scene.updateMatrixWorld();
+    expect(child.matrixWorld.elements.slice(12, 15)).toEqual([5, 3, 0]);
   });
 });
