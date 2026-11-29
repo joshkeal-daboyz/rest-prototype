@@ -4,6 +4,9 @@
  * alignment it wants, exactly as `map-renderer.ts` did before the move; `drawNodeGlyph` sets them itself. No allocation per call.
  */
 
+import { hash01 } from "./motion";
+import type { TimerRing } from "./timerring";
+
 export type GlyphContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export const SCORCH = "#05070b";
@@ -346,4 +349,134 @@ export function drawNodeGlyph(c: GlyphContext, spec: GlyphSpec, x: number, y: nu
   }
   if (spec.faulted) drawX(c, 0, 0, 5);
   c.restore();
+}
+
+const TWO_PI = Math.PI * 2;
+const TIMER_OPEN_ARC = "#2a3345";
+const LABEL_INK = "#f2ead7";
+const LABEL_HALO = "rgba(10,12,18,0.85)";
+
+/** A small clock: a ring with two hands, 10 px across, centred on (x, y). It marks a number as the clock's next flip. */
+export function drawClockGlyph(c: GlyphContext, x: number, y: number, colour: string): void {
+  c.strokeStyle = colour;
+  c.lineWidth = 1.5;
+  c.lineCap = "round";
+  c.beginPath();
+  c.arc(x, y, 5, 0, TWO_PI);
+  c.moveTo(x, y);
+  c.lineTo(x, y - 3.5);
+  c.moveTo(x, y);
+  c.lineTo(x + 2.5, y + 1);
+  c.stroke();
+}
+
+/** One number by an icon (084 TI2, from `paintOverlay`): a dark halo, then the text, then the clock glyph if it is the clock's. `x`, `y` is the label's left-middle point. Sets its own styles. */
+export function drawOverlayLabel(c: GlyphContext, text: string, x: number, y: number, red: boolean, clock = false): void {
+  c.font = FONT;
+  c.textAlign = "left";
+  c.textBaseline = "middle";
+  c.lineJoin = "round";
+  c.lineWidth = 3;
+  c.strokeStyle = LABEL_HALO;
+  const tx = clock ? x + 15 : x;
+  c.strokeText(text, tx, y);
+  c.fillStyle = red ? ALARM : LABEL_INK;
+  c.fillText(text, tx, y);
+  if (clock) drawClockGlyph(c, x + 6, y, red ? ALARM : LABEL_INK);
+}
+
+/** A damaged cable's break icon (084 TI2, from `paintOverlay`): the red X, with sparks flickering at `time` seconds while `sparking`. */
+export function drawBreakIcon(c: GlyphContext, x: number, y: number, sparking: boolean, time: number): void {
+  c.strokeStyle = ALARM;
+  c.lineWidth = 3;
+  drawX(c, x, y, 8);
+  if (sparking) {
+    c.strokeStyle = "#fff3c9";
+    c.lineWidth = 2;
+    for (let n = 0; n < 4; n++) {
+      const a = hash01(Math.floor(time * 12) * 4 + n) * Math.PI * 2;
+      const r = 10 + hash01(n + Math.floor(time * 12)) * 8;
+      c.beginPath();
+      c.moveTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9);
+      c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      c.stroke();
+    }
+  }
+}
+
+/** The goal marker's star (084 B, shared in 084 TI2): a five-point star of outer radius `r` on a dark edge, filled warm when `lit`, else dark with a pale outline. The caller sets `globalAlpha`. */
+export function drawGoalStar(c: GlyphContext, x: number, y: number, r: number, lit: boolean): void {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const d = i % 2 === 0 ? r : r * 0.45;
+    if (i === 0) c.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    else c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  c.closePath();
+  c.lineJoin = "round";
+  c.lineWidth = 5;
+  c.strokeStyle = "rgba(10,12,18,0.9)";
+  c.stroke();
+  if (lit) {
+    c.fillStyle = WARM;
+    c.fill();
+  } else {
+    c.fillStyle = "rgba(10,12,18,0.7)";
+    c.fill();
+    c.strokeStyle = TARGET;
+    c.lineWidth = 2;
+    c.stroke();
+  }
+}
+
+/**
+ * 081 TB3: a timed breaker's ring round its icon at (x, y), `size` px across: the closed share thick and warm, the open share thin and dark (so it reads without colour), the hand where the clock stands,
+ * the seconds to the next flip, and one expanding ring at a flip (`pulse`, 0 to 1). `radiusShare` is the ring's radius as a share of `size`.
+ */
+export function drawTimerRing(c: GlyphContext, x: number, y: number, size: number, ring: TimerRing, pulse: number, radiusShare: number): void {
+  const r = size * radiusShare;
+  const top = -Math.PI / 2;
+  c.lineCap = "butt";
+  c.lineWidth = Math.max(2, size * 0.06);
+  c.strokeStyle = TIMER_OPEN_ARC;
+  c.beginPath();
+  c.arc(x, y, r, top + ring.closedEnd, top + TWO_PI);
+  c.stroke();
+  c.lineWidth = Math.max(4, size * 0.13);
+  c.strokeStyle = WARM;
+  c.beginPath();
+  c.arc(x, y, r, top, top + ring.closedEnd);
+  c.stroke();
+  const a = top + ring.hand;
+  c.lineCap = "round";
+  c.lineWidth = 2.5;
+  c.strokeStyle = LABEL_INK;
+  c.beginPath();
+  c.moveTo(x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7);
+  c.lineTo(x + Math.cos(a) * r * 1.18, y + Math.sin(a) * r * 1.18);
+  c.stroke();
+  if (ring.label !== null) {
+    c.font = FONT;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.lineJoin = "round";
+    c.lineWidth = 3;
+    c.strokeStyle = LABEL_HALO;
+    const tx = x - r * 0.95;
+    const ty = y - r * 0.95;
+    c.strokeText(ring.label, tx, ty);
+    c.fillStyle = LABEL_INK;
+    c.fillText(ring.label, tx, ty);
+    c.textAlign = "left";
+  }
+  if (pulse > 0) {
+    c.globalAlpha = pulse;
+    c.lineWidth = 3;
+    c.strokeStyle = WARM;
+    c.beginPath();
+    c.arc(x, y, r * (1.1 + 0.7 * (1 - pulse)), 0, TWO_PI);
+    c.stroke();
+    c.globalAlpha = 1;
+  }
 }
