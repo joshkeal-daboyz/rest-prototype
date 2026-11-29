@@ -29,6 +29,7 @@ import { lightModeFor, type LightModeId } from "./lighting";
 import { addSurface, applyLightMode, newLightOwners, releaseSky, setRendererMode } from "./lightrig";
 import { ARCS_AT_ONCE, arcFlashes, arcSpots, blowBolts, blowBurstDue, createFxLayer, fxSwitch, gatherTargets, newFxBolts, relightBursts, repairedFaults, sharedFx, sparkingCuts, type FxCut, type FxEmitter, type FxLamp, type FxPiece, type FxPort, type FxRoute } from "./fx";
 import { lampFlicker } from "./look";
+import { QUALITY_SETTINGS, pageQuality } from "./quality";
 import { DIM_SHARE, STREET_LIGHTS_MAX, buildingHeights, buildingGlow, dimBuildings, dimPieces, glowCardMesh, glowCards, roofOffsets, setDimWindows, lampBuildings, lightPlaces, litGlass, sceneryLamps, setBuildingGlow, setStreetLights, streetLights, targetBuildings, type BuildingGlow, type BuildingLamp, type GlowCards, type LitGlass, type StreetLights } from "./windows";
 import { WORLD_PER_METRE } from "./models";
 import { meshParts, sharedTileModels, type ModelSet } from "./models3d";
@@ -782,6 +783,10 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   // dpr=N (dev only, F0): the pixel ratio the view renders at, in place of opts.dpr.
   const devDpr = import.meta.env.DEV ? /[?&]dpr=(\d+(?:\.\d+)?)(&|$)/.exec(opts.search ?? "") : null;
   const dpr = devDpr && Number(devDpr[1]) > 0 ? Number(devDpr[1]) : opts.dpr;
+  // 084 F1: the view's own ratio is capped by the quality tier (dpr=N still overrides, for measuring); the overlay keeps `dpr`, so its labels stay sharp.
+  const quality = pageQuality();
+  const tierSet = QUALITY_SETTINGS[quality.tier];
+  const viewDpr = devDpr && Number(devDpr[1]) > 0 ? dpr : Math.min(dpr, tierSet.maxPixelRatio);
   applyLightMode(scene, gl, lightId0, owners);
 
   // The frame: the district, its four streets and the job's places and wires (081 E3), not every pole in the city.
@@ -870,7 +875,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     if (litCards.mesh) next.group.add(litCards.mesh);
     // 081 L3: a few dim windows in the dead city, set once at build, never on a job lamp's building.
     setDimWindows(next.buildings, dimPieces(dimBuildings(next.buildings.draws, (k) => (roots.get(k) ? meshParts(roots.get(k)!).length : 0)), DIM_SHARE, plan.options.seed, new Set(lampsOf.keys())));
-    const max = Number.isFinite(lightsWanted) ? Math.min(lightsWanted, STREET_LIGHTS_MAX) : STREET_LIGHTS_MAX;
+    const max = Math.min(Number.isFinite(lightsWanted) ? lightsWanted : tierSet.streetLightsMax, STREET_LIGHTS_MAX);
     const places = lightPlaces(plan, lampsOf.keys(), max);
     if (places.length >= max && lightPlaces(plan, lampsOf.keys(), Infinity).length > places.length) console.warn(`street lights: more lit-able buildings than the cap of ${max}; the first ${max} get a light`);
     pool = streetLights(places, S, Number.isFinite(lightsWanted) ? Math.max(0, lightsWanted - places.length) : 0);
@@ -1079,7 +1084,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     const h = Math.max(canvas.clientHeight, 1);
     size.width = w;
     size.height = h;
-    gl.setPixelRatio(dpr);
+    gl.setPixelRatio(viewDpr);
     gl.setSize(w, h, false);
     rig.resize(w, h, insets);
     overlayLayer?.resize();
@@ -1516,7 +1521,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         perfMs[perfFrames++] = performance.now() - t0;
         if (perfFrames === PERF_FRAMES) {
           const sorted = Float64Array.from(perfMs).sort();
-          console.info(`perf=1 (${perfLabel}): ${gl.info.render.calls} draw calls, ${gl.info.render.triangles} triangles, ${gl.info.programs?.length ?? 0} programs, median frame ${sorted[PERF_FRAMES >> 1]!.toFixed(2)} ms (CPU, draw call to render end), after ${PERF_FRAMES} frames, fx=${fxMode === "all" ? "all: every cut sparks whatever its state (measure only)" : fxMode} (${fx?.alive() ?? 0} particles; ${fx?.peaks() ?? "none"})`);
+          console.info(`perf=1 (${perfLabel}): quality=${quality.tier} (${quality.reason}; ${quality.renderer ?? "renderer hidden"}), ${pool?.lights.length ?? 0} street lights, ${gl.info.render.calls} draw calls, ${gl.info.render.triangles} triangles, ${gl.info.programs?.length ?? 0} programs, median frame ${sorted[PERF_FRAMES >> 1]!.toFixed(2)} ms (CPU, draw call to render end), after ${PERF_FRAMES} frames, fx=${fxMode === "all" ? "all: every cut sparks whatever its state (measure only)" : fxMode} (${fx?.alive() ?? 0} particles; ${fx?.peaks() ?? "none"})`);
           const gaps = Float64Array.from(perfGap).sort();
           console.info(`perf=1 (${perfLabel}) whole frame: median interval between draw calls ${gaps[PERF_FRAMES >> 1]!.toFixed(2)} ms (includes GPU waits and the overlay), canvas ${canvas.width} x ${canvas.height} px, pixel ratio ${gl.getPixelRatio()}`);
           console.info(`perf=1 (${perfLabel}) ${perfFamilies()}`);

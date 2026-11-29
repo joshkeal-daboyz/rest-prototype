@@ -1,7 +1,7 @@
 # 084 · First play: generic building names, the old puzzles out, a goal marker, an idle pulse, first-time labels, a guided start, teaching traps and a tips box
 
 owner: per section (lead-architect, ui, puzzle-designer, renderer, grid-simulator, interaction; see Sections)
-status: approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Re-cut the same day for his answers below (sections M1 to M6 added; A3 and A4 widened). Re-cut again on 28 Nov 2026: section T (the tips box, Josh's request below) and A1b (the conversion drops `guide` and `tips`, a gap D1's builder found) added; E2a and E2b widened for their tips; A5 re-cut for `tools/check.test.ts:255` (A3's review); A3's city note named `city-two-ways-round.city.md`, as built. T, A1b and the E2 and A5 changes approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"); T-1 to T-3 answered (section T). Re-cut again on 28 Nov 2026 for icons in the tips box (subsection TI: TI1 to TI4 added; T2a, E2a and E2b now wait on TI1 and write icon tokens). TI approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Two answers for B the same day, recorded in section B: markers never under the HUD, and the frame cost measured when Josh is back. The same day, "power source" not "feed" in player-facing text (Josh, on a card: "Power source (Recommended)"; section T's rules, and the wording of C, D1, E1, T2a and E2; T2a widened to reword D1's guide steps). Re-cut again on 28 Nov 2026: section W (the HUD's "Powersource" becomes "Power source"; Josh, on a card: "Two words (Recommended)"). Re-cut again on 28 Nov 2026 for TI3's browser check: TI2b added (the reading icons drawn at the overlay's label size, in a box as wide as the text; Josh, on a card: "Widen them (Recommended)"), TI3 gains criterion 4 and waits on TI2b, and TI3's drawer is named as built (`mountTipsBox`'s third parameter, not `UIDeps.drawTipIcon`). TI2b approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)").
+status: approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Re-cut the same day for his answers below (sections M1 to M6 added; A3 and A4 widened). Re-cut again on 28 Nov 2026: section T (the tips box, Josh's request below) and A1b (the conversion drops `guide` and `tips`, a gap D1's builder found) added; E2a and E2b widened for their tips; A5 re-cut for `tools/check.test.ts:255` (A3's review); A3's city note named `city-two-ways-round.city.md`, as built. T, A1b and the E2 and A5 changes approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"); T-1 to T-3 answered (section T). Re-cut again on 28 Nov 2026 for icons in the tips box (subsection TI: TI1 to TI4 added; T2a, E2a and E2b now wait on TI1 and write icon tokens). TI approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Two answers for B the same day, recorded in section B: markers never under the HUD, and the frame cost measured when Josh is back. The same day, "power source" not "feed" in player-facing text (Josh, on a card: "Power source (Recommended)"; section T's rules, and the wording of C, D1, E1, T2a and E2; T2a widened to reword D1's guide steps). Re-cut again on 28 Nov 2026: section W (the HUD's "Powersource" becomes "Power source"; Josh, on a card: "Two words (Recommended)"). Re-cut again on 28 Nov 2026 for TI3's browser check: TI2b added (the reading icons drawn at the overlay's label size, in a box as wide as the text; Josh, on a card: "Widen them (Recommended)"), TI3 gains criterion 4 and waits on TI2b, and TI3's drawer is named as built (`mountTipsBox`'s third parameter, not `UIDeps.drawTipIcon`). TI2b approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Re-cut on 29 Nov 2026 for section F, the placeholder, on Alice's answer relayed by Josh in his words: "She has a 5 year old msft surface 128GB. Not the pro version." F becomes F1, F2a, F2b (renderer) and F3 (ui), aimed at a Surface Go 2 class machine, with open questions F-1 to F-6; core gains `src/core/quality.ts`. F approved (G1, Josh, 29 Nov 2026, on a card: "Approve (Recommended)"); F-3, F-5 and F-6 answered on cards the same day, F-4 settled by the main session (section F's open questions); F-1 and F-2 stay open, for Alice.
 branch: `ticket/084-first-play` holds this cut (this file, `src/core/onboarding.ts`, the `guide` field on `CityPuzzle`, and two rows of `tickets/rules-coverage.md`). One branch per pull request: `ticket/084<x>-<slug>`, from `main`.
 
 ## Josh's answers (28 Nov 2026, on cards, relayed by the main session)
@@ -24,7 +24,7 @@ A first-time playtester, new to this kind of game, played series v1 (probably th
 2. **Finding the goal:** "Marker over building (Recommended)": a floating icon and name over each goal building that pulses until lit, plus an edge-of-screen arrow when it is off screen. (Section B.) And, in his words: "I think that the names should be generic for now. Part of the problem is that the buildings don't currently look like the titles. Building 1, 2 & 3 would be less confusing." (Section A.)
 3. **Clickable:** "Idle pulse (Recommended)". Breakers and switches get a soft ring or pulse before any hover. (Section B.)
 5. **Tutorials:** "Both (Recommended)": step-by-step guidance for s01 to s03 (point at the control, explain, let the player try), and s04 to s10 re-laid so each has a tempting wrong move that visibly fails, with the prompt saying why (for example "Too much load: 4 of 3"). The re-lay is puzzle-designer work, run on model Fable 5.2. Josh, 26 Nov 2026: 1 to 10 "are literally just to teach you the basics". (Sections D and E.)
-6. **Performance:** "Ask Alice first (Recommended)". Nothing is built yet. (Section F, a placeholder.)
+6. **Performance:** "Ask Alice first (Recommended)". Her answer, relayed by Josh on 29 Nov 2026: "She has a 5 year old msft surface 128GB. Not the pro version." (Section F, re-cut that day; approved, G1, Josh, 29 Nov 2026, on a card: "Approve (Recommended)".)
 - **Generic names:** "All 25 series puzzles + remove the old puzzles." Every goal and prompt in s01 to s25 uses Building 1, 2, 3, numbered per puzzle. (Section A.)
 
 ## What exists (read at 24e6e2b)
@@ -95,7 +95,10 @@ Per puzzle, from the city file alone: the `target` lamps first, in `target` orde
 | 27 | M5 · Renderer tests off the panels | renderer | A3 merges; beside B to E | 1 rewritten |
 | 28 | M6 · The schematic panels go | puzzle-designer | A6 and M1 to M5 merge (may share A6's PR) | 0 |
 | 29 | W · The HUD says "Power source" (added 28 Nov 2026) | lead-architect | Josh's card. Beside everything; E1 rewrites three of the same `feeds.test.ts` cases and the `logic.test.ts` brownout case, so whichever merges second merges `main` first | 25 rewritten (strings only; see W) |
-| — | F · Performance | renderer (expected) | Alice's answer | placeholder: no criteria, no build |
+| 30 | F1 · The low tier: pixels, antialias and lights, chosen for her (re-cut 29 Nov 2026) | renderer | G1 on F | 2 added |
+| 31 | F2a · The other instancers cull in chunks (081 F2, as cut) | renderer | F1 merges; G1 on F | 1 added, at most 4 rewritten |
+| 32 | F2b · The low tier draws the city within reach | renderer | F2a merges; F-5 answered | 1 added |
+| 33 | F3 · A Graphics setting and a frame readout in the game | ui | F1 merges; F-6 answered. Beside F2a and F2b | 2 added |
 
 Thirty pull requests, 58 cases in all (20 added, 38 rewritten), none over 6 except W (25 rewritten, expected strings only; see W's count). The PR column is the build order, renumbered on 28 Nov 2026 for A1b and T, and again for TI; the section ids do not change. On s01 to s03 a new player meets, in this order: the tips box (T3), then the guide (D2) when the box closes, then C's callouts once the guide ends. M1 to M5 only change which file a test reads, so they run beside B to E and block none of them; only A6 and M6 (deletions) wait on them. A, B and the guide types are what the later sections code against, which is why A1 and B come first. The order changes the request's in one place: the old-puzzle removal is four small PRs (A3 to A6), not one, because the P0 fixture and the title read files in three owners' folders, and a PR has one owner.
 
@@ -485,13 +488,128 @@ Josh, 28 Nov 2026, on a card: "Two words (Recommended)", asked whether the HUD's
 
 ---
 
-### F · Performance (placeholder; renderer expected). No branch until Alice answers
-Josh: "Ask Alice first (Recommended)". Nothing is built. The main session asks Alice, through Josh: the device (laptop or desktop, its make, its graphics if known), the operating system, the browser and its version, whether she played the itch.io page, which stages were slow, whether it is slow all the time or only when the camera moves, and the window size. When the answer is in, the architect re-cuts F with real criteria (likely the renderer, reading 081 F's `perf=1` numbers against her device class).
+### F · Performance on Alice's machine (re-cut 29 Nov 2026). Four PRs: F1 and F2a, F2b (renderer), F3 (ui); two measurements by the main session, M3a and M3b. **Approved** (G1, Josh, 29 Nov 2026, on a card: "Approve (Recommended)")
+Josh, 28 Nov 2026: "Ask Alice first (Recommended)". Her answer, relayed by Josh on 29 Nov 2026, in his words: **"She has a 5 year old msft surface 128GB. Not the pro version."** Still unknown, and not assumed below: her browser, which stages were slow, whether it is slow all the time or only when the camera moves, and her window size (open questions F-1 and F-2). F1 needs none of them.
+
+**The device the cut assumes (the architect's reading).** A **Surface Go 2** (2020), 128 GB: the 8 GB model, with a Pentium Gold 4425Y or Core m3-8100Y, **Intel UHD Graphics 615**, and a 10.5" 1920 x 1280 screen at 150 % (device pixel ratio 1.5, about 1280 x 853 CSS px, nearer 1280 x 720 inside a maximised browser). Why: five years old is 2020 or 2021; "not the pro version" names the Surface whose familiar sibling is the Pro, which is the Go tablet; and 128 GB is the Go 2's usual model. The Go 3 (2021: Pentium 6500Y or i3-10100Y, the same UHD 615 and screen) is the same class and gets the same tier. The Surface Laptop Go (2020: i5-1035G1, "Intel UHD Graphics", 12.4" 1536 x 1024, ratio 1.25 to 1.5) is a step faster and is covered too. The cut aims at the slowest of the three: two cores at 1.7 GHz and 24 execution units of graphics sharing the system's memory.
+- **What follows from that.** A Go 2 ships with Windows in S mode, which runs Edge only unless she switched out of it, so Edge is likely (F-1 asks). Chromium reports `navigator.deviceMemory` as at most 8, so her 8 GB machine reads 8 and a memory check alone would not catch her. The **GPU renderer string** does: Edge and Chrome give "ANGLE (Intel, Intel(R) UHD Graphics 615 ... Direct3D11 ...)".
+
+**What her machine is asked to draw (081 F's numbers, `docs/design/081-F-measurements.md`).** At the puzzle's opening view on Josh's PC (P0, pane emulated at 1287 x 1178) the city draws about **1,845 draw calls, 7.6 M triangles and 16 programs**, on a 1930 x 1767 canvas at ratio 1.5 with antialias, lit by up to **32 point lights** (081 L2). The CPU median is 9.4 ms and the frame sits at the 60 Hz vsync. On Josh's PC the frame is bound by draw calls, not pixels (M1: 2.5 times the pixels added 0.7 ms). On a 2-core 1.7 GHz Pentium the same calls cost roughly three to four times the CPU, about 30 to 40 ms. 7.6 M triangles a frame is far past what UHD 615 draws at 30 fps. At ratio 1.5 with antialias, every pixel also loops over 32 lights. So every cost is over for her class: the calls and triangles (F2a, F2b), and the pixels and lights (F1). This is the architect's estimate; F-3 sets the bar from it.
+
+**What exists to build on.**
+- `perf=1` (dev only) logs, 300 frames after the models load and again after the Relight: draw calls, triangles, programs, the CPU median (draw call to render end), the whole-frame median (between draws, so GPU waits and the overlay count), the canvas size and pixel ratio, and calls and triangles per family (081 F0).
+- Dev switches: `dpr=N` renders at ratio N; `fx=0` turns the effects off; `lights=N` fills the street-light pool.
+- Shadows are already off in both light modes (`lighting.ts`). There is no post-processing.
+- Antialias is `true` in `glForCanvas` (`title3d.ts`), fixed when the context is made. The pixel ratio is `min(devicePixelRatio, 2)` (`renderer.ts`, `title3d.ts`), and the overlay draws at the same ratio.
+- Building pieces are instanced in 60 m chunks (081 F1a), so they cull by chunk. The street tiles, dressing, furniture and traffic, interior and circuit instancers are one per key for the whole city, so they never cull. 081 F2 was cut to fix that but not built, because M2 met the bar on Josh's PC.
+
+**How Josh measures for her machine on his PC (the protocol for M3a and M3b).** The pane has no CPU throttling and his PC has no UHD 615, so the measurement is of the counts that do not depend on the machine, with his PC's time as a ceiling:
+- the pane emulated to her browser's inside, **1280 x 720**; `quality=low`, and for comparison `quality=high&dpr=1.5` (her ratio);
+- `perf=1` before power and after the Relight, on **`s06-behind-the-fuse`** (where she got lost) and **`city-two-ways-round`** (P0, so the rows continue 081's note); a fresh load per run, the pane in view, two loads each;
+- the rows: draw calls, triangles, programs, canvas pixels, point lights, CPU median and whole frame, added to `docs/design/081-F-measurements.md` under a new "084 F" heading;
+- no integrated-graphics run: Josh's PC has only an NVIDIA GeForce RTX 3080 (F-4, settled 29 Nov 2026 by the main session);
+- the true check is hers: F3's frame readout in the itch build, read by Alice (F-2).
+
+**The bar for the low tier (F-3; the architect's starting point, Josh may move it).** At the opening view of s06 and of P0, 1280 x 720, `quality=low`, before power and after the Relight:
+- the canvas at most 1280 x 720 px (ratio 1, no antialias), and at most **8** point lights;
+- at most **800** draw calls and at most **3.0 M** triangles;
+- no program compiled between the first frame after the models load and the end of the Relight;
+- Josh's PC's CPU median at most **8 ms**: a quarter of a 33 ms (30 fps) frame, allowing her CPU to be four times slower.
+
+The high tier keeps 081's bar and its look.
+
+**Stop rule.** If the low tier is over any count after F2b, the builder stops and reports the rows ("stop 084 F2b"). It does not drop dressing, shorten the reach past F2b's rule, change materials or move the camera to pass. The main session takes the rows to Josh; the next levers (props dropped in the low tier, a cheaper material in the low tier) are his to choose.
+
+**Order.**
+| PR | Section | Owner | After | Cases |
+| --- | --- | --- | --- | --- |
+| F1 | The low tier: pixels, antialias and lights, chosen for her | renderer | G1 on F | 2 added |
+| — | M3a: the protocol above, `main` against F1's branch | main session | F1 built, before it merges | |
+| F2a | The other instancers cull in chunks (081 F2, as cut) | renderer | F1 merges (both edit `cityview.ts`); G1 on F | 1 added, at most 4 rewritten |
+| F2b | The low tier draws the city within reach | renderer | F2a merges; F-5 answered | 1 added |
+| — | M3b: the protocol above, against the bar | main session | F2b built, before it merges | |
+| F3 | A Graphics setting and a frame readout in the game | ui | F1 merges; F-6 answered. Beside F2a and F2b | 2 added |
+
+No rule of the GDD, the grid or the city grammar changes, so there is no `pipeline-designer` pre-check and no `tickets/rules-coverage.md` row moves. No stage, city number or puzzle file changes. No new dependency.
+
+#### F1 · The low tier: pixels, antialias and lights, chosen for her (renderer). Branch `ticket/084f1-quality-tier`, after G1 on F
+**Goal.** On a Surface Go class machine the game picks the low tier by itself: the city renders at ratio 1 with no antialias and at most 8 street lights, and otherwise looks the same. On Josh's PC it stays the high tier, unchanged. `quality=low` or `quality=high` in the address forces either, in every build.
+
+**How (the architect's choice).** A new `src/render3d/quality.ts`, against `src/core/quality.ts` (in core now):
+- `chooseQuality(signals: QualitySignals): QualityChoice`, pure. The first match wins: `address`, then `saved`, then `gpu` (the renderer string matches `LOW_GPU`), then `memory` (`deviceMemoryGb` at most 4); otherwise `high`, reason `default`. `LOW_GPU` matches Intel "UHD Graphics" and "HD Graphics" (not "Iris"), the software renderers (SwiftShader, llvmpipe, Microsoft Basic Render Driver) and the mobile GPUs (Mali, Adreno, PowerVR).
+- `qualityFromAddress(search): QualityTier | null` reads `QUALITY_PARAM` in every build.
+- `qualitySignals(search, saved): QualitySignals`: the address, the renderer string from a throwaway 1 x 1 WebGL context (`WEBGL_debug_renderer_info`'s `UNMASKED_RENDERER_WEBGL` where offered, else `RENDERER`; then `WEBGL_lose_context`), and `navigator.deviceMemory`. No WebGL: renderer null.
+- `initPageQuality(saved: QualityTier | null): QualityChoice` chooses once per page and keeps it; `pageQuality()` returns it, choosing with `saved` null if nothing called `initPageQuality` first. Both are exported from `src/render3d/index.ts` for F3.
+- `QUALITY_SETTINGS: Record<QualityTier, { maxPixelRatio: number; antialias: boolean; streetLightsMax: number }>`: high is `{ 2, true, STREET_LIGHTS_MAX }` (today's values), low is `{ 1, false, 8 }`.
+
+**Acceptance criteria.**
+1. [ ] **The choice.** `chooseQuality` applies the order above. **test**: 1 case, a table:
+   - an address `low` beats a saved `high` and a desktop GPU string; a saved `low` beats a desktop GPU string;
+   - with neither, Edge's Surface Go 2 string `ANGLE (Intel, Intel(R) UHD Graphics 615 (0x0000591E) Direct3D11 vs_5_0 ps_5_0, D3D11)` is `low` / `gpu`, and a Laptop Go string `ANGLE (Intel, Intel(R) UHD Graphics (0x00008A56) Direct3D11 vs_5_0 ps_5_0, D3D11)` is `low` / `gpu`;
+   - an `Intel(R) Iris(R) Xe Graphics` string and an NVIDIA GeForce string are `high` / `default`;
+   - a null string with `deviceMemoryGb` 4 is `low` / `memory`; a null string with 8 is `high` / `default`.
+2. [ ] **The address switch.** `qualityFromAddress` reads `quality=low` and `quality=high` and nothing else. **test**: 1 case: `?quality=low` is low, `?puzzle=s06&quality=high` is high, and `?quality=LOW` (exact values only), `?quality=` and no switch are null.
+3. [ ] **The tier is applied wherever a context or a ratio is made.**
+   - `glForCanvas` makes its context with `QUALITY_SETTINGS[pageQuality().tier].antialias`.
+   - The play view (`createCityPlayRenderer3d`) and the title (`createTitleView`) cap their ratio at the tier's `maxPixelRatio`. The dev `dpr=N` switch still overrides it, for measuring.
+   - The street-light pool holds `min(lights=N, or else the tier's streetLightsMax; STREET_LIGHTS_MAX)` lights, made at build, so no program compiles in play.
+   - The overlay's Canvas 2D keeps the device's ratio (capped at 2, as today), so labels and icons stay sharp on her screen.
+   - The asset viewer and the dev routes (`city=plan`, `city=tiles`, `assemble`) are unchanged.
+
+   **no test**: values passed through existing paths; checked in criterion 5.
+4. [ ] **`perf=1` names the tier.** Its first line adds `quality=<tier> (<reason>; <renderer string, or "renderer hidden">)` and the number of street lights made. **browser**.
+5. [ ] **Seen, and measured (M3a).** On Josh's PC, `s06-behind-the-fuse`: with no switch, the HUD, overlay and city look as on `main`, and `perf=1` says `quality=high (default; ...)`. With `quality=low` the city's edges are softer, the overlay's labels are still sharp, at most 8 street lights are made, and no program compiles after the first frame. The builder reports `perf=1`'s lines for both at 1280 x 720; the main session adds the M3a rows (the protocol above). **browser**.
+
+**Count.** 2 added, in a new `src/render3d/quality.test.ts` (under 2 s; the cases import no Three).
+
+**Files.** New `src/render3d/quality.ts` and `quality.test.ts`; `src/render3d/index.ts` (the export); `src/render3d/title3d.ts` (`glForCanvas` and `createTitleView`'s ratio only); `src/render3d/cityview.ts` (the ratio, the street-light pool's size and the `perf=1` line only; today one `dpr` feeds both `gl.setPixelRatio` and the overlay, so the view's ratio is split from the overlay's, which keeps `opts.dpr`; not `jobFrame`, the live layer or the FX); `src/render3d/renderer.ts` (only if the ratio is capped there instead). **Must not:** `windows.ts` (`STREET_LIGHTS_MAX` stays 32), `lighting.ts`, `lightrig.ts`, `plan3d.ts`, `src/core/` (the types are in), `src/ui/`, `src/main.ts`. If the saved setting needs `main.ts`, that is F3's.
+
+#### F2a · The other instancers cull in chunks (renderer). Branch `ticket/084f2a-chunked-instancers`, after F1 merges
+This is 081 F2 as it was cut on 24 Nov 2026 (its goal, how, criteria 1 and 2, and files). It was not built then because M2 met the high bar on Josh's PC. It is needed now because F2b's reach can drop only what is chunked: today the dressing alone is about 2.1 M triangles behind one bounding sphere per key. Read 081 F2's text with these changes:
+- `chunk_m` is passed in **both tiers**, so the high tier also stops drawing street-tile, dressing, furniture and circuit chunks outside the view. The look does not change.
+- 081's criterion 3 ("The bar") is replaced by **fewer triangles, few more calls.** The builder reports `perf=1` at 1287 x 1178 on P0, high tier, before power, against `main`: triangles lower, and draw calls at most `main`'s + 10 % (each key now draws once per chunk in view, so a small rise is expected). Over 10 %, the builder stops and reports ("stop 084 F2a"); it does not grow the chunk to pass. **browser**.
+
+**Count.** 1 added, at most 4 rewritten (the builder lists them).
+
+**Files.** As 081 F2: `src/render3d/tilecity3d.ts`, `models3d.ts` (`dressGroup`), `circuitdraw.ts` (`circuitGroup`), `plan3d.ts` and `cityview.ts` (passing `chunk_m`), and their tests. **Must not:** `quality.ts`, `windows.ts`, everything outside `src/render3d/`.
+
+#### F2b · The low tier draws the city within reach (renderer). Branch `ticket/084f2b-low-reach`, after F2a merges and F-5 is answered
+**Goal.** In the low tier only the chunks within a reach of where the camera looks are drawn, and a night fog hides the edge, so her machine draws the district and its surroundings, not the whole 6 x 6 city. Nothing the puzzle needs is ever cut. The high tier is unchanged. (Written for F-5's recommended answer; another answer re-cuts F2b.)
+
+**How (the architect's choice).** `QUALITY_SETTINGS` gains `reachM: number`: high `Infinity`, low **120** (about two blocks with their streets beyond the district). `reachVisible(chunks, target, reachM, keep)` sets each chunk instancer's `visible`: a chunk is drawn if its bounding sphere comes within `reachM` of the camera's look-at point on the ground, or if it meets `keep` (the puzzle's `jobFrame` box), whatever the distance. It runs when the camera moves (pan, zoom, recentre), not every frame. In the low tier the scene gets a `Fog` in the night background's colour, from `0.6 x reachM` to `reachM` beyond the look-at distance, set through one optional argument of `applyLightMode` (the rig owns fog). The furthest zoom-out (081 E5, 1.5 times the district's distance) stays inside the reach.
+
+**Acceptance criteria.**
+1. [ ] **Within reach, or the puzzle's.** **test**: 1 case, on a fixture of four chunk spheres and a `keep` box: a chunk near the target is drawn; one beyond the reach is hidden; one beyond the reach that meets `keep` is drawn; with `reachM` `Infinity` all four are drawn.
+2. [ ] **The edge is fogged, in the low tier only.** With `quality=low` the far blocks fade into the night colour and no hard edge shows at the opening or at the furthest zoom-out. With `quality=high` there is no fog, as on `main`. **browser**.
+3. [ ] **The bar (M3b).** The builder reports the protocol's rows on s06 and P0 at 1280 x 720, `quality=low`, before power and after the Relight, and the main session checks them against F-3's bar. Over any count, the stop rule applies. **browser**.
+4. [ ] Josh plays s06 with `quality=low`: every goal building, control, fault and wire of the puzzle is drawn, at the opening and when panned to the district's edge. **browser**.
+
+**Count.** 1 added.
+
+**Files.** `src/render3d/quality.ts` (`reachM`, `reachVisible`) and `quality.test.ts`; `src/render3d/cityview.ts` (calling it when the camera moves, and the fog argument); `src/render3d/lightrig.ts` (`applyLightMode`'s optional fog only). **Must not:** `lighting.ts`'s modes, `tilecity3d.ts`'s rig and zoom limits, `plan3d.ts`, `src/ui/`, `src/main.ts`, `src/core/`.
+
+#### F3 · A Graphics setting and a frame readout in the game (ui). Branch `ticket/084f3-graphics-setting`, after F1 merges and F-6 is answered
+**Goal.** Alice, or anyone, can switch between "Fast" and "Sharp" graphics in the game and see the frame rate, with no address switch. The itch.io page runs the game in an iframe, so `quality=` on the itch page's address never reaches it. (Written for F-6's recommended answer.)
+
+**How (the architect's choice).**
+- A "Graphics" row in the sound popover (`src/ui/controls.ts` and its DOM in `src/ui/index.ts`): "Auto (Fast)" or "Auto (Sharp)" (naming the tier chosen, from `pageQuality()`), "Fast" and "Sharp".
+- The choice is stored under `QUALITY_STORAGE_KEY`: `"low"`, `"high"`, or removed for Auto. `main.ts` reads it and calls `initPageQuality(saved)` before any view or title is made. A change reloads the page, because antialias is fixed when the context is made; the row says so.
+- Beside it, "Show frame rate" (off by default, kept under its own key in `src/ui/`): a small corner readout of the frames per second, from the median of the last 60 intervals of `main.ts`'s frame loop, updated twice a second.
+
+**Acceptance criteria.**
+1. [ ] **The saved choice.** `readQuality(storage)` returns `"low"`, `"high"` or null (Auto) and ignores anything else, using `isQualityTier`; `writeQuality(storage, tier | null)` stores or removes it; a storage that throws reads as null. **test**: 1 case.
+2. [ ] **The readout's number.** `frameRate(intervalsMs)` is 1000 over the median interval, and 0 for none. **test**: 1 case.
+3. [ ] **Before any view.** `main.ts` calls `initPageQuality` with the saved choice before the splash's backdrop is made, so the title and the play view share one tier. **no test**: one call, checked in criterion 4.
+4. [ ] **Seen, in the itch build.** Serve the itch build with `npx vite preview` (083 A's criterion 5 route). Choose Fast: the page reloads and the city is softer. "Show frame rate" puts a number in a corner, where it covers neither the HUD, the goal list nor a marker. Auto again brings back the chosen tier. **browser**.
+
+**Count.** 2 added.
+
+**Files.** `src/ui/` (the settings row and its helpers, in `controls.ts` and `index.ts` or a new file) and its test; `src/main.ts` (the `initPageQuality` call, the reload, the readout's frame intervals). **Must not:** `src/render3d/`, `src/core/`. `src/ui/` never imports `src/render3d/`: `main.ts` calls `initPageQuality` and passes the chosen tier to the ui, as it fills the tips box's drawers (TI3).
 
 ---
 
 ## Files
-Per section, above (M1 to M6 included). This cut: `tickets/084-first-play.md`, `src/core/onboarding.ts` (new: `SymbolKind`, `SymbolAnchor`, `GuideUntil`, `GuideStep`, `GUIDE_TEXT_MAX`), `src/core/citycircuit.ts` (`CityPuzzle.guide?`), `src/core/index.ts` (the export), `tickets/rules-coverage.md` (two rows). The re-cut of 28 Nov 2026 (T, A1b): this file, `src/core/onboarding.ts` (adds `PuzzleTips`, `TIPS_TITLE_MAX`, `TIPS_LINE_MAX`, `TIPS_MAX_LINES`), `src/core/citycircuit.ts` (`CityPuzzle.tips?`), `tickets/rules-coverage.md` (the Relight row names 084 T3). The TI re-cut (28 Nov 2026): this file and `src/core/onboarding.ts` (adds `TipIcon`, `TIP_ICONS`, `TipLinePart`, `TIPS_ICONS_PER_LINE`).
+Per section, above (M1 to M6 included). This cut: `tickets/084-first-play.md`, `src/core/onboarding.ts` (new: `SymbolKind`, `SymbolAnchor`, `GuideUntil`, `GuideStep`, `GUIDE_TEXT_MAX`), `src/core/citycircuit.ts` (`CityPuzzle.guide?`), `src/core/index.ts` (the export), `tickets/rules-coverage.md` (two rows). The re-cut of 28 Nov 2026 (T, A1b): this file, `src/core/onboarding.ts` (adds `PuzzleTips`, `TIPS_TITLE_MAX`, `TIPS_LINE_MAX`, `TIPS_MAX_LINES`), `src/core/citycircuit.ts` (`CityPuzzle.tips?`), `tickets/rules-coverage.md` (the Relight row names 084 T3). The TI re-cut (28 Nov 2026): this file and `src/core/onboarding.ts` (adds `TipIcon`, `TIP_ICONS`, `TipLinePart`, `TIPS_ICONS_PER_LINE`). The F re-cut (29 Nov 2026): this file, new `src/core/quality.ts` and its export in `src/core/index.ts`.
 
 ## Interfaces
 - **In core now (this cut):** `src/core/onboarding.ts` as listed, exported from `src/core/index.ts`; `CityPuzzle.guide?: readonly GuideStep[]`. Typechecked (`npx tsc --noEmit`, clean). The validator for `guide` and `buildingNames` are A1's, after G1.
@@ -505,6 +623,8 @@ Per section, above (M1 to M6 included). This cut: `tickets/084-first-play.md`, `
 - **Added by TI2b, in the renderer's files:** `tipIconWidth(c: GlyphContext, kind: TipIcon, size: number): number` in `src/render3d/tipicon.ts`; `drawTipIcon`'s signature does not change.
 - **Added by TI3 (as built, re-cut 28 Nov 2026):** `DrawTipIcon = (c: CanvasRenderingContext2D, kind: TipIcon, size: number) => void` in `src/ui/onboarding.ts`, taken as the optional third parameter of `mountTipsBox(root, tips, drawTipIcon?)`, not `UIDeps.drawTipIcon`: `mountUI` never mounts the tips box (TI3's review agreed). Criterion 4 adds an optional fourth parameter, `tipIconWidth?: (c: CanvasRenderingContext2D, kind: TipIcon, size: number) => number`. `main.ts` fills both from the renderer; `TIP_ICON_PX`, `TIP_ICON_WORDS` and `tipLineView` in `src/ui/onboarding.ts`. The ui never imports `src/render3d/`. No new event, no new dependency.
 
+- **In core now (the F re-cut, 29 Nov 2026):** `src/core/quality.ts`, exported through `src/core/index.ts`: `QualityTier` (`"low" | "high"`), `QUALITY_TIERS`, `QUALITY_PARAM` (`"quality"`), `QUALITY_STORAGE_KEY` (`"rest-circuits.quality.v1"`), `QualityReason`, `QualitySignals`, `QualityChoice`, and the guard `isQualityTier`. Typechecked (`npx tsc --noEmit`, clean). `chooseQuality`, `qualityFromAddress`, `qualitySignals`, `initPageQuality`, `pageQuality` and `QUALITY_SETTINGS` are F1's, in `src/render3d/quality.ts`; `reachVisible` and `reachM` are F2b's; `readQuality`, `writeQuality` and `frameRate` are F3's, in `src/ui/`. No new event. **No new dependency**: `WEBGL_debug_renderer_info`, `WEBGL_lose_context` and `Fog` are the browser's and Three's.
+
 ## Open questions (for Josh)
 The first four were answered or settled on 28 Nov 2026 (see *Josh's answers* at the top): 1 "It goes too (Recommended)"; 2 "Remove them too"; 3 not asked, his earlier "Idle pulse (Recommended)" stands, breakers and switches only; 4 "Replace (Recommended)".
 
@@ -517,3 +637,11 @@ Section T: closed on 28 Nov 2026, on cards (see the top of section T): T-1, s09 
 Section TI2b: none; Josh answered the finding on a card ("Widen them (Recommended)", recorded in TI2b).
 
 Section TI: none. The token form, the kinds and each kind's look are the architect's calls, written above; Josh tunes the looks by eye in TI3's browser check.
+
+**Section F (re-cut 29 Nov 2026).** Recommended answers first. F1 can start on G1 alone; none of these blocks it. G1 on F: Josh, 29 Nov 2026, on a card: "Approve (Recommended)".
+- **F-1, her browser and Windows.** Not known. Ask Alice: Settings > System > About (the model name, to confirm Surface Go 2), and the browser she played in (Edge, Chrome, Firefox). Recommended: "Ask her, build F1 meanwhile". **Open**: a question for Alice; Josh will relay it. F1's choice works in Edge and Chrome from the GPU string; if she uses Firefox and it hides the string, she still gets `high` until F3 lets her pick Fast.
+- **F-2, which stages were slow, and all the time or only when the camera moves.** Not known. **Open**: a question for Alice; Josh will relay it. Recommended: "Ask her after F3, with the frame readout": send her the next itch build, ask her to turn on "Show frame rate" and read the number on s01 and s06, standing still and while panning. A number from her machine is worth more than her memory of the first play, and the cut does not depend on the answer: if it is slow only while panning, M3b's rows still hold and the main session looks at the overlay's repaint next.
+- **F-3, the low tier's bar.** At the opening view, 1280 x 720, `quality=low`: at most 800 draw calls, 3.0 M triangles, 8 point lights, a 1280 x 720 canvas, no program in play, and Josh's PC's CPU median at most 8 ms. Recommended: "Use it as the starting point" (an estimate for UHD 615 at 30 fps; Josh may move it after M3a or after Alice's numbers). **Answered** 29 Nov 2026, Josh, on a card: "Use it as a start (Recommended)".
+- **F-4, Josh's PC as her GPU.** If his PC has integrated graphics, Windows Settings > System > Display > Graphics can set Edge to "Power saving", and the main session repeats M3a and M3b there. Recommended: "Check once": a minute in Settings; if there is no integrated GPU, the protocol stands as it is. **Settled** 29 Nov 2026 by the main session, not Josh: his PC shows only an NVIDIA GeForce RTX 3080 (the i7-7700K's integrated graphics is not enabled), so there is no built-in graphics to run Edge on. The integrated-graphics run is dropped; the protocol otherwise stands.
+- **F-5, the far city in the low tier (F2b).** Options: "Fade past a reach, low tier only (Recommended)": the blocks more than about 120 m from where the camera looks fade into the night, the puzzle's district is never cut, the high tier is unchanged. "Keep the whole city drawn": F2b is not built, and her machine likely stays under 30 fps. "Drop small props in the low tier": benches, bins and signs go everywhere, buildings and streets stay. **Answered** 29 Nov 2026, Josh, on a card: "Fade past a reach (Recommended)". F2b stands as written.
+- **F-6, a Graphics setting and a frame readout in the game (F3).** The itch page runs the game in an iframe, so `quality=low` on the itch address never reaches it. Options: "Add both, in the sound popover (Recommended)": Auto, Fast, Sharp, and "Show frame rate", off by default. "The setting only": no readout, so Alice cannot report a number. "Neither": the automatic choice alone, and Josh opens the iframe's own address to force a tier. **Answered** 29 Nov 2026, Josh, on a card: "Add both (Recommended)". F3 stands as written.
