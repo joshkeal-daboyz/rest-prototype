@@ -432,3 +432,92 @@ Real numbers for the GDD's budget (its prototype projection: Grid Simulator 150K
 | 081 N5 | puzzle-designer | Fable 5.2 | 585,869 total (subagent total, after the round 1 fix; the input/output split is not available) | - | 2 | Built s21 to s25 after the first run was interrupted; s24 fifth layer in round 1; PR #125, merged 5987ba4 |
 | 081 N5 | code-reviewer | opus | 136,725 + 54,542 (round 2) (subagent totals; the input/output split is not available) | - | 2 | Round 1 must-fix 1 (s24 layer floor); round 2 must-fix 0 |
 | cleanup 26 Nov (after N5) | branch-cleaner | haiku | 22,261 total (subagent total) | - | - | candidates 0 (all within 2 days) |
+| 084 (cut) | lead-architect | opus | 226,958 total (subagent total; the input/output split is not available) | - | - | Cut ticket 084 first-play readability; 2 reports (resumed by message) |
+| 084 A1 | lead-architect | opus | 54,131 total (subagent total; the input/output split is not available) | - | - | Build 084 A1 names and guide check |
+| 084 A1 | code-reviewer | opus (agent default) | 41,002 total (subagent total; the input/output split is not available) | - | - | Review 084 A1 |
+| 084 A2 | ui | haiku (agent default) | 58,069 total (subagent total; the input/output split is not available) | - | - | Build 084 A2 goal names |
+| 084 A3 | puzzle-designer | sonnet | 27,013 total (subagent total; the input/output split is not available) | - | - | Build 084 A3 fixtures copy |
+| 084 D1 | puzzle-designer | Fable 5.2 | 106,034 total (subagent total; the input/output split is not available) | - | - | Build 084 D1 guides s01-s03; 2 reports (resumed by message) |
+| 084 T (cut) | lead-architect | opus | 148,519 total (subagent total; the input/output split is not available) | - | - | Add tips box section to 084; 2 reports (resumed by message) |
+| 084 A2 | code-reviewer | opus (agent default) | 51,764 total (subagent total; the input/output split is not available) | - | - | Review 084 A2 |
+| 084 A3 | code-reviewer | opus (agent default) | 38,984 total (subagent total; the input/output split is not available) | - | - | Review 084 A3 |
+| 084 A4 | renderer | sonnet (agent default) | 21,754 total (subagent total; the input/output split is not available) | - | - | Build 084 A4 renderer off pilots |
+| 084 M1 | lead-architect | opus | 47,946 total (subagent total; the input/output split is not available) | - | - | Build 084 M1 core fixtures; 2 reports (resumed by message) |
+| 084 M3 | interaction | sonnet (agent default) | 20,719 total (subagent total; the input/output split is not available) | - | - | Build 084 M3 play fixtures |
+| 084 A1b | grid-simulator | sonnet (agent default) | 31,871 total (subagent total; the input/output split is not available) | - | - | Build 084 A1b convert drops guide |
+| 084 T1 | lead-architect | opus | 49,263 total (subagent total; the input/output split is not available) | - | - | Record T answers, build T1 |
+| 084 M3 | code-reviewer | opus (agent default) | 27,958 total (subagent total; the input/output split is not available) | - | - | Review 084 M3 |
+| 084 A4 | code-reviewer | opus (agent default) | 46,330 total (subagent total; the input/output split is not available) | - | - | Review 084 A4 |
+| 084 M1 | code-reviewer | opus (agent default) | 36,673 total (subagent total; the input/output split is not available) | - | - | Review 084 M1 |
+| 084 A1b | code-reviewer | opus (agent default) | 26,954 total (subagent total; the input/output split is not available) | - | - | Review 084 A1b |
+| 084 T1 | code-reviewer | opus (agent default) | 43,850 total (subagent total; the input/output split is not available) | - | - | Review 084 T1 |
+| 084 D1 | code-reviewer | opus (agent default) | 63,531 total (subagent total; the input/output split is not available) | - | - | Review 084 D1 |
+| 084 A5 + M2 | grid-simulator | sonnet (agent default) | 50,256 total (subagent total; the input/output split is not available) | - | - | Build 084 A5 + M2; 2 reports (resumed by message) |
+| 084 B | renderer | sonnet (agent default) | 123,053 total (subagent total; the input/output split is not available) | - | - | Build 084 B markers and pulse; 3 reports (resumed by message) |
+| 084 T2b | puzzle-designer | Fable 5.2 | 86,000 total (subagent total; the input/output split is not available) | - | - | Build 084 T2b tips for 12-20; 3 reports (resumed by message) |
+| 084 A5 + M2 | code-reviewer | opus (agent default) | 58,223 total (subagent total; the input/output split is not available) | - | - | Review 084 A5 + M2 |
+| 084 A5 + M2 | code-reviewer | opus (agent default) | 26,474 total (subagent total; the input/output split is not available) | - | - | Re-review 084 A5 + M2 |
+| 084 D1 | code-reviewer | opus (agent default) | 37,389 total (subagent total; the input/output split is not available) | - | - | Re-check 084 D1 fix |
+| 084 T2b | code-reviewer | opus (agent default) | 78,839 total (subagent total; the input/output split is not available) | - | - | Review 084 T2b |
+| 084 B | code-reviewer | opus (agent default) | 82,673 total (subagent total; the input/output split is not available) | - | - | Review 084 B |
+| 084 M4 | ui | sonnet | 18,321 total (subagent total; the input/output split is not available) | - | - | Build 084 M4 ui fixtures |
+| 084 M5 | renderer | sonnet | 27,158 total (subagent total; the input/output split is not available) | - | - | Build 084 M5 render fixtures |
+| 084 A6 | puzzle-designer | sonnet | 31,739 total (subagent total; the input/output split is not available) | - | - | Build 084 A6 old puzzles out |
+| 084 TI1 | lead-architect | opus | 76,307 total (subagent total; the input/output split is not available) | - | - | Record TI G1, build TI1; 2 reports (resumed by message) |
+| 084 M4 and M5 | code-reviewer | opus (agent default) | 31,377 total (subagent total; the input/output split is not available) | - | - | Review 084 M4 and M5 |
+| 084 B | code-reviewer | opus (agent default) | 36,232 total (subagent total; the input/output split is not available) | - | - | Re-review 084 B |
+| 084 T2b | code-reviewer | opus (agent default) | 31,929 total (subagent total; the input/output split is not available) | - | - | Re-review 084 T2b |
+| 084 A6 | code-reviewer | opus (agent default) | 45,242 total (subagent total; the input/output split is not available) | - | - | Review 084 A6 |
+| 084 M6 | puzzle-designer | sonnet | 44,615 total (subagent total; the input/output split is not available) | - | - | Build 084 M6 panels out |
+| 084 C | ui | haiku (agent default) | 115,537 total (subagent total; the input/output split is not available) | - | - | Build 084 C first-time callouts |
+| 084 TI1 | code-reviewer | opus (agent default) | 48,690 total (subagent total; the input/output split is not available) | - | - | Review 084 TI1 |
+| 084 TI2 | renderer | sonnet (agent default) | 77,584 total (subagent total; the input/output split is not available) | - | - | Build 084 TI2 tip icons draw |
+| 084 T2a | puzzle-designer | Fable 5.2 | 70,250 total (subagent total; the input/output split is not available) | - | - | Build 084 T2a tips for 01-03 |
+| 084 W | lead-architect | opus | 67,116 total (subagent total; the input/output split is not available) | - | - | Cut and build HUD 'Power source' |
+| 084 C | code-reviewer | opus (agent default) | 71,964 total (subagent total; the input/output split is not available) | - | - | Review 084 C callouts |
+| 084 M6 | code-reviewer | opus (agent default) | 56,090 total (subagent total; the input/output split is not available) | - | - | Review 084 M6 panels out |
+| 084 T2a | code-reviewer | opus (agent default) | 66,946 total (subagent total; the input/output split is not available) | - | - | Review 084 T2a |
+| 084 TI2 | code-reviewer | opus (agent default) | 55,727 total (subagent total; the input/output split is not available) | - | - | Review 084 TI2 |
+| 084 D2 | ui | haiku (agent default) | 131,478 total (subagent total; the input/output split is not available) | - | - | Build 084 D2 guided start; 2 reports (resumed by message) |
+| 084 E1 | ui | haiku (agent default) | 71,211 total (subagent total; the input/output split is not available) | - | - | Build 084 E1 why lines |
+| 084 W | code-reviewer | opus (agent default) | 47,354 total (subagent total; the input/output split is not available) | - | - | Review 084 W |
+| 084 D2 | code-reviewer | opus (agent default) | 67,613 total (subagent total; the input/output split is not available) | - | - | Review 084 D2 |
+| 084 E1 | code-reviewer | opus (agent default) | 52,311 total (subagent total; the input/output split is not available) | - | - | Review 084 E1 |
+| 084 D2 | code-reviewer | opus (agent default) | 28,848 total (subagent total; the input/output split is not available) | - | - | Re-review 084 D2 |
+| 084 E2a | puzzle-designer | Fable 5.2 | 193,183 total (subagent total; the input/output split is not available) | - | - | Build 084 E2a re-lay s04-s07 |
+| 084 T3 | ui | haiku (agent default) | 123,819 total (subagent total; the input/output split is not available) | - | - | Build 084 T3 tips box |
+| 084 T3 | code-reviewer | opus (agent default) | 71,623 total (subagent total; the input/output split is not available) | - | - | Review 084 T3 tips box |
+| 084 E2a | code-reviewer | opus (agent default) | 100,437 total (subagent total; the input/output split is not available) | - | - | Review 084 E2a |
+| 084 TI3 | ui | haiku (agent default) | 78,283 total (subagent total; the input/output split is not available) | - | - | Build 084 TI3 tip icons; 2 reports (resumed by message) |
+| 084 TI4 | puzzle-designer | opus (agent default) | 33,124 total (subagent total; the input/output split is not available) | - | - | Build 084 TI4 tip tokens |
+| 084 TI4 | code-reviewer | opus (agent default) | 40,642 total (subagent total; the input/output split is not available) | - | - | Review 084 TI4 |
+| 084 TI3 | code-reviewer | opus (agent default) | 44,291 total (subagent total; the input/output split is not available) | - | - | Review 084 TI3 |
+| 084 TI2b (re-cut) | lead-architect | opus (agent default) | 57,008 total (subagent total; the input/output split is not available) | - | - | Re-cut 084 for wide reading icons |
+| 084 TI2b | renderer | sonnet (agent default) | 32,984 total (subagent total; the input/output split is not available) | - | - | Build 084 TI2b reading width |
+| 084 TI2b | code-reviewer | opus (agent default) | 44,747 total (subagent total; the input/output split is not available) | - | - | Review 084 TI2b |
+| 084 TI3 | code-reviewer | opus (agent default) | 49,991 total (subagent total; the input/output split is not available) | - | - | Re-review 084 TI3 criterion 4 |
+| 085 | lead-architect | opus (agent default) | 36,972 total (subagent total; the input/output split is not available) | - | - | Cut ticket: remove Day/Night toggle |
+| 085 | renderer | sonnet (agent default) | 25,195 total (subagent total; the input/output split is not available) | - | - | Build 085 remove day toggle |
+| 085 | code-reviewer | opus (agent default) | 24,803 total (subagent total; the input/output split is not available) | - | - | Review 085 |
+| cleanup 28 Nov | branch-cleaner | haiku (agent default) | 44,315 total (subagent total; the input/output split is not available) | - | - | #160 |
+| cleanup 29 Nov | branch-cleaner | haiku (agent default) | 34,491 total (subagent total; the input/output split is not available) | - | - | #172 |
+| 084 E2b | puzzle-designer | Fable 5.2 | 189,381 total (subagent total; the input/output split is not available) | - | - | Build 084 E2b, s08 to s10 |
+| 084 E2b | code-reviewer | opus (agent default) | 99,122 total (subagent total; the input/output split is not available) | - | - | Review 084 E2b |
+| 084 F (re-cut) | lead-architect | opus (agent default) | 140,953 total (subagent total; the input/output split is not available) | - | - | Re-cut 084 F for Alice's device; 5 reports (resumed by message) |
+| 084 F1 | renderer | sonnet (agent default) | 46,941 total (subagent total; the input/output split is not available) | - | - | Build 084 F1 low quality tier |
+| 084 F1 | code-reviewer | opus (agent default) | 49,899 total (subagent total; the input/output split is not available) | - | - | Review 084 F1 |
+| 084 F2a | renderer | sonnet (agent default) | 102,232 total (subagent total; the input/output split is not available) | - | - | Build 084 F2a chunked instancers |
+| 084 F2a | code-reviewer | opus (agent default) | 73,852 total (subagent total; the input/output split is not available) | - | - | Review 084 F2a |
+| 084 F2b | renderer | sonnet (agent default) | 100,035 total (subagent total; the input/output split is not available) | - | - | Build 084 F2b low-tier reach |
+| 084 F2b | code-reviewer | opus (agent default) | 66,524 total (subagent total; the input/output split is not available) | - | - | Review 084 F2b |
+| 084 F3 | ui | haiku (agent default) | 99,083 total (subagent total; the input/output split is not available) | - | - | Build 084 F3 graphics setting |
+| 084 F3 | code-reviewer | opus (agent default) | 50,546 total (subagent total; the input/output split is not available) | - | - | Review 084 F3 |
+| 084 I (cut) | lead-architect | opus (agent default) | 78,087 total (subagent total; the input/output split is not available) | - | - | Cut s04 inventory tip; 2 reports (resumed by message) |
+| 084 I | ui | haiku (agent default) | 90,494 total (subagent total; the input/output split is not available) | - | - | Build 084 I parts callout |
+| 084 L (cut) | lead-architect | opus (agent default) | 126,912 total (subagent total; the input/output split is not available) | - | - | Cut lamp-per-building section; 2 reports (resumed by message) |
+| 086 | lead-architect | opus (agent default) | 72,773 total (subagent total; the input/output split is not available) | - | - | Cut ticket 086 level locking; 2 reports (resumed by message) |
+| 084 I | code-reviewer | opus (agent default) | 43,780 total (subagent total; the input/output split is not available) | - | - | Review 084 I parts callout |
+| 084 L | renderer | sonnet (agent default) | 48,879 total (subagent total; the input/output split is not available) | - | - | Build 084 L scenery lamps |
+| 086 | ui | haiku (agent default) | 63,036 total (subagent total; the input/output split is not available) | - | - | Build ticket 086 locked levels |
+| 084 L | code-reviewer | opus (agent default) | 49,525 total (subagent total; the input/output split is not available) | - | - | Review 084 L scenery lamps |
+| 086 | code-reviewer | opus (agent default) | 45,655 total (subagent total; the input/output split is not available) | - | - | Review ticket 086 |
