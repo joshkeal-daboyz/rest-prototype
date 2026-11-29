@@ -927,7 +927,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   };
   // 090 G1a: the ground a chunk can come within reach of, from the opening's points (with the camera limits on); null merges nothing and builds every chunk.
   const mergePts = playRigOptions(opts.search ?? "", import.meta.env.DEV).limit ? puzzleFrame(view, layer) : [];
-  const mergeBounds = mergePts.length > 0 ? mergeBoundsOf(mergePts, PUZZLE_ROOM_M * S, reachW) : null;
+  const mergeBounds = mergePts.length > 0 ? mergeBoundsOf(mergePts, PUZZLE_ROOM_M * S, reachW, { minX: frame.minX * S, maxX: frame.maxX * S, minY: frame.minY * S, maxY: frame.maxY * S }) : null;
   const build = (set: ModelSet | null): void => {
     const input = set ? planInput(set) : null;
     try {
@@ -940,6 +940,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       circuit?.dispose();
       circuit = null;
       city = next;
+      if (next.buildings.mergeStats && next.buildings.mergeStats.bytes > 150 * 1048576) console.warn(`090 G1a: the merged building geometry is ${Math.round(next.buildings.mergeStats.bytes / 1048576)} MB, over the 150 MB stop`);
       lastRoots = input?.roots ?? new Map();
       scene.add(city.group);
       standWindows(next, lastRoots);
@@ -1594,6 +1595,11 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   // 084 F2a (dev only): the same count with no frame drawn, for a page that cannot draw. `__restFamilies()` reads from the code in a console: the instancers and triangles of every family drawn whole (the sum of the chunks), and
   // those the camera's frustum meets now (a bounding sphere each; the camera is the one the last frame left, or its starting place).
   if (import.meta.env.DEV) {
+    // 090 G1a: what the building merge did (inputs, merged, kept by reason, buckets, meshes, vertices, megabytes), read from a console.
+    (globalThis as { __restMerge?: () => unknown }).__restMerge = () => {
+      const st = city?.buildings.mergeStats;
+      return st ? { ...st, megabytes: Math.round(st.bytes / 1048576), instancersLeft: city!.buildings.instancers.length } : null;
+    };
     (globalThis as { __restFamilies?: () => { all: string; inView: string } }).__restFamilies = () => {
       scene.updateMatrixWorld(true);
       camera.updateMatrixWorld(true);

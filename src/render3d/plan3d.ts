@@ -21,7 +21,7 @@
 
 import type { QualityTier } from "../core";
 import type { ReachKeep } from "./quality";
-import { mergeInstances, mergesStatic, type MergeInput } from "./merge";
+import { mergeInstances, mergesStatic, type MergeInput, type MergeStats } from "./merge";
 import { BoxGeometry, BufferGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Quaternion, Scene, Vector3, type Material, type Texture, type WebGLRenderer, } from "three";
 import { type AssetEntry, type CalibrationKey, type CityBuildingsLayer, type CityCell, type CityEra, type CityEraPiece, type CityEraRun, type CityEraStageFailure, type CityFacadesLayer, type CityGroundPieceKind, type CityGroundCell, type CityGroundPlace, type CityGroundProp, type CityHoldoutPieceKind, type CityWallBox, type CityKerbPath, type CityMassLayer, type CityPieceRole, type CityPlacement, type CityPlan, type CityPlanRun, type CityRuinPieceKind, type CitySide, type CityStageFailure, type CityStreetsLayer, type CityTechPieceKind, type CityTrafficPieceKind } from "../core";
 import { CITY_ERAS } from "../core";
@@ -501,6 +501,8 @@ export interface BuildingInstance {
   readonly index: number;
   /** Absent for an instancer's slot; in a merged mesh, the number of vertices in the range. */
   readonly count?: number;
+  /** A piece with several materials, merged, has one range per material: the first is this entry, the others are here. Offsets in the building's list are unchanged. */
+  readonly also?: readonly { mesh: Mesh; index: number; count: number }[];
 }
 
 /** 090 G1a: how the play view asks for the merged draw. Merging happens when `mergesStatic(tier)` and `mergeBounds` is not null; every other caller passes nothing. */
@@ -515,6 +517,8 @@ export interface BuildingsDraw {
   instancers: readonly InstancedMesh[];
   /** 090 G1a: the merged meshes (one per chunk and opaque material) that hold the pieces the instancers do not; empty unless the draw merged. */
   merged: readonly Mesh[];
+  /** 090 G1a: what the merge did (dev diagnostic, read by `__restMerge()`); null when the draw did not merge. */
+  mergeStats: MergeStats | null;
   /** Where each instanced building's pieces are: floors first, in the list's order, then its ground pieces. */
   instances: ReadonlyMap<string, readonly BuildingInstance[]>;
   /** Every piece of every column, as listed; `pieces` of them are instanced (the rest are in columns that fell back to grey). */
@@ -685,7 +689,8 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
     if (baked && !keptSet.has(ji)) {
       baked.ranges[ji]!.forEach((r, k) => {
         const { building: who, order } = batch.placements[k]!;
-        note(who, order, n, { mesh: r.mesh, index: r.first, count: r.count });
+        const [r0, ...rest] = r;
+        note(who, order, n, { mesh: r0!.mesh, index: r0!.first, count: r0!.count, ...(rest.length > 0 ? { also: rest.map((x) => ({ mesh: x.mesh, index: x.first, count: x.count })) } : {}) });
       });
       return;
     }
@@ -715,6 +720,7 @@ function buildingBoxes(layer: CityBuildingsLayer, facades: CityFacadesLayer, mas
     buildings: {
       instancers,
       merged: mergedMeshes,
+      mergeStats: baked ? baked.stats : null,
       instances,
       draws,
       pieces,

@@ -224,11 +224,12 @@ export function setBuildingGlow(draw: Pick<BuildingsDraw, "instances">, building
   if (!list) return;
   const v = (windowIntensity(g) / WINDOW_LIT) * (g.target === true ? -1 : 1); // a target building's level is written negative: the shader reads the sign as "gold"
   for (let at = 0; at < list.length; at++) {
-    const { mesh, index, count } = list[at]!;
+    const { mesh, index, count, also } = list[at]!;
     if (skip?.has(at)) continue;
     const attr = mesh.geometry.getAttribute(WINDOW_LEVEL) as BufferAttribute | undefined;
     if (!attr || attr.array[index] === Math.fround(v)) continue;
     writeLevel(attr, index, count, v);
+    if (also) for (const o of also) writeLevel(o.mesh.geometry.getAttribute(WINDOW_LEVEL) as BufferAttribute, o.index, o.count, v);
   }
 }
 
@@ -542,6 +543,7 @@ export function setDimWindows(draw: Pick<BuildingsDraw, "instances">, picks: Rea
       const attr = inst?.mesh.geometry.getAttribute(WINDOW_LEVEL) as BufferAttribute | undefined;
       if (!inst || !attr) continue;
       writeLevel(attr, inst.index, inst.count, DIM_LEVEL);
+      if (inst.also) for (const o of inst.also) writeLevel(o.mesh.geometry.getAttribute(WINDOW_LEVEL) as BufferAttribute, o.index, o.count, DIM_LEVEL);
     }
   }
 }
