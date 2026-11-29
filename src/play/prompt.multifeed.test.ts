@@ -34,8 +34,8 @@ describe("multi-feed hover", () => {
   const st = createGrid(p, new EventBus()).state();
 
   it("a feed reads its name, level and live load", () => {
-    expect(promptFor(p, st, "n_feed")).toBe("North · Lv4 Powersource — using 2 of 4");
-    expect(promptFor(p, st, "south_feed")).toBe("south feed · Lv2 Powersource — using 1 of 2");
+    expect(promptFor(p, st, "n_feed")).toBe("North · Lv4 Power source — using 2 of 4");
+    expect(promptFor(p, st, "south_feed")).toBe("south feed · Lv2 Power source — using 1 of 2");
   });
 
   it("a powered lamp names the feed that carries it", () => {
@@ -53,6 +53,6 @@ describe("multi-feed hover", () => {
       nodes: p.nodes.map((n) => (n.id === "south_feed" ? { ...n, capacity: null } : n)),
     } as unknown);
     const s = createGrid(q, new EventBus()).state();
-    expect(promptFor(q, s, "south_feed")).toBe("south feed · Powersource — using 1 (no limit)");
+    expect(promptFor(q, s, "south_feed")).toBe("south feed · Power source — using 1 (no limit)");
   });
 });

@@ -353,7 +353,7 @@ if (entries.length === 0) {
       const last = play.lastEntry();
       if (!last || last.step <= seenStep) return;
       seenStep = last.step;
-      const text = noticeFor({ kind: "relay-refused", entry: last, relays });
+      const text = noticeFor({ kind: "relay-refused", entry: last, relays }) ?? noticeFor({ kind: "repair-refused", entry: last });
       if (text) ui.notify(text);
     };
     (canvas as HTMLCanvasElement).addEventListener("click", onPanelClick);

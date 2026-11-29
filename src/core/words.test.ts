@@ -29,23 +29,23 @@ describe("levelLabel", () => {
   it("puts Lv and the level before each thing's name", () => {
     expect(levelLabel("lamp", 2)).toBe("Lv2 Lamp");
     expect(levelLabel("fuse", 3)).toBe("Lv3 Fuse");
-    expect(levelLabel("powersource", 4)).toBe("Lv4 Powersource");
+    expect(levelLabel("powersource", 4)).toBe("Lv4 Power source");
   });
 
   it("gives just the name when there is no level (null)", () => {
     expect(levelLabel("lamp", null)).toBe("Lamp");
     expect(levelLabel("fuse", null)).toBe("Fuse");
-    expect(levelLabel("powersource", null)).toBe("Powersource");
+    expect(levelLabel("powersource", null)).toBe("Power source");
   });
 
   it("gives just the name when there is no level (undefined)", () => {
     expect(levelLabel("lamp", undefined)).toBe("Lamp");
     expect(levelLabel("fuse", undefined)).toBe("Fuse");
-    expect(levelLabel("powersource", undefined)).toBe("Powersource");
+    expect(levelLabel("powersource", undefined)).toBe("Power source");
   });
 
   it("names the three things", () => {
-    expect(THING_NAMES).toEqual({ lamp: "Lamp", fuse: "Fuse", powersource: "Powersource" });
+    expect(THING_NAMES).toEqual({ lamp: "Lamp", fuse: "Fuse", powersource: "Power source" });
   });
 });
 
@@ -60,8 +60,8 @@ describe("the named labels", () => {
   });
 
   it("powersourceLabel", () => {
-    expect(powersourceLabel(4)).toBe("Lv4 Powersource");
-    expect(powersourceLabel(null)).toBe("Powersource");
+    expect(powersourceLabel(4)).toBe("Lv4 Power source");
+    expect(powersourceLabel(null)).toBe("Power source");
   });
 });
 
@@ -98,8 +98,8 @@ describe("which powersource (ticket 015)", () => {
   });
 
   it("namedPowersourceLabel", () => {
-    expect(namedPowersourceLabel("North", 4)).toBe("North · Lv4 Powersource");
-    expect(namedPowersourceLabel("North", null)).toBe("North · Powersource");
+    expect(namedPowersourceLabel("North", 4)).toBe("North · Lv4 Power source");
+    expect(namedPowersourceLabel("North", null)).toBe("North · Power source");
   });
 
   it("onPowersourceText and lampOnLabel", () => {
@@ -108,8 +108,8 @@ describe("which powersource (ticket 015)", () => {
   });
 
   it("composes into the HUD row and the brownout notice the ticket names", () => {
-    expect(`${namedPowersourceLabel("North", 4)} — ${usingText(3, 4)}`).toBe("North · Lv4 Powersource — using 3 of 4");
-    expect(`Brownout: ${namedPowersourceLabel("North", 4)} ${usingText(5, 4)}`).toBe("Brownout: North · Lv4 Powersource using 5 of 4");
+    expect(`${namedPowersourceLabel("North", 4)} — ${usingText(3, 4)}`).toBe("North · Lv4 Power source — using 3 of 4");
+    expect(`Brownout: ${namedPowersourceLabel("North", 4)} ${usingText(5, 4)}`).toBe("Brownout: North · Lv4 Power source using 5 of 4");
   });
 });
 

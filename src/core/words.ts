@@ -3,7 +3,7 @@
 // all ask this module for them, so the parts cannot drift apart.
 
 /** The things that carry a level, and their screen names. A later thing is one entry here. */
-export const THING_NAMES = { lamp: "Lamp", fuse: "Fuse", powersource: "Powersource" } as const;
+export const THING_NAMES = { lamp: "Lamp", fuse: "Fuse", powersource: "Power source" } as const;
 export type LevelThing = keyof typeof THING_NAMES;
 
 /** Shown after a live total with no limit, everywhere (Josh, 017): `using 3 (no limit)`. */
@@ -25,7 +25,7 @@ export function fuseLabel(rating: number | undefined): string {
   return levelLabel("fuse", rating);
 }
 
-/** `Lv4 Powersource`, or `Powersource` when capacity is null (no limit). */
+/** `Lv4 Power source`, or `Power source` when capacity is null (no limit). */
 export function powersourceLabel(capacity: number | null): string {
   return levelLabel("powersource", capacity);
 }
@@ -48,7 +48,7 @@ export function powersourceName(id: string, name?: string): string {
   return name !== undefined && name.length > 0 ? name : id.replace(/_/g, " ");
 }
 
-/** `North · Lv4 Powersource`, or `North · Powersource` with no limit. Used on multi-feed maps only. */
+/** `North · Lv4 Power source`, or `North · Power source` with no limit. Used on multi-feed maps only. */
 export function namedPowersourceLabel(name: string, capacity: number | null): string {
   return `${name}${NAME_SEP}${powersourceLabel(capacity)}`;
 }

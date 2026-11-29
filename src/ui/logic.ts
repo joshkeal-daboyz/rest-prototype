@@ -6,9 +6,8 @@
 
 import {
   AUDIO_PREFS_KEY,
-  carryingText,
   DEFAULT_AUDIO_PREFS,
-  fuseLabel,
+  NO_LIMIT,
   namedPowersourceLabel,
   placeName,
   powersourceLabel,
@@ -78,7 +77,7 @@ export function partsSummary(parts: readonly Part[]): string {
 }
 
 /**
- * "Lv4 Powersource — using 3 of 4", or "Powersource — using 3 (no limit)" when capacity is null.
+ * "Lv4 Power source — using 3 of 4", or "Power source — using 3 (no limit)" when capacity is null.
  * The capacity is a fixed level; the load is a live total, so it reads as a plain number.
  * "Brownout" is added as text (never colour alone) when the section is browned out.
  */
@@ -95,7 +94,7 @@ export interface CapacityRow {
 
 /**
  * The capacity readout rows. A one-feed map (or no feed list) gets the single 014 row from `capacityReadout`,
- * unchanged. A multi-feed map gets one row per feed in file order: `North · Lv4 Powersource — using 3 of 4`,
+ * unchanged. A multi-feed map gets one row per feed in file order: `North · Lv4 Power source — using 3 of 4`,
  * with ` · Brownout` on the rows that are over. Each row's alarm is its own feed's `over`.
  */
 export function capacityRows(
@@ -113,9 +112,14 @@ export function capacityRows(
   return rows;
 }
 
+/** The load against its limit, as the why lines say it: `9 of 6`, or `7 (no limit)` when capacity is null. */
+export function loadOfText(load: number, capacity: number | null): string {
+  return capacity === null ? `${load} ${NO_LIMIT}` : `${load} of ${capacity}`;
+}
+
 /**
  * The brownout notices on a multi-feed map: one per over feed, in file order, e.g.
- * `Brownout: North · Lv4 Powersource using 5 of 4`. Empty when the section is not browned out.
+ * `Too much load on North: 5 of 4`. Empty when the section is not browned out.
  */
 export function brownoutNotices(
   brownout: boolean,
@@ -129,7 +133,7 @@ export function brownoutNotices(
     if (!over.includes(feed.id)) continue;
     const readout = readouts.get(feed.id);
     if (!readout) continue;
-    notices.push(`Brownout: ${namedPowersourceLabel(feed.name, readout.capacity)} ${usingText(readout.load, readout.capacity)}`);
+    notices.push(`Too much load on ${feed.name}: ${loadOfText(readout.load, readout.capacity)}`);
   }
   return notices;
 }
@@ -328,21 +332,30 @@ export type NoticeEvent =
   | { kind: "grid:brownout"; brownout: boolean; load: number; capacity: number }
   | { kind: "battery:flat"; stopped: boolean }
   /** A click that the play log recorded as a refused throw of `entry`; `relays` are the relay switch ids of the map. */
-  | { kind: "relay-refused"; entry: LogEntry; relays: ReadonlySet<string> };
+  | { kind: "relay-refused"; entry: LogEntry; relays: ReadonlySet<string> }
+  /** A click that the play log recorded as a repair refused for parts (`entry` carries `needs`). */
+  | { kind: "repair-refused"; entry: LogEntry };
 
 /** The notice text for an event, or null when it should not show one. Text, never colour alone. */
 export function noticeFor(event: NoticeEvent): string | null {
   switch (event.kind) {
     case "fuse:blown":
-      return `${fuseLabel(event.rating)} blew: ${carryingText(event.load, undefined)}`;
+      return `Too much load for that fuse: ${loadOfText(event.load, event.rating)}`;
     case "grid:brownout":
-      return event.brownout ? `Brownout: ${powersourceLabel(event.capacity)} ${usingText(event.load, event.capacity)}` : null;
+      return event.brownout ? `Too much load: ${loadOfText(event.load, event.capacity)}` : null;
     case "battery:flat":
       return event.stopped ? null : "Battery flat";
     case "relay-refused": {
       const { entry, relays } = event;
       const refused = entry.kind === "throw-switch" && !entry.ok && entry.target !== undefined && relays.has(entry.target);
       return refused ? "No power at that relay" : null;
+    }
+    case "repair-refused": {
+      const { entry } = event;
+      const needs = entry.kind === "repair-refused" && entry.reason === "needs-parts" ? entry.needs : undefined;
+      if (!needs || !(PART_ORDER as readonly string[]).includes(needs.part)) return null;
+      const words = PART_WORDS[needs.part as Part];
+      return `Needs ${needs.count} ${needs.count === 1 ? words.one : words.many}; you have ${needs.have}.`;
     }
   }
 }

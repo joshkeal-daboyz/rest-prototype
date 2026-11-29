@@ -1,7 +1,7 @@
 # 084 · First play: generic building names, the old puzzles out, a goal marker, an idle pulse, first-time labels, a guided start, teaching traps and a tips box
 
 owner: per section (lead-architect, ui, puzzle-designer, renderer, grid-simulator, interaction; see Sections)
-status: approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Re-cut the same day for his answers below (sections M1 to M6 added; A3 and A4 widened). Re-cut again on 28 Nov 2026: section T (the tips box, Josh's request below) and A1b (the conversion drops `guide` and `tips`, a gap D1's builder found) added; E2a and E2b widened for their tips; A5 re-cut for `tools/check.test.ts:255` (A3's review); A3's city note named `city-two-ways-round.city.md`, as built. T, A1b and the E2 and A5 changes approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"); T-1 to T-3 answered (section T). Re-cut again on 28 Nov 2026 for icons in the tips box (subsection TI: TI1 to TI4 added; T2a, E2a and E2b now wait on TI1 and write icon tokens). TI approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Two answers for B the same day, recorded in section B: markers never under the HUD, and the frame cost measured when Josh is back. The same day, "power source" not "feed" in player-facing text (Josh, on a card: "Power source (Recommended)"; section T's rules, and the wording of C, D1, E1, T2a and E2; T2a widened to reword D1's guide steps).
+status: approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Re-cut the same day for his answers below (sections M1 to M6 added; A3 and A4 widened). Re-cut again on 28 Nov 2026: section T (the tips box, Josh's request below) and A1b (the conversion drops `guide` and `tips`, a gap D1's builder found) added; E2a and E2b widened for their tips; A5 re-cut for `tools/check.test.ts:255` (A3's review); A3's city note named `city-two-ways-round.city.md`, as built. T, A1b and the E2 and A5 changes approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"); T-1 to T-3 answered (section T). Re-cut again on 28 Nov 2026 for icons in the tips box (subsection TI: TI1 to TI4 added; T2a, E2a and E2b now wait on TI1 and write icon tokens). TI approved (G1, Josh, 28 Nov 2026, on a card: "Approve (Recommended)"). Two answers for B the same day, recorded in section B: markers never under the HUD, and the frame cost measured when Josh is back. The same day, "power source" not "feed" in player-facing text (Josh, on a card: "Power source (Recommended)"; section T's rules, and the wording of C, D1, E1, T2a and E2; T2a widened to reword D1's guide steps). Re-cut again on 28 Nov 2026: section W (the HUD's "Powersource" becomes "Power source"; Josh, on a card: "Two words (Recommended)").
 branch: `ticket/084-first-play` holds this cut (this file, `src/core/onboarding.ts`, the `guide` field on `CityPuzzle`, and two rows of `tickets/rules-coverage.md`). One branch per pull request: `ticket/084<x>-<slug>`, from `main`.
 
 ## Josh's answers (28 Nov 2026, on cards, relayed by the main session)
@@ -93,9 +93,10 @@ Per puzzle, from the city file alone: the `target` lamps first, in `target` orde
 | 26 | M4 · The picker's test off the panels | ui | A3 merges; beside B to E | 0 (path only) |
 | 27 | M5 · Renderer tests off the panels | renderer | A3 merges; beside B to E | 1 rewritten |
 | 28 | M6 · The schematic panels go | puzzle-designer | A6 and M1 to M5 merge (may share A6's PR) | 0 |
+| 29 | W · The HUD says "Power source" (added 28 Nov 2026) | lead-architect | Josh's card. Beside everything; E1 rewrites three of the same `feeds.test.ts` cases and the `logic.test.ts` brownout case, so whichever merges second merges `main` first | 25 rewritten (strings only; see W) |
 | — | F · Performance | renderer (expected) | Alice's answer | placeholder: no criteria, no build |
 
-Twenty-eight pull requests, 32 cases in all (20 added, 12 rewritten), none over 6. The PR column is the build order, renumbered on 28 Nov 2026 for A1b and T, and again for TI; the section ids do not change. On s01 to s03 a new player meets, in this order: the tips box (T3), then the guide (D2) when the box closes, then C's callouts once the guide ends. M1 to M5 only change which file a test reads, so they run beside B to E and block none of them; only A6 and M6 (deletions) wait on them. A, B and the guide types are what the later sections code against, which is why A1 and B come first. The order changes the request's in one place: the old-puzzle removal is four small PRs (A3 to A6), not one, because the P0 fixture and the title read files in three owners' folders, and a PR has one owner.
+Twenty-nine pull requests, 57 cases in all (20 added, 37 rewritten), none over 6 except W (25 rewritten, expected strings only; see W's count). The PR column is the build order, renumbered on 28 Nov 2026 for A1b and T, and again for TI; the section ids do not change. On s01 to s03 a new player meets, in this order: the tips box (T3), then the guide (D2) when the box closes, then C's callouts once the guide ends. M1 to M5 only change which file a test reads, so they run beside B to E and block none of them; only A6 and M6 (deletions) wait on them. A, B and the guide types are what the later sections code against, which is why A1 and B come first. The order changes the request's in one place: the old-puzzle removal is four small PRs (A3 to A6), not one, because the P0 fixture and the title read files in three owners' folders, and a PR has one owner.
 
 ---
 
@@ -459,6 +460,21 @@ Each of M1 to M5 changes only which file its tests read (A3's `puzzles/fixtures/
 
 ---
 
+### W · The HUD says "Power source" (lead-architect). Branch `ticket/084w-hud-power-source`, from `main`
+Josh, 28 Nov 2026, on a card: "Two words (Recommended)", asked whether the HUD's one-word "Powersource" should become two words to match his "Power source (Recommended)" ruling for player-facing text.
+
+**Goal.** Every level label and HUD row reads "Power source", two words: "Lv8 Powersource — using 4 of 8" becomes "Lv8 Power source — using 4 of 8", and "North · Lv4 Powersource" becomes "North · Lv4 Power source", in the HUD rows, the brownout notices and the hover text alike, since all of them ask `src/core/words.ts`.
+
+1. [ ] **`THING_NAMES.powersource` is "Power source".** The key `powersource` and every function name (`powersourceLabel`, `namedPowersourceLabel`, `onPowersourceText`, `powersourceName`) are code and stay. Doc comments that spell the visible string (`words.ts`, `src/ui/logic.ts`) say "Power source". **test** (existing, rewritten): the expectations that assert the visible string.
+2. [ ] **Nothing else spells it.** A grep of `src/`, `tools/` and `tests/` for `Powersource` finds only function names and test titles. **no test**.
+3. [ ] **Seen.** `npm run dev`, `s01-first-light`: the HUD row reads "Lv… Power source — using … of …"; a multi-feed stage's rows read "<name> · Lv… Power source". **browser**.
+
+**Count.** 25 cases rewritten, expected strings only: `src/core/words.test.ts` 7, `src/play/prompt.multifeed.test.ts` 2, `src/ui/feeds.test.ts` 9, `src/ui/logic.test.ts` 7. No case is added, no `it(` line, title or assertion's shape changes. `src/ui/frame.test.ts`'s `capacityRowsKey` case compares a literal with itself and is left alone. This is over the 15 cap (`docs/test-policy.md` rule 0), and a rename cannot be split: every case that asserts the string fails until it changes, in the same PR. See open question W-1.
+
+**Files.** `src/core/words.ts`, `src/core/words.test.ts`, and, for expectation lines only (the string is core's, so the owners' tests must move with it in the one PR): `src/ui/logic.ts` (doc comments), `src/ui/logic.test.ts`, `src/ui/feeds.test.ts`, `src/play/prompt.multifeed.test.ts`. **Must not:** any code outside `words.ts`, any test title, `puzzles/`.
+
+---
+
 ### F · Performance (placeholder; renderer expected). No branch until Alice answers
 Josh: "Ask Alice first (Recommended)". Nothing is built. The main session asks Alice, through Josh: the device (laptop or desktop, its make, its graphics if known), the operating system, the browser and its version, whether she played the itch.io page, which stages were slow, whether it is slow all the time or only when the camera moves, and the window size. When the answer is in, the architect re-cuts F with real criteria (likely the renderer, reading 081 F's `perf=1` numbers against her device class).
 
@@ -483,6 +499,8 @@ The first four were answered or settled on 28 Nov 2026 (see *Josh's answers* at 
 
 Section T: closed on 28 Nov 2026, on cards (see the top of section T): T-1, s09 and s10, "Leave them out (Recommended)"; T-2, the clock while the box is open, "Holds, always (Recommended)"; T-3, a stage already won, "Until won (Recommended)". The cut was written to these defaults, so no section changes.
 
-"Power source": the ruling is for player-facing text; it does not say whether the HUD's "Powersource" (one word, `powersourceName` in `src/core/words.ts`) should become "Power source", two words, to match. Not cut; for Josh if he wants it (a small `words.ts` change and its test rewrites, in its own section).
+"Power source": the ruling is for player-facing text; it does not say whether the HUD's "Powersource" (one word, `powersourceName` in `src/core/words.ts`) should become "Power source", two words, to match. Answered 28 Nov 2026, on a card: "Two words (Recommended)". Cut as section W.
+
+**W-1, the test cap.** W rewrites the expected string in 25 existing cases, over the 15 cap, and cannot be split. Proposed: accept it as a string-only rename (no case added, no `it(` line changed), recorded as an exception in the merge message. The other way is to remove about 10 near-duplicate cases in the same PR (rule 6: for example `feeds.test.ts`'s three single-row cases, which repeat `logic.test.ts`'s `capacityReadout` cases). That is Josh's call, and the main session should ask him before pushing.
 
 Section TI: none. The token form, the kinds and each kind's look are the architect's calls, written above; Josh tunes the looks by eye in TI3's browser check.

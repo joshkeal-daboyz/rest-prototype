@@ -95,27 +95,27 @@ describe("partsSummary", () => {
 
 describe("capacityReadout", () => {
   it("shows the powersource level and the live total against it", () => {
-    expect(capacityReadout(3, 4, false)).toBe("Lv4 Powersource — using 3 of 4");
+    expect(capacityReadout(3, 4, false)).toBe("Lv4 Power source — using 3 of 4");
   });
 
   it("names the brownout in words, not only by colour", () => {
-    expect(capacityReadout(6, 4, true)).toBe("Lv4 Powersource — using 6 of 4 · Brownout");
+    expect(capacityReadout(6, 4, true)).toBe("Lv4 Power source — using 6 of 4 · Brownout");
   });
 
   it("drops the Brownout word once the section recovers", () => {
-    expect(capacityReadout(4, 4, false)).toBe("Lv4 Powersource — using 4 of 4");
+    expect(capacityReadout(4, 4, false)).toBe("Lv4 Power source — using 4 of 4");
   });
 
   it("reads unlimited capacity as Powersource with no level and no limit", () => {
-    expect(capacityReadout(2, null, false)).toBe("Powersource — using 2 (no limit)");
+    expect(capacityReadout(2, null, false)).toBe("Power source — using 2 (no limit)");
   });
 
   it("adds the Brownout word to an unlimited powersource too, and still shows no level", () => {
-    expect(capacityReadout(2, null, true)).toBe("Powersource — using 2 (no limit) · Brownout");
+    expect(capacityReadout(2, null, true)).toBe("Power source — using 2 (no limit) · Brownout");
   });
 
   it("prints a non-integer total as the simulator gives it", () => {
-    expect(capacityReadout(2.5, 4, false)).toBe("Lv4 Powersource — using 2.5 of 4");
+    expect(capacityReadout(2.5, 4, false)).toBe("Lv4 Power source — using 2.5 of 4");
   });
 });
 
@@ -196,15 +196,20 @@ describe("noticeFor", () => {
   const log = (over: Partial<LogEntry>): LogEntry => ({ step: 1, time: 0, kind: "throw-switch", ok: false, ...over });
   const relays = new Set(["relay_a"]);
 
-  it("names the fuse level and what it carried when a fuse blows", () => {
-    expect(noticeFor({ kind: "fuse:blown", load: 2, rating: 1 })).toBe("Lv1 Fuse blew: carrying 2");
+  it("says what a fuse carried against its rating when it blows", () => {
+    expect(noticeFor({ kind: "fuse:blown", load: 4, rating: 3 })).toBe("Too much load for that fuse: 4 of 3");
   });
 
-  it("says brownout with the powersource level and the total when the section goes over, and nothing when it recovers", () => {
-    expect(noticeFor({ kind: "grid:brownout", brownout: true, load: 5, capacity: 4 })).toBe(
-      "Brownout: Lv4 Powersource using 5 of 4",
-    );
+  it("says too much load with the load and the limit when the section goes over, and nothing when it recovers", () => {
+    expect(noticeFor({ kind: "grid:brownout", brownout: true, load: 9, capacity: 6 })).toBe("Too much load: 9 of 6");
     expect(noticeFor({ kind: "grid:brownout", brownout: false, load: 4, capacity: 4 })).toBeNull();
+  });
+
+  it("says what a repair needs and what the player has when it is refused for parts", () => {
+    const needs = { part: "wire", count: 2, have: 1 };
+    expect(noticeFor({ kind: "repair-refused", entry: log({ kind: "repair-refused", reason: "needs-parts", needs }) })).toBe(
+      "Needs 2 wires; you have 1.",
+    );
   });
 
   it("says the battery is flat when it ran out, not when the player stopped it", () => {
