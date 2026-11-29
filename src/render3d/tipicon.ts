@@ -51,8 +51,10 @@ const HALF_EXTENT: Partial<Record<TipIcon, number>> = {
   "dead-lamp": 10,
 };
 
-/** The share of the square a number's text may fill. */
-const TEXT_FIT = 0.92;
+/** The height of a reading's text with its halo in px: the label's 12 px font plus the 3 px halo stroke. */
+const LABEL_HEIGHT_PX = 15;
+/** The halo's width in px (`drawOverlayLabel`'s line width), added to the text's measured width. */
+const LABEL_HALO_PX = 3;
 /** Half the width of the break icon's sparks and X in px, strokes included. */
 const BREAK_HALF_PX = 19;
 /** Half the width of the goal star with its dark edge in px. */
@@ -61,6 +63,17 @@ const STAR_HALF_PX = GOAL_STAR_R_PX + 3;
 /** The `size` the node glyph of `kind` is drawn at inside a `size` px square (`drawNodeGlyph`'s size argument). */
 export function tipGlyphSize(kind: TipIcon, size: number): number {
   return (size * 15) / (HALF_EXTENT[kind] ?? 15);
+}
+
+/** The width in px of the box `drawTipIcon` draws `kind` in: a reading is as wide as its text in the label font with its halo (whole px, never under `size`); every other kind is `size`. */
+export function tipIconWidth(c: GlyphContext, kind: TipIcon, size: number): number {
+  const text = LABEL_TEXT[kind];
+  if (text === undefined) return size;
+  c.save();
+  c.font = FONT;
+  const w = c.measureText(text).width;
+  c.restore();
+  return Math.max(size, Math.ceil(w + LABEL_HALO_PX));
 }
 
 /** The spec a node kind is drawn with, or null for a kind that is not a node. */
@@ -74,11 +87,11 @@ export function tipLabelText(kind: TipIcon): string | null {
 }
 
 /**
- * Draw `kind` centred at (size / 2, size / 2) inside a `size` px square on `c`, nothing outside it. Sets and restores its own styles. A node kind is `drawNodeGlyph` with the overlay's spec;
- * a number is `drawOverlayLabel`, shrunk to fit; the break is `drawBreakIcon` with its sparks frozen; the goal is `drawGoalStar`.
+ * Draw `kind` centred in a `tipIconWidth` by `size` px box on `c`, nothing outside it. Sets and restores its own styles. A node kind is `drawNodeGlyph` with the overlay's spec;
+ * a number is `drawOverlayLabel` at the label's own size, unscaled (shrunk only if `size` is under the label's height); the break is `drawBreakIcon` with its sparks frozen; the goal is `drawGoalStar`.
  */
 export function drawTipIcon(c: GlyphContext, kind: TipIcon, size: number): void {
-  const cx = size / 2;
+  const cx = tipIconWidth(c, kind, size) / 2;
   const cy = size / 2;
   const node = NODE_SPECS[kind];
   if (node) {
@@ -95,11 +108,11 @@ export function drawTipIcon(c: GlyphContext, kind: TipIcon, size: number): void 
   const text = LABEL_TEXT[kind];
   if (text !== undefined) {
     c.font = FONT;
-    const w = c.measureText(text).width + 3;
-    const k = Math.min(1, (size * TEXT_FIT) / w);
+    const w = c.measureText(text).width;
+    const k = Math.min(1, size / LABEL_HEIGHT_PX);
     c.translate(cx, cy);
-    c.scale(k, k);
-    drawOverlayLabel(c, text, -w / 2 + 1.5, 0, false);
+    if (k < 1) c.scale(k, k);
+    drawOverlayLabel(c, text, -w / 2, 0, false);
   } else if (kind === "break") {
     const k = size / 2 / BREAK_HALF_PX;
     c.translate(cx, cy);

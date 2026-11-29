@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TIP_ICONS } from "../core/onboarding";
 import { drawNodeGlyph, drawOverlayLabel, type GlyphContext } from "./glyphs";
-import { drawTipIcon, tipGlyphSize, tipIconSpec } from "./tipicon";
+import { drawTipIcon, tipGlyphSize, tipIconSpec, tipIconWidth, tipLabelText } from "./tipicon";
 
 interface Rec {
   ctx: GlyphContext;
@@ -53,25 +53,35 @@ function recorder(): Rec {
   return { ctx: ctx as unknown as GlyphContext, log, marks, texts };
 }
 
-describe("drawTipIcon (084 TI2)", () => {
-  it("every tip kind draws, inside its square; the numbers read 2 of 3 and +2", () => {
+describe("drawTipIcon (084 TI2, TI2b)", () => {
+  it("every tip kind draws inside its tipIconWidth by 22 box; the readings are as wide as their text, unscaled", () => {
+    const size = 22;
+    const TEXT_W = 36;
     for (const kind of TIP_ICONS) {
       const r = recorder();
-      drawTipIcon(r.ctx, kind, 30);
+      const w = tipIconWidth(r.ctx, kind, size);
+      drawTipIcon(r.ctx, kind, size);
       expect(r.log.some((s) => /^(stroke|fill|fillRect|strokeRect|fillText|strokeText)\(/.test(s)), kind).toBe(true);
       expect(r.marks.length, kind).toBeGreaterThan(0);
       for (const b of r.marks) {
         expect(Math.min(b.x0, b.x1), kind).toBeGreaterThanOrEqual(-0.5);
         expect(Math.min(b.y0, b.y1), kind).toBeGreaterThanOrEqual(-0.5);
-        expect(Math.max(b.x0, b.x1), kind).toBeLessThanOrEqual(30.5);
-        expect(Math.max(b.y0, b.y1), kind).toBeLessThanOrEqual(30.5);
+        expect(Math.max(b.x0, b.x1), kind).toBeLessThanOrEqual(w + 0.5);
+        expect(Math.max(b.y0, b.y1), kind).toBeLessThanOrEqual(size + 0.5);
+      }
+      if (tipLabelText(kind) === null) expect(w, kind).toBe(size);
+      else {
+        expect(w, kind).toBeGreaterThan(size);
+        expect(r.log.some((s) => s.startsWith("scale(")), kind).toBe(false);
+        const left = Math.min(...r.marks.map((b) => b.x0));
+        expect(left + TEXT_W, kind).toBeLessThanOrEqual(w + 0.5);
       }
     }
     const a = recorder();
-    drawTipIcon(a.ctx, "feed-load", 30);
+    drawTipIcon(a.ctx, "feed-load", size);
     expect(a.texts).toContain("2 of 3");
     const b = recorder();
-    drawTipIcon(b.ctx, "load-delta", 30);
+    drawTipIcon(b.ctx, "load-delta", size);
     expect(b.texts).toContain("+2");
   });
 
