@@ -4,17 +4,15 @@ import {
   CONTROL_ACTIONS,
   CONTROL_ICON_VIEWBOX,
   escapeTarget,
-  SPEAKER_ICON_SVG,
+  SETTINGS_ICON_SVG,
   soundPopover,
-  speakerIcon,
-  speakerLabel,
   splashCeiling,
 } from "./controls";
 import { promptPosition, type Rect } from "./logic";
 
 describe("control icons", () => {
-  it("has the speaker states and the three action icons, and nothing else", () => {
-    expect(Object.keys(SPEAKER_ICON_SVG).sort()).toEqual(["high", "low", "muted", "silent"]);
+  it("has the settings gear and the three action icons, and nothing else", () => {
+    expect(SETTINGS_ICON_SVG).toContain('<path d="M18.53 9.76');
     expect(Object.keys(ACTION_ICON_SVG).sort()).toEqual(["log", "reset", "undo"]);
   });
 
@@ -22,32 +20,25 @@ describe("control icons", () => {
     expect(CONTROL_ICON_VIEWBOX).toBe("0 0 24 24");
   });
 
-  const every = (): { name: string; markup: string; amberAllowed: boolean }[] => [
-    ...Object.entries(SPEAKER_ICON_SVG).map(([name, markup]) => ({
-      name: `speaker ${name}`,
-      markup,
-      amberAllowed: name === "low" || name === "high",
-    })),
-    ...Object.entries(ACTION_ICON_SVG).map(([name, markup]) => ({ name: `action ${name}`, markup, amberAllowed: false })),
+  const every = (): { name: string; markup: string }[] => [
+    { name: "settings gear", markup: SETTINGS_ICON_SVG },
+    ...Object.entries(ACTION_ICON_SVG).map(([name, markup]) => ({ name: `action ${name}`, markup })),
   ];
 
-  it("paints only with currentColor, none or the amber accent", () => {
+  it("paints only with currentColor or none", () => {
     for (const { name, markup } of every()) {
       const paints = [...markup.matchAll(/(?:fill|stroke)="([^"]*)"/g)].map((m) => m[1]);
       expect(paints.length, name).toBeGreaterThan(0);
       for (const paint of paints) {
-        expect(["currentColor", "none", "#f2b84b"], name).toContain(paint);
+        expect(["currentColor", "none"], name).toContain(paint);
       }
     }
   });
 
-  it("uses the amber accent only for the sound waves (low and high)", () => {
-    for (const { name, markup, amberAllowed } of every()) {
-      if (amberAllowed) continue;
+  it("no control icon uses amber", () => {
+    for (const { name, markup } of every()) {
       expect(markup.includes("#f2b84b"), name).toBe(false);
     }
-    expect(SPEAKER_ICON_SVG.low).toContain("#f2b84b");
-    expect(SPEAKER_ICON_SVG.high).toContain("#f2b84b");
   });
 
   it("has no script, no event attribute, no href and no url()", () => {
@@ -58,13 +49,6 @@ describe("control icons", () => {
       expect(markup, name).not.toMatch(/url\(/i);
     }
   });
-
-  it("draws the cross only when muted, and the waves by volume", () => {
-    expect(SPEAKER_ICON_SVG.muted).toContain("M15.8 9.4L21 14.6");
-    expect(SPEAKER_ICON_SVG.silent).not.toContain("<path d=\"M15.8");
-    expect(SPEAKER_ICON_SVG.low).not.toContain("M17.9 6.8");
-    expect(SPEAKER_ICON_SVG.high).toContain("M17.9 6.8");
-  });
 });
 
 describe("CONTROL_ACTIONS", () => {
@@ -74,43 +58,6 @@ describe("CONTROL_ACTIONS", () => {
       { id: "reset", label: "Reset" },
       { id: "log", label: "Download log" },
     ]);
-  });
-});
-
-describe("speakerIcon", () => {
-  it("is muted at any volume while muted", () => {
-    expect(speakerIcon(true, 0)).toBe("muted");
-    expect(speakerIcon(true, 0.7)).toBe("muted");
-    expect(speakerIcon(true, 1)).toBe("muted");
-  });
-
-  it("is silent at volume 0 and one wave up to half volume", () => {
-    expect(speakerIcon(false, 0)).toBe("silent");
-    expect(speakerIcon(false, 0.01)).toBe("low");
-    expect(speakerIcon(false, 0.5)).toBe("low");
-  });
-
-  it("is two waves above half volume", () => {
-    expect(speakerIcon(false, 0.51)).toBe("high");
-    expect(speakerIcon(false, 1)).toBe("high");
-  });
-
-  it("reads NaN and out-of-range volumes through clampVolume", () => {
-    expect(speakerIcon(false, 2)).toBe("high");
-    expect(speakerIcon(false, -1)).toBe("silent");
-    expect(speakerIcon(false, Number.NaN)).toBe(speakerIcon(false, 0.5));
-  });
-});
-
-describe("speakerLabel", () => {
-  it("names the muted state", () => {
-    expect(speakerLabel(true, 0.5)).toBe("Sound: muted");
-  });
-
-  it("gives the volume as a whole percent", () => {
-    expect(speakerLabel(false, 0.5)).toBe("Sound: on, volume 50%");
-    expect(speakerLabel(false, 0)).toBe("Sound: on, volume 0%");
-    expect(speakerLabel(false, 0.456)).toBe("Sound: on, volume 46%");
   });
 });
 

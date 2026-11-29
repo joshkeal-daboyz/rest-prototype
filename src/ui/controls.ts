@@ -1,33 +1,25 @@
 /**
- * Pure helpers for the controls layout (ticket 030): the speaker and action icons, the speaker's label,
- * the sound popover's open and close rules, the Esc order, and the win splash's ceiling. No DOM.
+ * Pure helpers for the controls layout (ticket 030): the settings gear and action icons, the sound popover's
+ * open and close rules, the Esc order, and the win splash's ceiling. No DOM.
  * The icon strings are fixed constants, set as innerHTML by index.ts and never built from data.
  */
 
-import { clampVolume, volumeToSlider, type Rect } from "./logic";
+import type { Rect } from "./logic";
 
 /** Every control icon is a 24 × 24 inline SVG, in the family of the parts icons (021). */
 export const CONTROL_ICON_VIEWBOX = "0 0 24 24";
 
-export type SpeakerIcon = "muted" | "silent" | "low" | "high";
+const GEAR_PATH =
+  "M18.53 9.76L20.87 10.48V13.52L18.53 14.24L18.37 14.64L18.2 15.03L19.35 17.2L17.2 19.35L15.03 18.2L14.64 18.37L14.24 18.53L13.52 20.87H10.48L9.76 18.53L9.36 18.37L8.97 18.2L6.8 19.35L4.65 17.2L5.8 15.03L5.63 14.64L5.47 14.24L3.13 13.52V10.48L5.47 9.76L5.63 9.36L5.8 8.97L4.65 6.8L6.8 4.65L8.97 5.8L9.36 5.63L9.76 5.47L10.48 3.13H13.52L14.24 5.47L14.64 5.63L15.03 5.8L17.2 4.65L19.35 6.8L18.2 8.97L18.37 9.36Z";
 
-const SPEAKER_BODY =
-  '<path d="M3.5 9.2H7.2L12 5.2V18.8L7.2 14.8H3.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>';
-const FIRST_WAVE = '<path d="M15.2 9.3C16.5 10.8 16.5 13.2 15.2 14.7" fill="none" stroke="#f2b84b" stroke-width="1.7" stroke-linecap="round"/>';
-const CROSS =
-  '<path d="M15.8 9.4L21 14.6M21 9.4L15.8 14.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';
+/** The settings gear on the bottom-right button (ticket 087): one fixed icon, the same muted or not, at any volume. */
+export const SETTINGS_ICON_SVG =
+  '<path d="' +
+  GEAR_PATH +
+  '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>' +
+  '<circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/>';
 
-/** The speaker's icon for each sound state. Amber is used only for the waves (sound on). */
-export const SPEAKER_ICON_SVG: Record<SpeakerIcon, string> = {
-  muted: SPEAKER_BODY + CROSS,
-  silent: SPEAKER_BODY,
-  low: SPEAKER_BODY + FIRST_WAVE,
-  high:
-    SPEAKER_BODY +
-    '<path d="M15.2 9.3C16.5 10.8 16.5 13.2 15.2 14.7M17.9 6.8C20.6 9.6 20.6 14.4 17.9 17.2" fill="none" stroke="#f2b84b" stroke-width="1.7" stroke-linecap="round"/>',
-};
-
-/** The three HUD actions' icons (undo, reset, download log), in the same family as the speaker. */
+/** The three HUD actions' icons (undo, reset, download log), in the same family as the gear. */
 export const ACTION_ICON_SVG: Record<"undo" | "reset" | "log", string> = {
   undo:
     '<path d="M8.5 5.5L4 10L8.5 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 10H14A5.5 5.5 0 0 1 14 21H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
@@ -44,23 +36,6 @@ export const CONTROL_ACTIONS: readonly { id: "undo" | "reset" | "log"; label: st
   { id: "log", label: "Download log" },
 ];
 
-/**
- * The speaker's icon: crossed out while muted (at any volume), no waves at volume 0, one wave up to half
- * volume, two above. The volume is read through clampVolume, so NaN and out-of-range values are handled there.
- */
-export function speakerIcon(muted: boolean, volume: number): SpeakerIcon {
-  if (muted) return "muted";
-  const v = clampVolume(volume);
-  if (v === 0) return "silent";
-  return v <= 0.5 ? "low" : "high";
-}
-
-/** The speaker button's accessible name and tooltip: "Sound: muted", or "Sound: on, volume 50%" (whole percent). */
-export function speakerLabel(muted: boolean, volume: number): string {
-  if (muted) return "Sound: muted";
-  return `Sound: on, volume ${volumeToSlider(volume)}%`;
-}
-
 /** What can happen to the sound popover. `inside` says whether the pointer or focus is within the sound dock. */
 export type PopoverEvent =
   | { type: "toggle" }
@@ -75,8 +50,8 @@ export interface PopoverResult {
 }
 
 /**
- * The sound popover's rules. Opening from the speaker moves focus to the mute toggle. Closing by the speaker,
- * or by Esc, returns focus to the speaker. A press outside the dock, or focus leaving it, closes without moving focus.
+ * The sound popover's rules. Opening from the gear moves focus to the mute toggle. Closing by the gear,
+ * or by Esc, returns focus to the gear. A press outside the dock, or focus leaving it, closes without moving focus.
  * A press or focus change inside the dock leaves the popover as it is.
  */
 export function soundPopover(open: boolean, event: PopoverEvent): PopoverResult {
