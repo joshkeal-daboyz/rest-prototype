@@ -3,7 +3,18 @@ import * as R from "./recipes";
 import { BLOW_TIMING } from "../core";
 import type { Events } from "../core";
 import { CueTracker, blowCues, chimeTimes, cuesFor, relightCues } from "./cues";
-import { BATTERY_RUNOUT_HZ, BATTERY_WHINE_HZ, CHIME_HZ, CUE_CEILING_DB, envelope, sparkBoostDb, sparkBurst } from "./recipes";
+import {
+  BATTERY_RUNOUT_HZ,
+  BATTERY_WHINE_HZ,
+  CHIME_DB,
+  CHIME_SCALE,
+  CUE_CEILING_DB,
+  SCENERY_CHIME_DB,
+  dbToGain,
+  envelope,
+  sparkBoostDb,
+  sparkBurst,
+} from "./recipes";
 import { noteHz } from "./tuning";
 import type { Cue } from "./types";
 
@@ -225,9 +236,44 @@ describe("the Relight", () => {
     expect(chimeTimes([1, 1.061])).toEqual([1, 1.061]);
   });
 
-  it("chime pitch rises through E4, G4, A4, C5, E5 and cycles", () => {
-    const cues = relightCues([0, 1, 2, 3, 4, 5], 6).filter((c) => c.name.startsWith("relight:chime"));
-    expect(cues.map((c) => c.voices[0]?.freq)).toEqual([...CHIME_HZ, CHIME_HZ[0]]);
+  it("with 1, 2, 5 or 12 chimes the notes never fall, start on E4, end on A5 and sit on CHIME_SCALE", () => {
+    for (const n of [1, 2, 5, 12]) {
+      const hz = relightCues(Array.from({ length: n }, (_, i) => i * 0.5), 20)
+        .filter((c) => c.name.startsWith("relight:chime"))
+        .map((c) => c.voices[0]?.freq ?? 0);
+      expect(hz.length).toBe(n);
+      for (let i = 1; i < n; i++) expect(hz[i]).toBeGreaterThanOrEqual(hz[i - 1] ?? 0);
+      expect(hz[0]).toBe(CHIME_SCALE[0]);
+      if (n > 1) expect(hz[n - 1]).toBe(CHIME_SCALE[CHIME_SCALE.length - 1]);
+      for (const f of hz) expect(CHIME_SCALE).toContain(f);
+    }
+  });
+
+  it("every building chimes: scenery times join the line, a scenery-only chime is 6 dB softer, the close is at the last", () => {
+    const cues = relightCues([0.85, 2.17], 3.25, [0.67, 0.7, 1.11, 2.65]);
+    const chimes = cues.filter((c) => c.name.startsWith("relight:chime"));
+    expect(chimes.map((c) => c.at)).toEqual([0.67, 0.85, 1.11, 2.17, 2.65]);
+    expect(chimes.map((c) => !c.name.endsWith(":scenery"))).toEqual([false, true, false, true, false]);
+    expect(chimes.map((c) => c.voices[0]?.gainDb)).toEqual([
+      CHIME_DB + SCENERY_CHIME_DB,
+      CHIME_DB,
+      CHIME_DB + SCENERY_CHIME_DB,
+      CHIME_DB,
+      CHIME_DB + SCENERY_CHIME_DB,
+    ]);
+    expect(cues.find((c) => c.name === "relight:close")?.at).toBe(2.65);
+  });
+
+  it("a chime starting over ringing ones is lowered so the summed peaks stay under the ceiling, and none is dropped", () => {
+    const cues = relightCues([0, 0.124, 0.248, 0.372], 1, [0.062, 0.186, 0.31, 0.434]);
+    const chimes = cues.filter((c) => c.name.startsWith("relight:chime"));
+    expect(chimes.length).toBe(8);
+    const peak = (c: (typeof chimes)[number]): number => c.voices.reduce((a, v) => a + dbToGain(v.gainDb), 0);
+    chimes.forEach((c) => {
+      const ringing = chimes.filter((o) => o.at <= c.at && o.at + (o.voices[0]?.duration ?? 0) > c.at);
+      expect(ringing.reduce((a, o) => a + peak(o), 0)).toBeLessThan(dbToGain(CUE_CEILING_DB));
+    });
+    expect(chimes[0]?.voices[0]?.gainDb).toBe(CHIME_DB);
   });
 
   it("the bed's filter opens 200 to 2000 Hz over the duration and rings 1.5 s past the last chime", () => {

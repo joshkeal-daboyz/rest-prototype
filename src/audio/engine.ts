@@ -224,8 +224,8 @@ export function createEngine(opts: EngineOptions = {}): SoundEngine {
         applyLayers(view, timeSeconds);
       });
     },
-    relight(igniteAt: readonly number[], durationSeconds: number) {
-      guard("relight", () => run(relightCues(igniteAt, durationSeconds)));
+    relight(igniteAt: readonly number[], durationSeconds: number, sceneryAt?: readonly number[]) {
+      guard("relight", () => run(relightCues(igniteAt, durationSeconds, sceneryAt)));
     },
   };
   return engine;

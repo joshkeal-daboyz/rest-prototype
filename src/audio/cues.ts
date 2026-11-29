@@ -35,15 +35,43 @@ export function chimeTimes(igniteAt: readonly number[]): number[] {
   return out;
 }
 
-export function relightCues(igniteAt: readonly number[], durationSeconds: number): Cue[] {
-  const chimes = chimeTimes(igniteAt);
+/** The step of CHIME_SCALE for chime `i` of `n`: an even spread, first E4, last A5. */
+export function chimeStep(i: number, n: number): number {
+  return n <= 1 ? 0 : Math.round((i * (R.CHIME_SCALE.length - 1)) / (n - 1));
+}
+
+/**
+ * One chime per group of lamps within CHIME_MERGE (numbered and scenery in one sorted line), the notes rising to A5,
+ * a scenery-only group SCENERY_CHIME_DB softer, and a chime that starts over ringing ones turned down so the summed
+ * peaks stay under CUE_CEILING_DB. The close lands at the last chime.
+ */
+export function relightCues(igniteAt: readonly number[], durationSeconds: number, sceneryAt: readonly number[] = []): Cue[] {
+  const items = [...igniteAt.map((t) => ({ t, named: true })), ...sceneryAt.map((t) => ({ t, named: false }))]
+    .filter((x) => Number.isFinite(x.t) && x.t >= 0)
+    .sort((a, b) => a.t - b.t);
+  const groups: { t: number; named: boolean }[] = [];
+  for (const x of items) {
+    const g = groups[groups.length - 1];
+    if (g === undefined || x.t - g.t > R.CHIME_MERGE + 1e-9) groups.push({ t: x.t, named: x.named });
+    else if (x.named) g.named = true;
+  }
   const dur = Number.isFinite(durationSeconds) ? Math.max(0, durationSeconds) : 0;
-  const last = chimes[chimes.length - 1] ?? dur;
+  const last = groups[groups.length - 1]?.t ?? dur;
   const cues: Cue[] = [{ name: "relight:bed", at: 0, voices: R.relightBed(last, dur), ducks: true, group: "relight" }];
-  chimes.forEach((t, i) =>
-    cues.push({ name: `relight:chime:${i}`, at: t, voices: R.relightChime(i), ducks: true, group: "relight" }),
-  );
-  if (chimes.length > 0) cues.push({ name: "relight:close", at: last, voices: R.relightClose(), ducks: true, group: "relight" });
+  const target = R.dbToGain(R.CUE_CEILING_DB) * 0.999;
+  const ringing: { end: number; gain: number }[] = [];
+  const sum = (vs: readonly { gainDb: number }[]): number => vs.reduce((a, v) => a + R.dbToGain(v.gainDb), 0);
+  groups.forEach((g, i) => {
+    const step = chimeStep(i, groups.length);
+    const base = g.named ? 0 : R.SCENERY_CHIME_DB;
+    let voices = R.relightChime(step, base);
+    const others = ringing.filter((r) => r.end > g.t + 1e-9).reduce((a, r) => a + r.gain, 0);
+    const k = Math.max(0, target - others) / sum(voices);
+    if (k < 1) voices = R.relightChime(step, base + 20 * Math.log10(Math.max(k, 1e-6)));
+    ringing.push({ end: g.t + (voices[0]?.duration ?? 0), gain: sum(voices) });
+    cues.push({ name: g.named ? `relight:chime:${i}` : `relight:chime:${i}:scenery`, at: g.t, voices, ducks: true, group: "relight" });
+  });
+  if (groups.length > 0) cues.push({ name: "relight:close", at: last, voices: R.relightClose(), ducks: true, group: "relight" });
   return cues;
 }
 
