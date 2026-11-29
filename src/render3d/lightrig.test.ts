@@ -5,9 +5,9 @@
 
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
-import { ACESFilmicToneMapping, AmbientLight, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, NoToneMapping, PointLight, Scene, type Light } from "three";
+import { ACESFilmicToneMapping, AmbientLight, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, NoToneMapping, PointLight, Scene, type Light, type ShaderMaterial } from "three";
 import { sunPosition } from "./lighting";
-import { addSurface, applyLightMode, newLightOwners, releaseSky, sceneLightMode, setRendererMode, type RigRenderer } from "./lightrig";
+import { addSurface, applyLightMode, newLightOwners, releaseSky, sceneLightMode, setMoonBrightness, setRendererMode, type RigRenderer } from "./lightrig";
 import { NIGHT_SKY, moonDirection } from "./nightsky";
 import { SUN_DISTANCE } from "./lighting";
 
@@ -54,6 +54,33 @@ describe("applyLightMode: one owner of the global lights", () => {
     scene.children.find((c) => c.userData["lightRig"] === "sky")!.traverse((o) => (o as Mesh).geometry?.addEventListener("dispose", () => freed++));
     releaseSky(scene);
     expect([sky(scene), freed]).toEqual([0, 3]);
+  });
+
+  it("setMoonBrightness scales the night's ambient, moon and halo, survives a rebuild and a day trip, adds no light, and 100 is the base (ticket 092)", () => {
+    const scene = new Scene();
+    applyLightMode(scene, null, "night");
+    const base = lightsOf(scene).length;
+    const amb = (): number => lightsOf(scene).find((l) => l instanceof AmbientLight)!.intensity;
+    const moon = (): number => (lightsOf(scene).find((l) => l instanceof DirectionalLight)! as DirectionalLight).intensity;
+    const halo = (): number => {
+      let h = -1;
+      scene.traverse((o) => {
+        if (o.userData["skyPart"] === "moon") h = ((o as Mesh).material as ShaderMaterial).uniforms["uHalo"]!.value as number;
+      });
+      return h;
+    };
+    setMoonBrightness(scene, 200);
+    expect([amb(), moon(), halo()]).toEqual([1.1 * 2, NIGHT_SKY.moon.intensity * 2, NIGHT_SKY.moon.halo * 2]);
+    applyLightMode(scene, null, "night");
+    expect([amb(), moon(), halo()]).toEqual([1.1 * 2, NIGHT_SKY.moon.intensity * 2, NIGHT_SKY.moon.halo * 2]);
+    applyLightMode(scene, null, "day");
+    setMoonBrightness(scene, 200);
+    applyLightMode(scene, null, "night");
+    expect([amb(), moon(), halo(), lightsOf(scene).length]).toEqual([1.1 * 2, NIGHT_SKY.moon.intensity * 2, NIGHT_SKY.moon.halo * 2, base]);
+    setMoonBrightness(scene, 999);
+    expect(amb()).toBeCloseTo(1.1 * 2.5, 12);
+    setMoonBrightness(scene, 100);
+    expect([amb(), moon(), halo()]).toEqual([1.1, NIGHT_SKY.moon.intensity, NIGHT_SKY.moon.halo]);
   });
 
   it("day leaves exactly one sun and one HemisphereLight, no ambient, all tagged", () => {

@@ -49,6 +49,7 @@ describe("the night sky (081 SK)", () => {
     expect(agree()).toBeLessThan(1e-6);
   });
 
+  // Ticket 092: this checks NIGHT_SKY at 100%. The player's brightness setting scales the night fill from 100% to 250% of these numbers (Josh, 29 Nov 2026, on a card: "100% to 250%").
   it("the moon never adds to an unlit wall or roof more than today's moon did (the fill cap)", () => {
     const todayMoon = { color: 0x8fa6d0, intensity: 0.7, dir: [-6 / 14, 12 / 14, 4 / 14] };
     const lum = (hex: number): number => (0.2126 * ((hex >> 16) & 255) + 0.7152 * ((hex >> 8) & 255) + 0.0722 * (hex & 255)) / 255;
