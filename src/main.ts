@@ -8,7 +8,7 @@ import { planRelight } from "./render3d/relightplan";
 import { attachPan, createMapPlay, type MapPlay } from "./play";
 import { createAudio } from "./audio";
 import { mountUI, restoreAudio, type UI } from "./ui";
-import { brownoutNotices, nextMap, noticeFor, placeHighlight, splashDue, startScreen, type StorageLike } from "./ui/logic";
+import { brownoutNotices, nextMap, noticeFor, placeHighlight, splashDue, startScreen } from "./ui/logic";
 import { clearProgress, loadProgress, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
 import { mountScreens, type Screens } from "./ui/screens";
 import { measureBlockers, type Rect as BlockRect } from "./ui/blockers";
@@ -18,9 +18,10 @@ import { assetGalleryRequested } from "./ui/assetgallerylogic";
 import { pageView } from "./ui/view3d";
 import { relightCues } from "./ui/relightcues";
 import { isLoadKey, previewFor, previewKey } from "./ui/preview";
+import { frameRate, readQuality } from "./ui/quality";
 
 /** This browser's localStorage, or null where the browser refuses it (ticket 081 T3). */
-function browserStorage(): StorageLike | null {
+function browserStorage(): Storage | null {
   try {
     return window.localStorage;
   } catch {
@@ -228,6 +229,8 @@ if (entries.length === 0) {
       names,
       feeds,
       audio,
+      // The Graphics row (084 F3): the tier the page chose, and a reload when a new one is saved (antialias is fixed when the context is made).
+      graphics: r3d ? { chosen: r3d.pageQuality().tier, onChange: () => window.location.reload() } : undefined,
       onTips: () => tips?.dispatch({ kind: "reopen" }),
       onHighlight: (lampId) => setHighlight(lampId),
       // A "Priests want lit" entry was clicked or Entered (ticket 027 C): bring that lamp to the centre.
@@ -473,6 +476,8 @@ if (entries.length === 0) {
   const first = requested !== null && byKey.has(requested) ? requested : (entries[0] as CityMapEntry).key;
   void import("./render3d").then((m) => {
     r3d = m;
+    // The graphics tier (084 F3): chosen once, from the saved setting, before any view or title is made. A change reloads the page.
+    m.initPageQuality(readQuality(browserStorage()));
     if (m.planHidesHud(location.search, import.meta.env.DEV)) uiRoot.hidden = true;
     // A plain address opens on the splash (ticket 081 T3); a dev address (`puzzle=`, `city=`, `title=`, `assets=`) plays straight away, as before.
     if (startScreen(location.search, import.meta.env.DEV) === "splash" && startScreens(m)) return;
@@ -488,10 +493,19 @@ if (entries.length === 0) {
   });
 
   let last = performance.now();
+  // The last 60 frame intervals for the "Show frame rate" readout (084 F3). The readout is handed to the ui twice a second.
+  const frameIntervals: number[] = [];
+  let readoutAt = 0;
   function frame(now: number): void {
     screens?.frame(now);
     const s = session;
     if (s) {
+      frameIntervals.push(now - last);
+      if (frameIntervals.length > 60) frameIntervals.shift();
+      if (now - readoutAt >= 500) {
+        readoutAt = now;
+        s.ui.setFrameRate(frameRate(frameIntervals));
+      }
       const dt = Math.min(0.1, (now - last) / 1000);
       // 084 T3 (Holds, always): the clock stands still while the tips box is open, so a timer, a battery and the stage's time wait for "Got it".
       const tipsOpen = s.tips?.open ?? false;

@@ -36,8 +36,8 @@ function root(bySelector: Record<string, ReturnType<typeof stub>[]>) {
 const canvas = stub({ left: 30, top: 40, right: 1130, bottom: 690 });
 
 describe("BLOCKER_SELECTORS", () => {
-  it("lists the HUD columns, the inventory, the sound dock and its popover", () => {
-    expect([...BLOCKER_SELECTORS]).toEqual([".hud", ".inventory", ".sound-dock", ".sound-popover"]);
+  it("lists the HUD columns, the inventory, the sound dock, its popover and the frame-rate readout", () => {
+    expect([...BLOCKER_SELECTORS]).toEqual([".hud", ".inventory", ".sound-dock", ".sound-popover", ".frame-rate"]);
   });
 });
 
