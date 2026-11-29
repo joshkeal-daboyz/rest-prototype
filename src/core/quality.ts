@@ -6,15 +6,15 @@
  * class (Intel UHD 615 class graphics, a high-DPI screen) draws a cheaper city, chosen for her without a setting she has to find.
  */
 
-/** `low` is the cheaper city (F1's knobs, then F2b's reach); `high` is the city as drawn before ticket 084 F. */
-export type QualityTier = "low" | "high";
+/** `lowest` is Fastest (ticket 090 L1, Josh 29 Nov 2026: "Fastest (Recommended)"), the cheapest city, for mobile GPUs such as the Chromebook's Mali-G52; `low` is the cheaper city (F1's knobs, then F2b's reach); `high` is the city as drawn before ticket 084 F. */
+export type QualityTier = "lowest" | "low" | "high";
 
-export const QUALITY_TIERS: readonly QualityTier[] = ["low", "high"];
+export const QUALITY_TIERS: readonly QualityTier[] = ["lowest", "low", "high"];
 
-/** The address switch, in every build: `quality=low` or `quality=high`. Any other value is ignored. */
+/** The address switch, in every build: `quality=lowest`, `quality=low` or `quality=high`. Any other value is ignored. */
 export const QUALITY_PARAM = "quality" as const;
 
-/** Where the ui keeps the player's choice (F3): the string `"low"` or `"high"`; absent means "choose for me". */
+/** Where the ui keeps the player's choice (F3): the string `"lowest"`, `"low"` or `"high"`; absent means "choose for me". A build before 090 L1 reads a stored `"lowest"` as absent. */
 export const QUALITY_STORAGE_KEY = "rest-circuits.quality.v1" as const;
 
 /** Why a tier was chosen, first match wins, in this order. */
@@ -39,9 +39,9 @@ export interface QualityChoice {
   renderer: string | null;
 }
 
-/** True for `"low"` and `"high"` only: the guard for an address value or a stored string. */
+/** True for `"lowest"`, `"low"` and `"high"` only: the guard for an address value or a stored string. */
 export function isQualityTier(v: unknown): v is QualityTier {
-  return v === "low" || v === "high";
+  return v === "lowest" || v === "low" || v === "high";
 }
 
 // ---- Ticket 090 D: the on-device test (types only) ----

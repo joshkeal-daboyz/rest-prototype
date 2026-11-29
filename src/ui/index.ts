@@ -290,7 +290,9 @@ const SOUND_CSS = `
 #ui input[type="range"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .graphics { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-dim); }
 .graphics-options { display: flex; gap: 6px; }
-#ui .graphics-option { flex: 1; min-width: 0; margin: 0; padding: 4px 6px; font-size: 13px; border: 1px solid #2a3644; background: transparent; color: var(--ink); }
+/* Four choices in the 200 px popover: a 2 x 2 grid, and a label that is too long for its cell wraps inside it (never clipped). */
+#ui .graphics .graphics-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+#ui .graphics-option { flex: 1; min-width: 0; margin: 0; padding: 4px 6px; font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; border: 1px solid #2a3644; background: transparent; color: var(--ink); }
 #ui .graphics-option.on { border: 2px solid var(--ink); font-weight: 700; }
 #ui .graphics-option:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .graphics-note { margin: 0; font-size: 12px; }
@@ -397,7 +399,7 @@ function mountSound(
 
   popover.append(toggle, volume);
 
-  // The Graphics row (084 F3): Auto, Fast and Sharp. The pressed one has a heavier border and bold text, as well as aria-pressed.
+  // The Graphics row (084 F3): Auto, Fast and High. The pressed one has a heavier border and bold text, as well as aria-pressed.
   // The row is drawn only when main.ts gives the page's tier. Then the frame-rate option, off by default.
   const graphicsRow = el("div", "graphics");
   graphicsRow.setAttribute("role", "group");

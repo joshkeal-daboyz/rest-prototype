@@ -6,17 +6,22 @@
 import type { Object3D } from "three";
 import { QUALITY_PARAM, isQualityTier, type QualityChoice, type QualitySignals, type QualityTier } from "../core";
 
-/** Intel UHD / HD Graphics (not Iris), software renderers, and mobile GPUs. */
-export const LOW_GPU = /\b(?:UHD|HD) Graphics|SwiftShader|llvmpipe|Microsoft Basic Render|\bMali\b|\bAdreno\b|PowerVR/i;
+/** Intel UHD / HD Graphics (not Iris): Fast. */
+export const LOW_GPU = /\b(?:UHD|HD) Graphics/i;
+
+/** Mobile GPUs and software renderers: Fastest (ticket 090 L1b), tested before LOW_GPU. */
+export const LOWEST_GPU = /\bMali\b|\bAdreno\b|PowerVR|SwiftShader|llvmpipe|Microsoft Basic Render/i;
 
 /** A browser's `deviceMemory` at or under this reads as a small machine. */
 export const LOW_MEMORY_GB = 4;
 
-export const QUALITY_SETTINGS: Record<QualityTier, { maxPixelRatio: number; antialias: boolean; streetLightsMax: number; reachM: number }> = {
+export const QUALITY_SETTINGS: Record<QualityTier, { maxPixelRatio: number; antialias: boolean; streetLightsMax: number; reachM: number; maxFps: number }> = {
   // high is today's values; 32 is windows.ts's STREET_LIGHTS_MAX (kept as the final clamp where the pool is made).
   // reachM (084 F2b): how far from the look-at point the low tier draws chunks, in metres; the high tier draws all.
-  high: { maxPixelRatio: 2, antialias: true, streetLightsMax: 32, reachM: Infinity },
-  low: { maxPixelRatio: 1, antialias: false, streetLightsMax: 8, reachM: 120 },
+  high: { maxPixelRatio: 2, antialias: true, streetLightsMax: 32, reachM: Infinity, maxFps: Infinity },
+  low: { maxPixelRatio: 1, antialias: false, streetLightsMax: 8, reachM: 120, maxFps: Infinity },
+  // lowest (090 L1b, Fastest): a reach near the frame is the triangle lever; maxFps is read by main.ts (L1c), the view does not cap itself.
+  lowest: { maxPixelRatio: 1, antialias: false, streetLightsMax: 8, reachM: 60, maxFps: 30 },
 };
 
 /** A chunk of the city the reach may hide (084 F2b): its bounding sphere on the ground (centre x and z, radius, in world units) and the object whose `visible` it sets. */
@@ -63,12 +68,13 @@ export function chooseQuality(s: QualitySignals): QualityChoice {
   const renderer = s.renderer;
   if (s.address) return { tier: s.address, reason: "address", renderer };
   if (s.saved) return { tier: s.saved, reason: "saved", renderer };
+  if (renderer !== null && LOWEST_GPU.test(renderer)) return { tier: "lowest", reason: "gpu", renderer };
   if (renderer !== null && LOW_GPU.test(renderer)) return { tier: "low", reason: "gpu", renderer };
   if (s.deviceMemoryGb !== null && s.deviceMemoryGb <= LOW_MEMORY_GB) return { tier: "low", reason: "memory", renderer };
   return { tier: "high", reason: "default", renderer };
 }
 
-/** `quality=low` or `quality=high` in a query string, exact values only. */
+/** `quality=lowest`, `quality=low` or `quality=high` in a query string, exact values only. */
 export function qualityFromAddress(search: string): QualityTier | null {
   const v = new URLSearchParams(search).get(QUALITY_PARAM);
   return isQualityTier(v) ? v : null;

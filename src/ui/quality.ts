@@ -12,7 +12,7 @@ export interface QualityStorage {
   removeItem(key: string): void;
 }
 
-/** The saved tier: `"low"` or `"high"`. Null means Auto (the page chooses), and also anything else stored, or a storage that throws. */
+/** The saved tier: `"lowest"`, `"low"` or `"high"`. Null means Auto (the page chooses), and also anything else stored, or a storage that throws. */
 export function readQuality(storage: QualityStorage | null | undefined): QualityTier | null {
   if (!storage) return null;
   try {
@@ -58,15 +58,26 @@ export interface GraphicsOption {
   label: string;
 }
 
-/** The player-facing name of each tier: "Fast" is the cheaper city, "Sharp" the full one. */
-export const TIER_WORD: Record<QualityTier, string> = { low: "Fast", high: "Sharp" };
+/** The player-facing name of each tier (090 L1, Q1): "Fastest" is the cheapest city, "Fast" the cheaper one, "High" the full one. */
+export const TIER_WORD: Record<QualityTier, string> = { lowest: "Fastest", low: "Fast", high: "High" };
 
+/** The Graphics row, in order: Auto, then Fastest, Fast and High. Auto's label names the tier the page chose. */
 export function graphicsOptions(chosen: QualityTier): readonly GraphicsOption[] {
   return [
     { value: null, label: `Auto (${TIER_WORD[chosen]})` },
+    { value: "lowest", label: TIER_WORD.lowest },
     { value: "low", label: TIER_WORD.low },
     { value: "high", label: TIER_WORD.high },
   ];
+}
+
+/**
+ * Whether the frame at `now` is drawn (090 L1c). Every frame when `maxFps` is Infinity; else once `1000 / maxFps - 2` ms have passed since the
+ * last drawn frame. The 2 ms is slack, so a 60 Hz screen draws every second vsync (33 ms) and does not drift down to 20 fps.
+ */
+export function frameDue(now: number, lastDrawn: number, maxFps: number): boolean {
+  if (maxFps === Infinity) return true;
+  return now - lastDrawn >= 1000 / maxFps - 2;
 }
 
 /** The note under the Graphics row: a change takes effect on a reload, because antialias is fixed when the context is made. */
