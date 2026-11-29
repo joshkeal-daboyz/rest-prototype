@@ -15,6 +15,7 @@ import {
   type AudioPrefs,
   type FeedInfo,
   type FeedReadout,
+  SOURCE_COLOURS,
   type Part,
 } from "../core";
 import type { LogEntry } from "../play";
@@ -90,6 +91,8 @@ export function capacityReadout(load: number, capacity: number | null, brownout:
 export interface CapacityRow {
   text: string;
   alarm: boolean;
+  /** The feed's source colour (088 B), `#rrggbb`, on a multi-feed map only: a dot beside the row's text. */
+  swatch?: string;
 }
 
 /**
@@ -103,12 +106,16 @@ export function capacityRows(
 ): CapacityRow[] {
   if (feeds.length < 2) return [{ text: capacityReadout(state.load, state.capacity, state.brownout), alarm: state.brownout }];
   const rows: CapacityRow[] = [];
-  for (const feed of feeds) {
+  feeds.forEach((feed, slot) => {
     const readout = state.feeds.get(feed.id);
-    if (!readout) continue;
+    if (!readout) return;
     const base = `${namedPowersourceLabel(feed.name, readout.capacity)} — ${usingText(readout.load, readout.capacity)}`;
-    rows.push({ text: readout.over ? `${base} · Brownout` : base, alarm: readout.over });
-  }
+    rows.push({
+      text: readout.over ? `${base} · Brownout` : base,
+      alarm: readout.over,
+      swatch: SOURCE_COLOURS[slot % SOURCE_COLOURS.length]!.css,
+    });
+  });
   return rows;
 }
 

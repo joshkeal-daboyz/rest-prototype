@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FeedInfo, FeedReadout } from "../core";
+import { SOURCE_COLOURS, type FeedInfo, type FeedReadout } from "../core";
 import { brownoutNotices, capacityReadout, capacityRows } from "./logic";
 
 const north: FeedInfo = { id: "north", name: "North", capacity: 4 };
@@ -57,8 +57,8 @@ describe("capacityRows on a multi-feed map", () => {
       ]),
     };
     expect(capacityRows(over, feeds)).toEqual([
-      { text: "North · Lv4 Power source — using 5 of 4 · Brownout", alarm: true },
-      { text: "South · Power source — using 1 (no limit)", alarm: false },
+      { text: "North · Lv4 Power source — using 5 of 4 · Brownout", alarm: true, swatch: SOURCE_COLOURS[0].css },
+      { text: "South · Power source — using 1 (no limit)", alarm: false, swatch: SOURCE_COLOURS[1].css },
     ]);
   });
 
