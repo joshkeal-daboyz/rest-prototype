@@ -34,12 +34,19 @@
       "id": "sw_1",
       "type": "switch",
       "outputs": [
-        "l_home",
+        "l_z5",
         "l_gran"
       ],
       "selected": 0,
       "place": {
         "pole": "pole:z:5:lo:27.50"
+      }
+    },
+    {
+      "id": "j_home",
+      "type": "junction",
+      "place": {
+        "pole": "pole:z:5:lo:38.33"
       }
     },
     {
@@ -57,6 +64,22 @@
       "place": {
         "building": "block:3:0/a|outer|-z|26,5"
       }
+    },
+    {
+      "id": "br_works",
+      "type": "breaker",
+      "closed": false,
+      "place": {
+        "pole": "pole:z:5:lo:60.50"
+      }
+    },
+    {
+      "id": "works",
+      "type": "lamp",
+      "load": 2,
+      "place": {
+        "building": "block:3:0/b|outer|+x|32,12"
+      }
     }
   ],
   "lines": [
@@ -71,13 +94,21 @@
       }
     },
     {
-      "id": "l_home",
+      "id": "l_z5",
       "from": "sw_1",
-      "to": "home",
+      "to": "j_home",
       "run": {
         "spans": [
           "span:pole:z:5:lo:27.50~pole:z:5:lo:38.33"
-        ],
+        ]
+      }
+    },
+    {
+      "id": "l_home",
+      "from": "j_home",
+      "to": "home",
+      "run": {
+        "spans": [],
         "drop": "block:3:0/a|outer|+x|32,6"
       }
     },
@@ -93,6 +124,28 @@
         ],
         "drop": "block:3:0/a|outer|-z|26,5"
       }
+    },
+    {
+      "id": "l_br",
+      "from": "j_home",
+      "to": "br_works",
+      "run": {
+        "spans": [
+          "span:pole:z:5:lo:38.33~pole:z:5:lo:49.17",
+          "span:pole:z:5:lo:49.17~pole:z:5:lo:60.50"
+        ]
+      }
+    },
+    {
+      "id": "l_works",
+      "from": "br_works",
+      "to": "works",
+      "run": {
+        "spans": [
+          "span:pole:z:5:lo:60.50~pole:z:5:lo:70.83"
+        ],
+        "drop": "block:3:0/b|outer|+x|32,12"
+      }
     }
   ],
   "faults": [
@@ -102,5 +155,13 @@
       "kind": "damaged-cable",
       "span": "span:pole:x:0:hi:150.83~pole:x:0:hi:162.50"
     }
-  ]
+  ],
+  "tips": {
+    "title": "New: the broken cable",
+    "lines": [
+      "A cable can be broken. A break {break} sparks, and no power gets past it.",
+      "A break only shows while power reaches it. A dark wire shows nothing, broken or not.",
+      "Click a break to mend it. That spends one wire from the parts you carry."
+    ]
+  }
 }

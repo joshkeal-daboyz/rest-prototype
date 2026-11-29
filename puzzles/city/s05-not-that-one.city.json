@@ -169,5 +169,13 @@
       "kind": "damaged-cable",
       "span": "span:pole:z:9:lo:302.50~pole:z:9:lo:312.50"
     }
-  ]
+  ],
+  "tips": {
+    "title": "New: parts run out",
+    "lines": [
+      "The parts you start with are all there are. A part you spend is gone, and there may not be enough for everything that is broken.",
+      "A dead junction {dead-junction} stops the power where wires meet. It takes two wires to mend, not one.",
+      "Click a fault without the parts for it and nothing is spent. A line on screen says what it needs."
+    ]
+  }
 }
