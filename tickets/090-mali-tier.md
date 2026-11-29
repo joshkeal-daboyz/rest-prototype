@@ -14,6 +14,8 @@ branch: ticket/090-mali-tier (the cut), ticket/090-recut-order (this re-cut); on
 - **The order card after M1.** The main session proposed: (1) the Fastest tier with buildings merged into far fewer draw calls, (2) streets and furniture merged, (3) small props dropped, (4) frames skipped when nothing changes; J dropped, since it costs about 1 ms. Josh first answered "Wait for Chromebook", then in chat "Just continue with the development", so the order stands.
 - **Where merging applies:** "Fast and Fastest (Recommended)". The draw-call merges (G1a, G1b) apply to Fast too, so the Surface on Auto speeds up with no setting change. Sharp is unchanged.
 - **The stop rule:** kept at the bar, "30 fps standing still", now read on the Surface, since the Chromebook is out.
+- **Q4, which tier the Surface's bar reading counts in:** "Fastest, Auto noted (Recommended)". From PR 3 on, each Surface reading is photographed in Fastest and in Auto (Fast); the bar counts in Fastest.
+- **Q5, the Chromebook's reading:** "Close on the Surface (Recommended)". 090 is done on the Surface's reading; the Chromebook is read when it works, and a new ticket is cut if it is under 30.
 
 ## Why
 
@@ -80,7 +82,7 @@ On Josh's Chromebook (Mali-G52), the game picks a new lowest tier, **Fastest**, 
 
 **Not in parallel:** G1b after G1a (it reuses G1a's merge and options); P after G1b (both edit `plan3d.ts`) and after L1 (it needs the `lowest` tier and edits `quality.ts`); R after L1 (it needs the `lowest` tier). With two builders: G1a and L1 together, then G1b and R together, then P.
 
-**The stop at the bar (Q2: "30 fps standing still", read on the Surface).** After each PR from 2 on merges, in an itch build, Josh reads M1's protocol on the Surface: s06 before power, camera still, City All, Overlay On, "Show details" on, photographed after 5 seconds. Before PR 3 the reading is on Auto (Fast); from PR 3 on, see question Q4 below for which tier counts. When s06 holds 30 fps standing still, the PRs not yet started are not started, and the main session asks Josh on a card whether to stop or go on. When the Chromebook works again, the same reading is taken on it (see Q5).
+**The stop at the bar (Q2: "30 fps standing still", read on the Surface).** After each PR from 2 on merges, in an itch build, Josh reads M1's protocol on the Surface: s06 before power, camera still, City All, Overlay On, "Show details" on, photographed after 5 seconds. Before PR 3 the reading is on Auto (Fast); from PR 3 on, it is photographed in Fastest and in Auto (Fast), and the bar counts in Fastest (Q4). When s06 holds 30 fps standing still, the PRs not yet started are not started, and the main session asks Josh on a card whether to stop or go on. When the Chromebook works again, the same reading is taken on it; 090 does not wait for it (Q5).
 
 **Not cut, held (the pixel levers).** Cheaper materials in Fastest (`MeshLambertMaterial` clones carrying the window shader's patch) and fewer street lights (0, with ground glow pools in their place) are per pixel, and neither M1 nor the quarter-window answer points at pixels. If a reading after R still shows a large wait with few calls and few triangles, the architect cuts them as their own sections and asks Josh about the street lights then, since the spill on the street is his 081 W2 look.
 
@@ -265,7 +267,7 @@ The id is `lowest`; the player word is "Fastest" (Q1). G1a's `mergesStatic` is a
 1. [ ] **Fastest's word.** **test**: rewrite `src/ui/quality.test.ts`'s first case (1 rewritten): `"lowest"` reads back as lowest, and `graphicsOptions("lowest")` is `Auto (Fastest), Fastest, Fast, Sharp`.
 2. [ ] **The cap.** **test**: 1 added: at 30 fps, a frame 31.3 ms after the last drawn is due, 16.7 ms after is not, and with Infinity every frame is due.
 3. [ ] **Seen, in the itch build.** On Josh's PC with Fastest chosen, the readout holds at about 30. A Relight on s01 runs its whole course and the win splash comes when it did. Fast still reads its uncapped rate. **browser**.
-4. [ ] **The Surface.** After merge, Josh reads the stop's protocol on the Surface, in the tier Q4 names. **browser** (Josh; recorded under "090 after L1").
+4. [ ] **The Surface.** After merge, Josh reads the stop's protocol on the Surface, in Fastest, with Auto (Fast) noted (Q4). **browser** (Josh; recorded under "090 after L1").
 
 **Count (PR 3).** 3 rewritten, 1 added.
 
@@ -280,7 +282,7 @@ The id is `lowest`; the player word is "Fastest" (Q1). G1a's `mergesStatic` is a
 **Acceptance criteria.**
 1. [ ] **test**: 1 case: a dressing fixture with two keys sharing one opaque material in one chunk comes out as one mesh, a transparent key stays its own instancer, and with `opts` absent the fixture comes out as today's instancers.
 2. [ ] **Seen and counted** as G1a's criterion 3 for these families (Fast on `main` against the branch, the same three cameras): their calls fall by at least half, triangles are the same within 1%, the screenshots match, and the street furniture and the shop glass are where they were. Sharp is the same as on `main`. **browser**.
-3. [ ] **The Surface.** After merge, Josh reads the stop's protocol on the Surface (the tier Q4 names, once PR 3 is in). **browser** (Josh; recorded under "090 after G1b").
+3. [ ] **The Surface.** After merge, Josh reads the stop's protocol on the Surface (Auto (Fast) before PR 3 is in; after it, Fastest with Auto noted, Q4). **browser** (Josh; recorded under "090 after G1b").
 
 **Count.** 1 added. **Files.** `src/render3d/merge.ts`, `merge.test.ts`, `plan3d.ts` (handing `opts` on), `models3d.ts` (`dressGroup`'s merged path), `tilecity3d.ts` (the tile instancers' merged path), and their tests. **Must not:** `cityview.ts` (R may be in it), `quality.ts`, `windows.ts`, `src/ui/`, `src/main.ts`, `src/core/`.
 
@@ -344,8 +346,8 @@ Josh's order card after M1 dropped it: M1 puts the whole script at 2 ms with the
 
 ## Acceptance criteria (the ticket as a whole)
 
-- [ ] On the Surface, s06 holds 30 fps standing still (Q2), read off D2's readout and photographed, in the tier Q4 names. **browser** (the last Surface reading).
-- [ ] On the Chromebook, when it works again, Auto shows "Auto (Fastest)" and its s06 reading is recorded (Q5 says whether 090 waits for it). **browser**.
+- [ ] On the Surface, s06 holds 30 fps standing still (Q2), read off D2's readout and photographed, in Fastest, with Auto (Fast) noted (Q4). 090 closes on this (Q5). **browser** (the last Surface reading).
+- [ ] On the Chromebook, when it works again, Auto shows "Auto (Fastest)" and its s06 reading is recorded; 090 does not wait for it, and a new ticket is cut if it is under 30 (Q5). **browser**, after 090.
 - [ ] The night city, lit windows in the Relight's order, the gold targets, live pulses and a whole Relight are all there in Fast and in Fastest. **browser** (G1a's, G1b's and R's seen criteria).
 - [ ] Fast looks as on `main` (G1a's and G1b's screenshots and triangle counts), and Sharp draws as on `main` (each section's "seen"). **browser**.
 - [ ] Every PR adds or rewrites at most 15 test cases (planned: PR 1 3, done; PR 2 2; PR 3 4; PR 4 1; PR 5 1; PR 6 2). No whole-city test is added: every new case is on a fixture. No existing test is removed except the three rewritten in L1b and L1c.
@@ -362,9 +364,9 @@ By section, above. Across the ticket: `src/render3d/` (renderer), `src/ui/` and 
 - **Renderer settings** (`QUALITY_SETTINGS`): `maxFps` (L1b), `dropSmallProps` (P). The earlier `overlayMaxRatio` and `mergeStatic` fields are dropped (M1; and G1a's switch is `mergesStatic`).
 - **No new dependency.**
 
-## Open questions (for Josh, each a card)
+## Open questions (for Josh, each a card). All answered 29 Nov 2026; see "Josh's answers" at the top
 
-G1, Q1, Q2 and Q3 were answered 29 Nov 2026 (see "Josh's answers" at the top); their cards are in this file's history. Two new ones, from the re-cut, on one card, Q4 first:
+G1, Q1, Q2 and Q3 were answered 29 Nov 2026 (see "Josh's answers" at the top); their cards are in this file's history. Q4 and Q5, from the re-cut, were answered the same day on one card ("Fastest, Auto noted (Recommended)" and "Close on the Surface (Recommended)"); kept below as asked:
 
 4. **Q4 · which tier the Surface's bar reading uses.**
    - **Question:** For ticket 090's stop at 30 fps on stage s06, once the Fastest tier exists, which Graphics setting should the Surface's reading count in?
