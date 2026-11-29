@@ -18,8 +18,32 @@ import type { StorageLike } from "./logic";
 /** The key the seen kinds are stored under in this browser (084 C3). Cleared with the progress on the stage select. */
 export const ONBOARDING_KEY = "rest-circuits.onboarding.v1";
 
-/** The order the callouts are due in: the first kind here with an on-screen anchor that has not been seen goes next (084 C1). */
-export const CALLOUT_ORDER: readonly SymbolKind[] = [
+/**
+ * A callout's kind (084 I): a symbol the overlay draws, or `parts`, the parts panel, which is the ui's own element. The overlay never draws or reports
+ * `parts`, and it is not a tips token; only the ui makes and reads it.
+ */
+export type CalloutKind = SymbolKind | "parts";
+
+/** A callout's anchor (084 I): a symbol anchor, or the parts panel's (kind `parts`). */
+export interface CalloutAnchor extends Omit<SymbolAnchor, "kind"> {
+  readonly kind: CalloutKind;
+}
+
+/** The id of the parts panel's anchor. The overlay's focus is never set to it (the panel is not a canvas node); main.ts rings the panel instead. */
+export const PARTS_ANCHOR_ID = "parts";
+
+/**
+ * The parts panel's callout anchor (084 I): its right edge, halfway up, when the player carries a part and the panel has a size. `panel` is the panel's rect in
+ * the ui root's px, which is the canvas CSS px the renderer's anchors use. Null with no parts or a panel of no size.
+ */
+export function partsAnchor(panel: BlockRect | null, parts: readonly string[]): CalloutAnchor | null {
+  if (parts.length === 0 || panel === null) return null;
+  if (!(panel.right > panel.left && panel.bottom > panel.top)) return null;
+  return { kind: "parts", id: PARTS_ANCHOR_ID, x: panel.right, y: (panel.top + panel.bottom) / 2, onScreen: true };
+}
+
+/** The order the callouts are due in: the first kind here with an on-screen anchor that has not been seen goes next (084 C1). `parts` (084 I) sits before every fault. */
+export const CALLOUT_ORDER: readonly CalloutKind[] = [
   "goal",
   "feed",
   "feed-load",
@@ -27,6 +51,7 @@ export const CALLOUT_ORDER: readonly SymbolKind[] = [
   "switch",
   "load-delta",
   "building",
+  "parts",
   "fusebox",
   "fuse-load",
   "blown-fuse",
@@ -41,7 +66,8 @@ export const CALLOUT_ORDER: readonly SymbolKind[] = [
 ];
 
 /** One plain line per kind (084 C's draft lines; Josh tunes the words). `goal` is built by `calloutLine`, since it names its building. */
-export const CALLOUT_TEXT: Readonly<Record<Exclude<SymbolKind, "goal">, string>> = {
+export const CALLOUT_TEXT: Readonly<Record<Exclude<CalloutKind, "goal">, string>> = {
+  parts: "Your parts: bulbs, fuses and wires, and how many of each. Mending something uses them up.",
   feed: "The power source. All the power starts here.",
   "feed-load": "Load now, of the most the power source can carry. Go over and everything goes dark.",
   breaker: "A breaker. Click it to turn its line on or off.",
@@ -62,22 +88,22 @@ export const CALLOUT_TEXT: Readonly<Record<Exclude<SymbolKind, "goal">, string>>
 };
 
 /** The callout's line for a kind. A goal names its building by its generic name (084 A), or "This building" with no name. */
-export function calloutLine(kind: SymbolKind, id: string, names: ReadonlyMap<string, string>): string {
+export function calloutLine(kind: CalloutKind, id: string, names: ReadonlyMap<string, string>): string {
   if (kind === "goal") return `${names.get(id) ?? "This building"} is the one to light.`;
   return CALLOUT_TEXT[kind];
 }
 
 /** A callout due now: its kind and the anchor it points at (the first on screen of that kind). */
 export interface CalloutPick {
-  readonly kind: SymbolKind;
-  readonly anchor: SymbolAnchor;
+  readonly kind: CalloutKind;
+  readonly anchor: CalloutAnchor;
 }
 
 /**
  * The first kind in `CALLOUT_ORDER` with an on-screen anchor and not in `seen`, with its first anchor. Null when `blocked` (the Relight, the win
  * splash, the splash and select screens, a running guide) or when nothing is due. Off-screen anchors never count: an edge arrow is not a callout.
  */
-export function nextCallout(anchors: readonly SymbolAnchor[], seen: ReadonlySet<SymbolKind>, blocked: boolean): CalloutPick | null {
+export function nextCallout(anchors: readonly CalloutAnchor[], seen: ReadonlySet<CalloutKind>, blocked: boolean): CalloutPick | null {
   if (blocked) return null;
   for (const kind of CALLOUT_ORDER) {
     if (seen.has(kind)) continue;
@@ -90,8 +116,8 @@ export function nextCallout(anchors: readonly SymbolAnchor[], seen: ReadonlySet<
 const KNOWN: ReadonlySet<string> = new Set(CALLOUT_ORDER);
 
 /** The seen kinds saved in this browser. Missing, unreadable or wrongly shaped data reads as none; an unknown kind is dropped. Never throws. */
-export function loadSeen(storage: StorageLike | null | undefined): Set<SymbolKind> {
-  const empty = new Set<SymbolKind>();
+export function loadSeen(storage: StorageLike | null | undefined): Set<CalloutKind> {
+  const empty = new Set<CalloutKind>();
   if (!storage) return empty;
   let raw: string | null;
   try {
@@ -108,15 +134,15 @@ export function loadSeen(storage: StorageLike | null | undefined): Set<SymbolKin
   }
   const { version, seen } = (typeof data === "object" && data !== null ? data : {}) as { version?: unknown; seen?: unknown };
   if (version !== 1 || !Array.isArray(seen)) return empty;
-  const out = new Set<SymbolKind>();
+  const out = new Set<CalloutKind>();
   for (const kind of seen) {
-    if (typeof kind === "string" && KNOWN.has(kind)) out.add(kind as SymbolKind);
+    if (typeof kind === "string" && KNOWN.has(kind)) out.add(kind as CalloutKind);
   }
   return out;
 }
 
 /** Writes the seen kinds. Returns false (and does not throw) when storage is missing or refuses the write. An empty set clears them. */
-export function saveSeen(storage: StorageLike | null | undefined, seen: ReadonlySet<SymbolKind>): boolean {
+export function saveSeen(storage: StorageLike | null | undefined, seen: ReadonlySet<CalloutKind>): boolean {
   if (!storage) return false;
   try {
     storage.setItem(ONBOARDING_KEY, JSON.stringify({ version: 1, seen: [...seen] }));
@@ -128,7 +154,8 @@ export function saveSeen(storage: StorageLike | null | undefined, seen: Readonly
 
 /** What the page passes each frame: the anchors of the last frame drawn, whether a callout may show now, and the places it must keep off. */
 export interface CalloutFrame {
-  readonly anchors: readonly SymbolAnchor[];
+  /** The symbols of the last frame drawn, and the parts panel's anchor when it holds a part (084 I). */
+  readonly anchors: readonly CalloutAnchor[];
   readonly blocked: boolean;
   /** The HUD's and parts panel's rects (blockers.ts format, canvas CSS px). The bubble is placed clear of them and of its anchor's hit circle. */
   readonly avoid: readonly BlockRect[];
@@ -306,8 +333,8 @@ const BUBBLE_OFFSET_PX = 26;
 export function mountCallout(
   root: HTMLElement,
   names: ReadonlyMap<string, string>,
-  seen: Set<SymbolKind>,
-  save: (seen: ReadonlySet<SymbolKind>) => void,
+  seen: Set<CalloutKind>,
+  save: (seen: ReadonlySet<CalloutKind>) => void,
   guide: GuideActions,
 ): CalloutHost {
   const node = document.createElement("div");
