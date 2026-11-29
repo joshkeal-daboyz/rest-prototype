@@ -108,3 +108,30 @@ export function initPageQuality(saved: QualityTier | null): QualityChoice {
 export function pageQuality(): QualityChoice {
   return page ?? initPageQuality(null);
 }
+
+/** Frames in a timing ring (090 D1). */
+export const TIMING_FRAMES = 60;
+
+/** A fixed ring of timings in ms, allocation-free to push (090 D1). */
+export interface TimingRing {
+  readonly buf: Float64Array;
+  /** Timings pushed so far, counting past the ring's size. */
+  count: number;
+}
+
+export function createTimingRing(): TimingRing {
+  return { buf: new Float64Array(TIMING_FRAMES), count: 0 };
+}
+
+export function pushTiming(ring: TimingRing, ms: number): void {
+  ring.buf[ring.count % TIMING_FRAMES] = ms;
+  ring.count++;
+}
+
+/** The median of the ring's last timings, or null while fewer than `min` have been pushed. Allocates: call it on request, never per frame. */
+export function medianOf(ring: TimingRing, min: number = TIMING_FRAMES): number | null {
+  const n = Math.min(ring.count, TIMING_FRAMES);
+  if (n < min || n === 0) return null;
+  const sorted = Float64Array.from(ring.buf.subarray(0, n)).sort();
+  return sorted[n >> 1]!;
+}

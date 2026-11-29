@@ -17,8 +17,8 @@ import { BUILT_STAGES, runCity } from "../city/pipeline";
 import { streetsStageWith } from "../city/streets/stage";
 import type { CityStageDef } from "../city/pipeline/types";
 import type { GridState } from "../grid";
-import type { MapOverlay, MapSymbols } from "./maprender";
-import type { GridNode } from "../core";
+import type { MapOverlay, MapRenderTest, MapSymbols } from "./maprender";
+import { RENDER_TEST_OFF, type GridNode, type RenderStats, type RenderTest } from "../core";
 import type { SymbolAnchor } from "../core/onboarding";
 import type { Insets, Rect } from "./maprender";
 import { drawBreakIcon, drawGoalStar, drawNodeGlyph, drawOverlayLabel, drawTimerRing, FONT, WARM, TARGET } from "./glyphs";
@@ -29,7 +29,7 @@ import { lightModeFor, type LightModeId } from "./lighting";
 import { addSurface, applyLightMode, newLightOwners, releaseSky, setRendererMode } from "./lightrig";
 import { ARCS_AT_ONCE, arcFlashes, arcSpots, blowBolts, blowBurstDue, createFxLayer, fxSwitch, gatherTargets, newFxBolts, relightBursts, repairedFaults, sharedFx, sparkingCuts, type FxCut, type FxEmitter, type FxLamp, type FxPiece, type FxPort, type FxRoute } from "./fx";
 import { lampFlicker } from "./look";
-import { QUALITY_SETTINGS, freezeStatic, pageQuality, reachVisible, type ReachChunk } from "./quality";
+import { QUALITY_SETTINGS, createTimingRing, freezeStatic, medianOf, pageQuality, pushTiming, reachVisible, type ReachChunk } from "./quality";
 import { DIM_SHARE, STREET_LIGHTS_MAX, buildingHeights, buildingGlow, dimBuildings, dimPieces, glowCardMesh, glowCards, roofOffsets, setDimWindows, lampBuildings, lightPlaces, litGlass, sceneryLamps, setBuildingGlow, setStreetLights, streetLights, targetBuildings, type BuildingGlow, type BuildingLamp, type GlowCards, type LitGlass, type StreetLights } from "./windows";
 import { WORLD_PER_METRE } from "./models";
 import { meshParts, sharedTileModels, type ModelSet } from "./models3d";
@@ -760,7 +760,7 @@ const UP_AXIS = new Vector3(0, 1, 0);
 /**
  * The play view of a city puzzle: the plan with K3's circuit and the job, live, through the same `MapRenderer3d` the page already holds. A circuit with no plan layers it needs throws before anything is made.
  */
-export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasElement, view: CityPuzzleView, opts: CityPlayOptions): MapRenderer3d & MapSymbols {
+export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasElement, view: CityPuzzleView, opts: CityPlayOptions): MapRenderer3d & MapSymbols & MapRenderTest {
   const { plan, converted } = view;
   const puzzle = converted.puzzle;
   const layer = plan.layers.circuit;
@@ -1095,12 +1095,36 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   const picker: Picker = createPicker(pickGroup, camera, size);
 
   // 084 F2b: where the camera looks on the ground, the chunks within reach of it (or of the puzzle's frame) drawn, and the fog's range moved to match. Run when the camera has moved or the city was rebuilt, never every frame.
+  // 090 D1: the test's switches (live, never saved) and the frame's timings: whole draw, gl.render alone, the overlay alone, and the GPU's time where the browser offers it.
+  let test: RenderTest = { ...RENDER_TEST_OFF };
+  const drawRing = createTimingRing();
+  const renderRing = createTimingRing();
+  const overlayRing = createTimingRing();
+  const gpuRing = createTimingRing();
+  let lastCalls = 0;
+  let lastTriangles = 0;
+  let overlayBlank = false;
+  const gl2 = (typeof gl.getContext === "function" ? gl.getContext() : null) as WebGL2RenderingContext | null;
+  const timerExt = gl2 && typeof gl2.createQuery === "function" ? (gl2.getExtension("EXT_disjoint_timer_query_webgl2") as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null) : null;
+  let gpuQuery: WebGLQuery | null = null;
+  let gpuPending = false;
+  const pollGpu = (): void => {
+    if (!gl2 || !timerExt || !gpuQuery || !gpuPending) return;
+    if (!gl2.getQueryParameter(gpuQuery, gl2.QUERY_RESULT_AVAILABLE)) return;
+    gpuPending = false;
+    if (gl2.getParameter(timerExt.GPU_DISJOINT_EXT)) {
+      gpuRing.count = 0;
+      return;
+    }
+    pushTiming(gpuRing, Number(gl2.getQueryParameter(gpuQuery, gl2.QUERY_RESULT)) / 1e6);
+  };
   const reachKeep = { minX: frame.minX * S, maxX: frame.maxX * S, minY: frame.minY * S, maxY: frame.maxY * S };
   const reachAim = new Vector3();
   const reachAt = { x: 0, z: 0 };
   const reachCam = { x: NaN, y: NaN, z: NaN };
   const updateReach = (force: boolean): void => {
-    if (!reaching) return;
+    const puzzleOnly = test.city === "puzzle";
+    if (!reaching && !puzzleOnly && !reachDirty) return;
     const cp = camera.position;
     if (!force && !reachDirty && cp.x === reachCam.x && cp.y === reachCam.y && cp.z === reachCam.z) return;
     reachCam.x = cp.x;
@@ -1111,9 +1135,9 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     const t = reachAim.y < -1e-6 ? -cp.y / reachAim.y : 0;
     reachAt.x = cp.x + reachAim.x * t;
     reachAt.z = cp.z + reachAim.z * t;
-    reachVisible(reachChunks, reachAt, reachW, reachKeep);
+    reachVisible(reachChunks, reachAt, puzzleOnly ? 0 : reachW, reachKeep);
     const fog = scene.fog as { near: number; far: number } | null;
-    if (fog) {
+    if (reaching && fog) {
       fog.near = t + fogNow.near;
       fog.far = t + fogNow.far;
     }
@@ -1564,7 +1588,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
       preview = p;
     },
     draw(state: GridState, overlay: MapOverlay, timeSeconds: number) {
-      const t0 = perf ? performance.now() : 0;
+      const t0 = performance.now();
       const gap = t0 - perfLastStart;
       perfLastStart = t0;
       if (canvas.clientWidth !== drawnW || canvas.clientHeight !== drawnH) resize();
@@ -1581,7 +1605,30 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         camera.rotation.set((SKY_CAM_PITCH_DEG * Math.PI) / 180, 0, 0, "YXZ");
         camera.updateMatrixWorld(true);
       }
-      gl.render(scene, camera);
+      const tRender = performance.now();
+      if (test.city !== "none") {
+        const timing = gl2 !== null && timerExt !== null;
+        let started = false;
+        if (timing) {
+          pollGpu();
+          if (!gpuPending) {
+            gpuQuery ??= gl2.createQuery();
+            gl2.beginQuery(timerExt.TIME_ELAPSED_EXT, gpuQuery);
+            started = true;
+          }
+        }
+        gl.render(scene, camera);
+        if (started) {
+          gl2!.endQuery(timerExt!.TIME_ELAPSED_EXT);
+          gpuPending = true;
+        }
+        lastCalls = gl.info.render.calls;
+        lastTriangles = gl.info.render.triangles;
+      } else {
+        lastCalls = 0;
+        lastTriangles = 0;
+      }
+      pushTiming(renderRing, performance.now() - tRender);
       if (perf && plan_ !== null) {
         perfSawPlan = true;
         perfFrames = PERF_FRAMES;
@@ -1601,7 +1648,15 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
           console.info(`perf=1 (${perfLabel}) ${perfFamilies()}`);
         }
       }
-      if (overlayLayer?.ctx) {
+      const tOverlay = performance.now();
+      if (overlayLayer?.ctx && !test.overlay) {
+        if (!overlayBlank) {
+          overlayLayer.ctx.setTransform(1, 0, 0, 1, 0, 0);
+          overlayLayer.ctx.clearRect(0, 0, overlayLayer.canvas.width, overlayLayer.canvas.height);
+          overlayBlank = true;
+        }
+      } else if (overlayLayer?.ctx) {
+        overlayBlank = false;
         iconCtx.width = size.width;
         iconCtx.height = size.height;
         iconCtx.time = timeSeconds;
@@ -1634,7 +1689,29 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
           c.fillText("fx=all: every cut sparks whatever its state (measure only)", 10, size.height - 10);
           c.restore();
         }
+        pushTiming(overlayRing, performance.now() - tOverlay);
       }
+      if (!overlayLayer?.ctx || !test.overlay) pushTiming(overlayRing, 0);
+      pushTiming(drawRing, performance.now() - t0);
+    },
+    renderStats(): RenderStats | null {
+      const drawMs = medianOf(drawRing);
+      if (drawMs === null) return null;
+      return {
+        calls: lastCalls,
+        triangles: lastTriangles,
+        drawMs,
+        renderMs: medianOf(renderRing) ?? 0,
+        overlayMs: medianOf(overlayRing) ?? 0,
+        gpuMs: timerExt ? medianOf(gpuRing, 10) : null,
+        canvasWidth: canvas.width,
+        canvasHeight: canvas.height,
+        pixelRatio: gl.getPixelRatio(),
+      };
+    },
+    setRenderTest(next: RenderTest) {
+      test = { city: next.city, overlay: next.overlay };
+      reachDirty = true;
     },
     symbols: () => symbolList,
     goalArrowAt: (x, y) => goalArrowHit(markers, x, y),

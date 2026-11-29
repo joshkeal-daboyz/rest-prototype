@@ -3,7 +3,7 @@
  * (ticket 081 X1a, moved unchanged from the 2D map).
  */
 
-import type { Events } from "../core";
+import type { Events, RenderStats, RenderTest } from "../core";
 import type { SymbolAnchor } from "../core/onboarding";
 import type { GridState } from "../grid";
 
@@ -103,4 +103,12 @@ export interface MapSymbols {
   symbols(): readonly SymbolAnchor[];
   /** The lamp id of the goal's edge arrow under the point (CSS px), else null. `hitTest` and `placeAt` return null there. */
   goalArrowAt(x: number, y: number): string | null;
+}
+
+/** Ticket 090 D1: the view's own timings and the test switches. Separate from MapRenderer so existing fakes still compile. */
+export interface MapRenderTest {
+  /** Medians over the last 60 drawn frames and the last frame's counts; null before 60 frames. */
+  renderStats(): RenderStats | null;
+  /** Live; the view keeps a copy. */
+  setRenderTest(test: RenderTest): void;
 }
