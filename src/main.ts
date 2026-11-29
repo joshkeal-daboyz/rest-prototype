@@ -9,6 +9,7 @@ import {
   type CityPuzzleView,
   type LoadPreview,
   type Puzzle,
+  type QualityTier,
   type RenderTest,
 } from "./core";
 import { createGrid, type Grid, type GridState } from "./grid";
@@ -167,6 +168,8 @@ if (entries.length === 0) {
   const shown = pageView(location.search);
   // The 3D module (ticket 037) loads once, at start. Nothing is mounted before it is here.
   let r3d: typeof import("./render3d") | null = null;
+  // The tier Auto would choose with no saved setting (ticket 091), set once after initPageQuality. The Graphics row's Auto label names it.
+  let autoTier: QualityTier | null = null;
 
   const urlFor = (id: string): string => {
     const url = new URL(location.href);
@@ -254,8 +257,8 @@ if (entries.length === 0) {
       names,
       feeds,
       audio,
-      // The Graphics row (084 F3): the tier the page chose, and a reload when a new one is saved (antialias is fixed when the context is made).
-      graphics: r3d ? { chosen: r3d.pageQuality().tier, onChange: () => window.location.reload() } : undefined,
+      // The Graphics row (084 F3): the tier Auto would choose (091: not the saved one), and a reload when a new one is saved (antialias is fixed when the context is made).
+      graphics: r3d && autoTier ? { auto: autoTier, onChange: () => window.location.reload() } : undefined,
       // The performance test rows (090 D2): each press reaches the view at once.
       renderTest,
       onRenderTest: (next) => {
@@ -519,6 +522,8 @@ if (entries.length === 0) {
     r3d = m;
     // The graphics tier (084 F3): chosen once, from the saved setting, before any view or title is made. A change reloads the page.
     m.initPageQuality(readQuality(browserStorage()));
+    // Auto's tier (091): from the address and the device signals, never the saved setting, so the Auto label is the same whichever button is pressed.
+    autoTier = m.chooseQuality(m.qualitySignals(location.search, null)).tier;
     frameCap = m.QUALITY_SETTINGS[m.pageQuality().tier].maxFps;
     if (m.planHidesHud(location.search, import.meta.env.DEV)) uiRoot.hidden = true;
     // A plain address opens on the splash (ticket 081 T3); a dev address (`puzzle=`, `city=`, `title=`, `assets=`) plays straight away, as before.
