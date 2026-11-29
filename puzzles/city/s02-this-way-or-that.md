@@ -75,12 +75,35 @@ Buildings are named by number, as the goal list names them (084 A1): `pump_house
 | # | Points at | Text | Waits for | Why it is there |
 | --- | --- | --- | --- | --- |
 | 1 | `pump_house` | "The priests want Building 1 lit. It is dark: the power is being sent somewhere else." (84) | Next | The goal, and the puzzle's question: nothing is broken or off, the power is going the other way. |
-| 2 | `sw_corner` | "This is a switch. Power comes in and goes out by one of its two wires, never both. Now it feeds Building 2." (107) | Next | What a switch is, on the one that has power, with the building it lights now named so "one of its two wires" has something to look at. |
+| 2 | `sw_corner` | "This is a switch. Power comes in and goes out by one of its two wires, never both. Now it sends power to Building 2." (116) | Next | What a switch is, on the one that has power, with the building it lights now named so "one of its two wires" has something to look at. |
 | 3 | `sw_corner` | "Click the switch to send the power down its other wire, and watch Building 2." (77) | the player throws `sw_corner` | The try. It waits for the player's own throw of `sw_corner`. "Watch Building 2" is the lesson's other half: lighting one line darkens the other (the first puzzle where a home is lost). |
 | 4 | `sw_pump` | "Building 2 went dark: a switch lights one side by taking from the other. This second switch has power now." (106) | Next | Says what they just saw, then moves the eye to `sw_pump`, which the power has only now reached. |
-| 5 | `sw_pump` | "A switch only changes things while power reaches it. This one feeds Building 3. Click it to light Building 1." (109) | the job completes | The trap's rule in one line (a switch without power turns and nothing changes), then the player finishes the job. A player who threw `sw_pump` first saw nothing happen; this is the step that says why. |
+| 5 | `sw_pump` | "A switch only changes things while power reaches it. This one sends power to Building 3. Click it to light Building 1." (118) | the job completes | The trap's rule in one line (a switch without power turns and nothing changes), then the player finishes the job. A player who threw `sw_pump` first saw nothing happen; this is the step that says why. |
 
 The texts quote what is on screen at that step (the feed's label and the number by the control). If the layout, a load or the capacity changes, the guide's numbers change with it.
+
+**Reworded for "power source" (084 T2a criterion 3; Josh, 28 Nov 2026, on a card: "Power source (Recommended)").** No player-facing text says "feed", as a verb either. Only these words changed; no step was added, moved or removed. The table above shows the steps as they now stand.
+
+| # | Before | After |
+| --- | --- | --- |
+| 2 | "This is a switch. Power comes in and goes out by one of its two wires, never both. Now it feeds Building 2." (107) | "This is a switch. Power comes in and goes out by one of its two wires, never both. Now it sends power to Building 2." (116) |
+| 5 | "A switch only changes things while power reaches it. This one feeds Building 3. Click it to light Building 1." (109) | "A switch only changes things while power reaches it. This one sends power to Building 3. Click it to light Building 1." (118) |
+
+## Tips (ticket 084 T2a)
+
+The file's `tips` is the box that opens when the stage opens (084 T3 shows it; until T3 merges the field is checked on load and nothing draws it). It closes on "Got it", a Tips button reopens it, and the guide starts only when it closes. The box says what the new thing is and why it matters; the guide says where it is and lets the player try. A `{kind}` in a line is an icon token (084 TI): the box draws the overlay's own icon where it stands. The source of power is "the power source" in every line (Josh, 28 Nov 2026, on a card: "Power source (Recommended)"); `{feed}` and `{feed-load}` are icon names, not words a player reads. This stage's new mechanic is the switch.
+
+**Title:** "New: the switch"
+
+| # | Line | Icons | Why it is there |
+| --- | --- | --- | --- |
+| 1 | "A switch {switch} has one wire in and two wires out. It sends the power down one of the two at a time." (94 without tokens) | a switch | What the piece is, by its shape on the wires, so it can be told from puzzle 1's breaker (one wire in, one out). |
+| 2 | "Click it to send the power the other way. What was lit on the first wire goes dark: lighting one side costs the other." (118) | none | How it is worked and what it costs. This is the first stage where lighting something darkens something else, and the player should expect it before it happens. |
+| 3 | "A switch with no power reaching it still turns, but nothing you can see changes until power gets to it." (103) | none | The rule behind the trap, as the ticket's table asks: a throw that changes nothing is not a bug and not a waste. |
+
+**What it does not say.** Which switch has power, which to throw first, or that there are two. Line 3 is the rule the trap turns on, not the trap: a player who throws the nearer switch first still sees nothing change and still has to work out which switch the power reaches. It names no building.
+
+**Against the guide.** Line 1 and guide step 2 ("Power comes in and goes out by one of its two wires, never both.") say the same thing in different words; line 3 and step 5's first sentence ("A switch only changes things while power reaches it.") likewise. Neither is word for word. The step adds what the box cannot: which switch, and which building it sends power to now. For Josh to read.
 
 ## The trap
 

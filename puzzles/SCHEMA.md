@@ -230,6 +230,22 @@ A **city puzzle** is a map laid on the pipeline city (`npm run dev`, `?view=3d&c
   ]
   ```
 
+- **`tips`** (optional; ticket 084 T, **only on a stage that brings in a new mechanic**: the thirteen stages listed in `tickets/084-first-play.md`, section T): the box that opens when the stage opens and says in a few plain lines what the new thing is and how it behaves (084 T3 shows it; it closes on "Got it", a Tips button reopens it, and a `guide` starts only when it closes). Exactly `{ "title", "lines" }` (`PuzzleTips`, `src/core/onboarding.ts`), checked by `validateCityPuzzle` (084 T1; each problem reads `tips: ...`). A schematic map takes no `tips`; the conversion drops it (084 A1b).
+  - `title`: a non-empty string of at most 40 characters (`TIPS_TITLE_MAX`), in the form "New: the switch" (s01's is "Your first job").
+  - `lines`: a list of 1 to 4 paragraphs (`TIPS_MAX_LINES`), each a non-empty string of at most 160 characters (`TIPS_LINE_MAX`), counted with its icon tokens taken out.
+  - **Icon tokens** (084 TI): `{<kind>}` in a line draws the overlay's own icon where the token stands, beside the words that name it. `<kind>` is one of `TIP_ICONS` (`src/core/onboarding.ts`): `feed`, `feed-load`, `fuse-load`, `load-delta`, `breaker`, `timer`, `switch`, `relay`, `spring`, `fusebox`, `blown-fuse`, `junction`, `dead-junction`, `battery`, `building`, `dead-lamp`, `goal`, `break`. At most two tokens a line (`TIPS_ICONS_PER_LINE`). Every `{` in a line must open such a token and close on the same line: anything else reads `tips: line N: "{...}" is not an icon`, a third token `tips: line N: at most 2 icons` (084 TI1).
+  - **The words:** buildings by number ("Building 1", as in a guide); the source of power is "the power source", never "the feed" (Josh, 28 Nov 2026, on a card: "Power source (Recommended)"; the `{feed}` and `{feed-load}` tokens are code and stay); plain words the game shows; the box explains the rule, never the winning move or the trap. On s01 the first line is the goal, then the breaker. Each line, and why it is there, is in the note's *Tips* section.
+
+  ```jsonc
+  "tips": {
+    "title": "New: the switch",
+    "lines": [
+      "A switch {switch} has one wire in and two wires out. It sends the power down one of the two at a time.",
+      "Click it to send the power the other way. What was lit on the first wire goes dark: lighting one side costs the other."
+    ]
+  }
+  ```
+
 **Ids** (stable): a pole `pole:<street id>:<lo|hi>:<along_m, 2 decimals>`; a span `span:<pole id a>~<pole id b>`, the two ids sorted; a drop `drop:<building id>`; a street light `light:<street id>:<lo|hi>:<along_m, 2 decimals>`. Roof structures and roof spans get theirs from 081 B1.
 
 **Lines are runs, not bends (CK13 as Josh changed it, 23 Nov 2026: "lines cannot bend, they are runs that go from one structure to another").** A line is a chain of one or more straight spans in order from `from` to `to`, each from one structure to the next, of any kind (along, corner, crossing, and roof spans once typed). It may end on a building's drop or a lamp post's lead. The poles between are **carriers**: they hold no node of the job and the job uses nothing else there, so a city puzzle keeps exactly its schematic's nodes; a corner never becomes a junction. No two lines share a span. A damaged cable is one span of its line.

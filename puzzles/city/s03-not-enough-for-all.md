@@ -97,13 +97,36 @@ Buildings are named by number, as the goal list names them (084 A1): `infirmary`
 
 | # | Points at | Text | Waits for | Why it is there |
 | --- | --- | --- | --- | --- |
-| 1 | `feed` | "The feed reads 9 of 6: more load than it can carry. That is a brownout. Every light flickers and none counts as lit." (116) | Next | The view opens flickering, so the guide starts at the feed's label, read as puzzle 1 taught it, and names what the flicker is. |
+| 1 | `feed` | "The power source reads 9 of 6: more load than it can carry. That is a brownout. Every light flickers and none counts as lit." (124) | Next | The view opens flickering, so the guide starts at the feed's label, read as puzzle 1 taught it, and names what the flicker is. |
 | 2 | `infirmary` | "The priests want Building 1 lit. It has power, but it will not count until the load is 6 or less." (97) | Next | The goal, and why it is not already won: the target has power from the start, which is the confusing part of a brownout. |
 | 3 | `br_stall` | "Clicking a closed breaker opens it and sheds what is past it. A number like −1 beside one is the load opening it would take off." (128) | Next | Explains shedding and the "−n" on the smallest breaker, and asks for no click (Josh, 28 Nov 2026, on a card: "Explain only (Recommended)"). The first cut of this step waited for the player to throw `br_stall`, which walked them into the first half of the trap; now the trap is theirs to meet or miss. It says "a number like −1", not "this one reads −1", so it holds if the player has already opened something. |
-| 4 | `feed` | "A red number means that move alone would still leave the feed over. A white number means the load would fit." (108) | Next | The one reading rule for the numbers, as the overlay draws them: red when the feed would still be over after that move, white when it would not. It names no building and no sum, so it is true whatever the player has thrown before it shows. (The first cut said "Building 5 went dark, and 1 was too little", which was false after `br_shed`, which darkens the stall first, or after `br_inf`, 3 of 6.) It does not say which white number to take: two are white, and step 5 leaves that to the player. |
+| 4 | `feed` | "A red number means that move alone would still leave the power source over. A white number means the load would fit." (116) | Next | The one reading rule for the numbers, as the overlay draws them: red when the feed would still be over after that move, white when it would not. It names no building and no sum, so it is true whatever the player has thrown before it shows. (The first cut said "Building 5 went dark, and 1 was too little", which was false after `br_shed`, which darkens the stall first, or after `br_inf`, 3 of 6.) It does not say which white number to take: two are white, and step 5 leaves that to the player. |
 | 5 | `infirmary` | "Your turn. Open the breaker that makes the load fit and leaves Building 1 lit. Clicking a breaker again closes it." (114) | the job completes | The player finishes. Two numbers are white, `br_row` and `br_inf`, and the step's "leaves Building 1 lit" is the read that decides between them; it does not point at either. The last sentence is the way back from `br_inf`. |
 
 The texts quote what is on screen at that step (the feed's label and the number by the control). If the layout, a load or the capacity changes, the guide's numbers change with it.
+
+**Reworded for "power source" (084 T2a criterion 3; Josh, 28 Nov 2026, on a card: "Power source (Recommended)").** Only these words changed; no step was added, moved or removed. The table above shows the steps as they now stand.
+
+| # | Before | After |
+| --- | --- | --- |
+| 1 | "The feed reads 9 of 6: more load than it can carry. That is a brownout. Every light flickers and none counts as lit." (116) | "The power source reads 9 of 6: more load than it can carry. That is a brownout. Every light flickers and none counts as lit." (124) |
+| 4 | "A red number means that move alone would still leave the feed over. A white number means the load would fit." (108) | "A red number means that move alone would still leave the power source over. A white number means the load would fit." (116) |
+
+## Tips (ticket 084 T2a)
+
+The file's `tips` is the box that opens when the stage opens (084 T3 shows it; until T3 merges the field is checked on load and nothing draws it). It closes on "Got it", a Tips button reopens it, and the guide starts only when it closes. The box says what the new thing is and why it matters; the guide says where it is and lets the player try. A `{kind}` in a line is an icon token (084 TI): the box draws the overlay's own icon where it stands. The source of power is "the power source" in every line (Josh, 28 Nov 2026, on a card: "Power source (Recommended)"); `{feed}` and `{feed-load}` are icon names, not words a player reads. This stage's new mechanic is the power source's limit and the brownout.
+
+**Title:** "New: too much load"
+
+| # | Line | Icons | Why it is there |
+| --- | --- | --- | --- |
+| 1 | "Every lit building draws on the power source, and it has a limit. Its reading {feed-load} is what it carries, of what it can." (114 without tokens) | the "x of y" reading | The limit, and where to read it. Puzzle 1's guide showed the reading when nothing hung on it; here it decides the job, so the box puts the icon beside the words. |
+| 2 | "Past the limit is a brownout: every building flickers, and none of them counts as lit, even one the priests want." (113) | none | What going over does, with its name. "Even one the priests want" is the confusing part of this stage's opening: Building 1 has power from the start and the job is not done. |
+| 3 | "The flicker stops only when the load is back within the limit. So something that is lit has to go dark." (103) | none | What follows from the rule: a job can ask the player to turn something off. It is the first time the game asks that. |
+
+**What it does not say.** What to shed, how much, or with which breaker; it does not mention the numbers beside the breakers, their colours, or any building. Both halves of the trap (the two small houses are too little; the biggest number darkens Building 1) are untouched.
+
+**Against the guide.** Line 2 and guide step 1 ("more load than it can carry. That is a brownout. Every light flickers and none counts as lit.") say the same rule: the box in general, the step with this stage's numbers (9 of 6) on the reading it points at. Close, not word for word, and the guide follows the box directly. T2a does not edit a step beyond the "power source" wording, so this is for Josh to read.
 
 ## The trap
 
