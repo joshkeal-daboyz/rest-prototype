@@ -1,7 +1,7 @@
 # 090 · A Fastest tier for the Chromebook
 
 owner: renderer (D1, G1a, L1b, G1b, P, R), ui (D2, L1c), lead-architect (L1a)
-status: building (approved: G1, Josh, 29 Nov 2026, on a card: "Approve (Recommended)"). PR 1 (D1 + D2) merged as #181. Re-cut 29 Nov 2026 on the Surface's M1 readings: J dropped, the rest reordered, the merges widened to Fast.
+status: building (approved: G1, Josh, 29 Nov 2026, on a card: "Approve (Recommended)"). PR 1 (D1 + D2) merged as #181, PR 3 (L1) as #182. Re-cut 29 Nov 2026 on the Surface's M1 readings: J dropped, the rest reordered, the merges widened to Fast. G1a re-cut 29 Nov 2026 (batches per shared material, not baked meshes), rebuilt in place on PR #183.
 branch: ticket/090-mali-tier (the cut), ticket/090-recut-order (this re-cut); one branch per PR below
 
 ## Josh's answers (29 Nov 2026, on cards, relayed by the main session)
@@ -12,10 +12,12 @@ branch: ticket/090-mali-tier (the cut), ticket/090-recut-order (this re-cut); on
 - **Q3, the animation rate in Fastest:** "15 a second (Recommended)".
 - **The Chromebook readings (M1):** not taken. Josh, in chat: **"The Chromebook is acting up. Just continue with the development"**. M1 was read on the Surface instead (below).
 - **The order card after M1.** The main session proposed: (1) the Fastest tier with buildings merged into far fewer draw calls, (2) streets and furniture merged, (3) small props dropped, (4) frames skipped when nothing changes; J dropped, since it costs about 1 ms. Josh first answered "Wait for Chromebook", then in chat "Just continue with the development", so the order stands.
-- **Where merging applies:** "Fast and Fastest (Recommended)". The draw-call merges (G1a, G1b) apply to Fast too, so the Surface on Auto speeds up with no setting change. Sharp is unchanged.
+- **Where merging applies:** "Fast and Fastest (Recommended)". The draw-call merges (G1a, G1b) apply to Fast too, so the Surface on Auto speeds up with no setting change. High is unchanged.
 - **The stop rule:** kept at the bar, "30 fps standing still", now read on the Surface, since the Chromebook is out.
 - **Q4, which tier the Surface's bar reading counts in:** "Fastest, Auto noted (Recommended)". From PR 3 on, each Surface reading is photographed in Fastest and in Auto (Fast); the bar counts in Fastest.
 - **Q5, the Chromebook's reading:** "Close on the Surface (Recommended)". 090 is done on the Surface's reading; the Chromebook is read when it works, and a new ticket is cut if it is under 30.
+- **The high tier's word (in chat):** "Shave the verbaige to \"High\"". The Graphics row reads Auto, Fastest, Fast, High (built in #182); this ticket says High where it said Sharp.
+- **G1a's re-cut (on a card, after the first build stopped at 413 MB with nothing combined):** "Re-cut that way (Recommended)". The option read: "The architect re-cuts G1a: identical materials shared, then a batched mesh per shared material; #183 is closed or rebuilt." The architect's choice is rebuilt, in place on #183 (see G1a).
 
 ## Why
 
@@ -59,7 +61,7 @@ A section that would break one of these stops and reports.
 
 ## Goal
 
-On Josh's Chromebook (Mali-G52), the game picks a new lowest tier, **Fastest**, by itself, and s06 plays at the bar, **30 fps standing still** (Q2), with the night city, its lit windows, the gold targets and the Relight intact. On the way, the Surface on Auto (Fast) gets faster with no setting changed and no change in look, because the city's buildings, streets and furniture are drawn in far fewer calls. Sharp is unchanged on Josh's PC.
+On Josh's Chromebook (Mali-G52), the game picks a new lowest tier, **Fastest**, by itself, and s06 plays at the bar, **30 fps standing still** (Q2), with the night city, its lit windows, the gold targets and the Relight intact. On the way, the Surface on Auto (Fast) gets faster with no setting changed and no change in look, because the city's buildings, streets and furniture are drawn in far fewer calls. High is unchanged on Josh's PC.
 
 ## Sections and PRs, in order
 
@@ -67,7 +69,7 @@ On Josh's Chromebook (Mali-G52), the game picks a new lowest tier, **Fastest**, 
 | --- | --- | --- | --- | --- | --- |
 | 1 | **D1**, **D2**: the readout | renderer, ui | `ticket/090d-device-test` | G1 | **done, #181** |
 | — | **M1**: taken on the Surface (above) | Josh | | | **done** |
-| 2 | **G1a** building pieces merged per chunk and material, in Fast and Fastest | renderer | `ticket/090g1a-merge-buildings` | main now | 2 added |
+| 2 | **G1a** building pieces drawn as one batch per shared material, in Fast and Fastest (re-cut 29 Nov) | renderer | `ticket/090g1a-merge-buildings` (#183) | main now | 3 added |
 | 3 | **L1a** the tier in core; **L1b** Fastest chosen and set; **L1c** the Graphics row and the frame cap | lead-architect, renderer, ui, one branch | `ticket/090l1-fastest` | main now (parallel with PR 2) | 3 rewritten, 1 added |
 | 4 | **G1b** street tiles, dressing and furniture merged per chunk and material, in Fast and Fastest | renderer | `ticket/090g1b-merge-dressing` | PR 2 | 1 added |
 | 5 | **P** small props dropped, in Fastest | renderer | `ticket/090p-props` | PR 3 and PR 4 | 1 added |
@@ -77,7 +79,7 @@ On Josh's Chromebook (Mali-G52), the game picks a new lowest tier, **Fastest**, 
 **What can be built at once.** Each pair below touches no file in common (tests included), so the two branches can be built side by side and merged in either order:
 - **PR 2 (G1a) and PR 3 (L1):** G1a is `plan3d.ts`, `windows.ts`, `cityview.ts`, a new `merge.ts`, and their tests. L1 is `src/core/quality.ts`, `src/render3d/quality.ts`, `title3d.ts`, `src/ui/quality.ts`, `src/main.ts`, and their tests. For this, G1a's on-switch is `mergesStatic(tier)` in `merge.ts`, not a field in `QUALITY_SETTINGS` (so widening the tier cannot break it), and L1b no longer touches `cityview.ts`.
 - **PR 4 (G1b) and PR 3 (L1):** G1b is `merge.ts`, `plan3d.ts`, `models3d.ts`, `tilecity3d.ts`, and their tests.
-- **PR 4 (G1b) and PR 6 (R):** R is `cityview.ts` and a new `ondemand.ts`, and G1b does not touch `cityview.ts` (G1a already passes the merge bounds through `plan3dGroups` and takes merged meshes into the reach).
+- **PR 4 (G1b) and PR 6 (R):** R is `cityview.ts` and a new `ondemand.ts`, and G1b does not touch `cityview.ts` (G1a already passes the merge bounds through `plan3dGroups` and takes the batches' reach entries into the reach).
 - **PR 5 (P) and PR 6 (R):** P is `plan3d.ts`, `quality.ts`, a new `props.ts`, and its test.
 
 **Not in parallel:** G1b after G1a (it reuses G1a's merge and options); P after G1b (both edit `plan3d.ts`) and after L1 (it needs the `lowest` tier and edits `quality.ts`); R after L1 (it needs the `lowest` tier). With two builders: G1a and L1 together, then G1b and R together, then P.
@@ -86,7 +88,7 @@ On Josh's Chromebook (Mali-G52), the game picks a new lowest tier, **Fastest**, 
 
 **Not cut, held (the pixel levers).** Cheaper materials in Fastest (`MeshLambertMaterial` clones carrying the window shader's patch) and fewer street lights (0, with ground glow pools in their place) are per pixel, and neither M1 nor the quarter-window answer points at pixels. If a reading after R still shows a large wait with few calls and few triangles, the architect cuts them as their own sections and asks Josh about the street lights then, since the spill on the street is his 081 W2 look.
 
-No GDD rule, grid rule or city-grammar rule changes, so there is no `pipeline-designer` pre-check and no `tickets/rules-coverage.md` row moves. No stage, city number or puzzle file changes. **No new dependency** (`BufferGeometryUtils.mergeGeometries` is already imported from three's examples in `windows.ts`).
+No GDD rule, grid rule or city-grammar rule changes, so there is no `pipeline-designer` pre-check and no `tickets/rules-coverage.md` row moves. No stage, city number or puzzle file changes. **No new dependency** (G1a's `BatchedMesh` is part of the `three` package, 0.187, already a dependency).
 
 ---
 
@@ -177,39 +179,91 @@ Then 5 while panning, City All. The main session writes the five rows into `docs
 
   Only if Puzzle only gives little back while City Off gives all of it does the architect cut the held pixel levers.
 
-### G1a · Building pieces merged per chunk and material, in Fast and Fastest (renderer). PR 2, branch `ticket/090g1a-merge-buildings`, from main now
+### G1a · Building pieces drawn as one batch per shared material, in Fast and Fastest (renderer). PR 2, branch `ticket/090g1a-merge-buildings` (PR #183, rebuilt in place)
 
-**Goal.** In Fast (and in Fastest, once PR 3 adds it), each 60 m chunk's building pieces draw as one mesh per material, not one instancer per (key, colourway, sub-mesh), so the hundreds of building calls in view become a few dozen. The Surface on Auto gets faster with nothing changed in the menu and nothing changed on screen: the same pieces, materials, positions and reach, and the windows still light per building, in order, gold for a target. Sharp keeps the instancers.
+**Goal.** In Fast and Fastest, the building pieces inside the merge bounds draw as one `BatchedMesh` per shared material, not one instancer per (key, colourway, sub-mesh, chunk), so the 388 building calls in view on s06 become a few dozen. The Surface on Auto gets faster with nothing changed in the menu and nothing changed on screen: the same pieces, materials, positions and reach, and the windows still light per building, in order, gold for a target. High keeps the instancers.
+
+**Re-cut, 29 Nov 2026 (Josh, on a card: "Re-cut that way (Recommended)").** The first build baked every instance's vertices into one mesh per (chunk, `material.uuid`). The main session measured it on s06, `quality=low`, commit 51ebb6b, through `__restMerge()`: inputs 2312, merged 2312, buckets 2312, meshes 2312, vertices 9,145,874, **413 MB**; building calls in view 393 against main's 388. Two causes:
+1. **Nothing combined.** Every building GLB is loaded with its own copy of the same Synty atlas material, and `paintStack`'s cache and `windowLit`'s twins are keyed by that copy, so no two inputs shared a uuid.
+2. **Baking copies geometry per instance.** Every placement's vertices were written out in world space, which is what blew the memory past the 150 MB stop.
+
+So the re-cut makes two changes. First, materials that are the same in effect are made one material before grouping. Second, each shape's geometry is stored once per batch and placed by a matrix (`BatchedMesh`), never baked.
 
 **How (the architect's choice).**
-- **The switch.** A new file `src/render3d/merge.ts` holds `mergesStatic(tier: QualityTier): boolean`, true for every tier but `"high"` (Josh: "Fast and Fastest"). It is a function of the tier, not a `QUALITY_SETTINGS` field, so L1's new `lowest` tier gets it with no edit here and the two PRs share no file.
-- **What reaches the build.** `plan3dGroups` gains a 9th optional parameter, `opts?: PlanDrawOptions` (in `plan3d.ts`): `{ tier: QualityTier; mergeBounds: ReachKeep | null }`. Only the play view (`createCityPlayRenderer3d`) passes it; every other caller (tests, the era and plan views, the title) passes nothing and draws as today. Merging happens when `mergesStatic(opts.tier)` and `mergeBounds` is not null.
-- **The bounds.** `cityview.ts` computes `mergeBounds` once per build: the puzzle's frame, grown by the rig's furthest pan and the ground its furthest zoom-out can see, plus the tier's `reachM` (120 m in Fast). A chunk outside it can never come within reach, so in a merging tier it is not built at all. A chunk inside is merged.
-- **What is merged.** For each (material, chunk) inside the bounds, `merge.ts` bakes the instances into one indexed `BufferGeometry` with `mergeGeometries`, after applying each instance matrix. Only opaque materials are merged; a material with `transparent` true keeps its instancer, so blending order is unchanged. A colourway is its own material (081 F1a), so colourways never mix. Each instance's `windowLevel` becomes a per-vertex attribute of the same name, so `windowLit`'s shader patch reads it unchanged: `attribute float windowLevel` works for a vertex attribute as for an instanced one.
-- **Lighting the windows.** `BuildingsDraw.instances` keeps its shape. For a merged mesh, an entry's `index` becomes the first vertex of that instance's range, plus a `count` (a new optional field). `setBuildingGlow` and `setDimWindows` write every vertex of the range, and mark only that range for upload (`addUpdateRange`), so a flickering building no longer uploads the whole buffer. Instancers keep `count` absent and behave as today.
-- **The reach.** Each merged mesh carries `userData.reachChunk = true`, and `collectReach`'s `take` accepts it as it accepts a chunked instancer, with its bounding sphere. That covers G1b's merged meshes too, so G1b need not touch `cityview.ts`. `__restFamilies()` counts a merged mesh in its family, so criterion 3 can be counted. `freezeStatic` covers the meshes.
-- **Memory.** The builder prints once, in its reply, the merged vertex count and the geometry memory for s06 and P0 in Fast (the larger reach). Over 150 MB, it stops and reports ("stop 090 G1a").
-- **No program compiles in play.** The merged meshes use the materials the instancers used (the window twins included). They are not `InstancedMesh`es, so Three compiles a non-instanced variant once, at build. That stays inside "no program compiled after the first frame".
+- **What stays from the first build** (commits abf295c and 51ebb6b):
+  - `mergesStatic(tier)`;
+  - `PlanDrawOptions` as `plan3dGroups`'s 9th parameter;
+  - `mergeBoundsOf`, with the job frame unioned in (51ebb6b's bounds fix);
+  - the `wanted` filter that skips buildings with no piece in a wanted chunk;
+  - `keepReason` (transparent, malformed) and the split of a multi-material part by group (`piecesOf`, now cached per (source geometry, group) so a split shape is made once);
+  - `BuildingInstance.also` for a split piece's other parts;
+  - `collectReach` taking the merged draw into the reach (now through the batches' reach entries, below), and the families count;
+  - the dev hook `__restMerge()`, with the fields below.
+
+  **What goes:** `mergeInstances`' vertex baking, the per-vertex `windowLevel` ranges, `BuildingInstance.count` and `writeLevel`'s `addUpdateRange` path. `merge.test.ts` and the merged-range case in `windows.test.ts` are rewritten, not added to. They are new in this PR, so they count once against `main`.
+- **(a) One material for materials that are the same in effect.** `materialKey(m: Material): string`, pure, in `merge.ts`, built from what decides the drawn pixel:
+  - the material's type;
+  - `color`, `emissive` and `emissiveIntensity`; `roughness` and `metalness` where present; `opacity`, `transparent`, `alphaTest`, `side`, `vertexColors`, `flatShading`, `depthWrite`, `depthTest`, `toneMapped` and `fog`;
+  - for each texture slot that is set (`map`, `emissiveMap`, `normalMap`, `roughnessMap`, `metalnessMap`, `aoMap`, `alphaMap`, `lightMap`, `bumpMap`), a texture key: the texture's `name`, its image's width and height, `flipY`, `colorSpace`, `wrapS`, `wrapT`, `channel`, `magFilter`, `minFilter` and its `offset`, `repeat` and `rotation`.
+
+  A colourway's atlas is a texture of its own (`colourwayTexture` gives one per colourway id), so two colourways never share a key. A texture with an empty `name`, a `customProgramCacheKey` or `onBeforeCompile` on the source, or a slot the key does not list, falls back to the material's uuid, so it is never joined with anything. In the merged path of `buildingBoxes`, each source material is first replaced by the first material seen with its key (`canonical: Map<string, Material>`). Then `paintOf` and `lit` run on that one, so the cache gives one colourway clone and one `windowLit` twin per key. No material is created by this step, and none is disposed differently. High's path (no `opts`) does not canonicalise, and draws exactly as on `main`.
+- **(b) One `BatchedMesh` per batch** (three 0.187's `BatchedMesh`, in the `three` package already: **no new dependency**):
+  - **The batch key:** the canonical material after painting and the twin, plus the part's attribute signature (attribute names, item sizes and whether it is indexed). `BatchedMesh` takes only geometries with the same attributes, so a part that differs goes to its own batch.
+  - **The batch spans the merge bounds, not a chunk.** A shape used in five chunks is then stored once, not five times.
+  - **Building a batch.** For each batch, `merge.ts` sums the distinct geometries' vertex and index counts and the placements, and makes `new BatchedMesh(instances, vertices, indices, material)` at exactly those sizes. It calls `addGeometry` once per distinct (source geometry, group) and `addInstance(geometryId)` once per placement, then `setMatrixAt(instanceId, world × part.local)`.
+  - **Settings:** `sortObjects = false`, since the pieces are opaque and the depth test orders them, and a per-frame sort is CPU the Chromebook lacks. `perObjectFrustumCulled = true`.
+  - A batch is not itself a reach chunk, since hiding it would hide every chunk it holds: it carries no `userData.reachChunk`, and `__restFamilies()` counts it as "building pieces" from `BuildingsDraw.batches` (the field that replaces the first build's `merged`). `raycast` is a no-op, as today.
+  - **Without `WEBGL_multi_draw`, nothing merges.** Three's fallback issues one `gl.drawElements` per instance from JavaScript, which is more calls than the instancers. So `PlanDrawOptions` gains `multiDraw: boolean`, which the play view reads from `gl.extensions.has("WEBGL_multi_draw")`. With it false, the draw is the instancers, as on `main`. Chrome's ANGLE offers it on D3D11 (the Surface) and on OpenGL ES (the Chromebook).
+- **The reach, per chunk, inside a batch.** `ReachChunk.object` is already `{ visible: boolean }`. For each (batch, chunk) the batch has instances in, `merge.ts` gives one reach entry:
+  - its sphere is the union of those instances' bounds;
+  - its `object` is a small setter that calls `setVisibleAt` on that chunk's instance ids, only when the value changes.
+
+  `BuildingsDraw.reach` lists them, and `collectReach` takes these entries, not the batch itself, so the reach and "Puzzle only" hide and show by chunk as they do today. `quality.ts` is not edited.
+- **(c) The window level per instance, in a texture the batch owns.**
+  - **Not the batch colour.** `setColorAt` is not used for the level: three's `USE_BATCHING_COLOR` defines `USE_COLOR_ALPHA` and multiplies the whole `vec4` into `diffuseColor`. A level of 0 would zero the alpha, and an `alphaTest` would discard the piece; a negative (gold) or flared level would change the diffuse.
+  - **The texture.** Each batch whose material has a twin gets a `DataTexture`: `RedFormat`, `FloatType`, `NearestFilter`, side `ceil(sqrt(instances))`. It is filled with 0 and is the level's only store.
+  - **The batched twin.** `windowLit(source, levels?)` (in `windows.ts`) makes the twin as today. Given `levels`, it adds a `uniform highp sampler2D windowLevels`. Under `#ifdef USE_BATCHING`, the vertex shader sets `vWindowLevel = texelFetch(windowLevels, ivec2(id % size, id / size), 0).r` with `id = int(getIndirectIndex(gl_DrawID))`, the index three's own batching matrix uses, so it follows the culled and visible draw list. Otherwise it reads the `windowLevel` attribute, as today. The fragment patch, the gold on a negative level and `abs()`, is unchanged.
+  - **One twin per batch.** The uniform is a material's, so each batch gets its own twin clone, bound to its own texture. All of them share one program through `customProgramCacheKey` `"window-lit-batched"`.
+  - **Writing a level.** A batched entry in `BuildingsDraw.instances` is `{ mesh: batch, index: instanceId }`, with `also` for the split parts. `setBuildingGlow` and `setDimWindows` write the level into `levels.image.data[instanceId]` and set `levels.needsUpdate`, only when the value changed, as the instancer path does. The upload is the batch's whole level texture, which is small: 4 bytes a texel, under 16 KB for 4,096 instances. Instancers behave exactly as today.
+- **No program compiles in play.** The batched variants (lit and not lit) compile on the first frame after a build, as the instancers' variants do today, and all batches share them. That stays inside "no program compiled after the first frame".
+- **Dispose.** Each batch's `dispose()` (its geometry and three's own textures), its level texture and its twin clone. The canonical materials, colourway clones and twins are owned as today.
+- **The dev hook.** `__restMerge()` returns the following, and the builder prints it once in the reply for s06 and P0 in Fast (P0 has the larger reach):
+  - inputs, kept by reason, canonical materials, batches, distinct geometries, instances, vertices and indices stored;
+  - **geometry megabytes:** the batches' vertex and index buffers, plus their matrix, indirect and level textures;
+  - `multiDraw`;
+  - the same megabytes for `main`'s building instancers: the cached roots' attributes they reference, counted once, plus their instance matrices and levels.
+- **The memory stop.** The batches' geometry megabytes are at most **twice main's** building figure and under **100 MB**, on both s06 and P0. Over either, the builder stops and reports ("stop 090 G1a"). Batching stores each shape once per material, so the expected figure is near main's own.
 - Picking is unaffected: `pick.ts` tests circuit nodes and wires only.
 
 **Acceptance criteria.**
-1. [ ] **The merge.** **test**: 1 case (new `merge.test.ts`), on a fixture of two box keys and one opaque material, with three instances in two chunks, and a third key with a transparent material. The result is two meshes, one per chunk, with a vertex count that is the instances' sum and one vertex of each instance at its instance's world position; the transparent key stays an instancer; `mergesStatic` is false for `"high"` and true for `"low"`.
-2. [ ] **The windows by range.** **test**: 1 case (in `windows.test.ts`): `setBuildingGlow` on a merged fixture writes the level into every vertex of that building's range, and no vertex outside it. It marks an update range covering only that range, and a target's level is written negative, as today.
-3. [ ] **Fast looks the same, in fewer calls.** On Josh's PC, s06, `quality=low` with `perf=1`, on `main` and on the branch, from the same three cameras (the opening view, the furthest zoom-out, and a pan to the rig's edge). The builder reports calls, triangles and the families line for each:
-   - building calls fall by at least half;
-   - triangles drawn are the same as on `main` within 1%: the same pieces are drawn;
-   - the screenshots match by eye, with the fog's edge where it was;
-   - the Relight lights each building's windows in order, the target gold, and the brownout dip flickers them;
+1. [ ] **Same in effect, one material.** **test**: 1 case (in `merge.test.ts`), on fixtures:
+   - two `MeshStandardMaterial`s with distinct `Texture` objects of the same name, size and settings, and the same colour and flags, give the same `materialKey`;
+   - a different colour, a different `emissive`, `transparent` set, or a texture of another name each give a different key;
+   - an unnamed texture keys by uuid.
+2. [ ] **The batch.** **test**: 1 case (rewrites `merge.test.ts`'s case), on two box geometries and one opaque material:
+   - three placements of the first shape over two chunks, and one of the second, plus a transparent key, give one `BatchedMesh`;
+   - it holds 2 geometries, so its vertex count is the two boxes', not the four placements';
+   - it holds 4 instances, each `getMatrixAt` at its placement's matrix;
+   - the transparent key stays an instancer;
+   - the two reach entries, one per chunk, hide and show only their own instances (`getVisibleAt`);
+   - `mergesStatic` is false for `"high"` and true for `"low"` and `"lowest"`, and with `multiDraw` false nothing is batched.
+3. [ ] **The windows by instance.** **test**: 1 case (rewrites the merged-range case in `windows.test.ts`): on a batched fixture with a level texture, `setBuildingGlow` writes the level into that building's instance ids and its `also` part, writes no other texel, sets `needsUpdate`, and writes a target's level negative. A second call with the same level does not set `needsUpdate` again. `windowLit(source, levels)`'s twin has the `"window-lit-batched"` cache key and the `windowLevels` uniform bound to `levels`.
+4. [ ] **Fast looks the same, in fewer calls.** On Josh's PC, s06, `quality=low` with `perf=1`, on `main` and on the branch, from the same three cameras: the opening view, the furthest zoom-out, and a pan to the rig's edge. The builder reports calls, triangles and the families line for each, and `__restMerge()` once:
+   - building calls in view fall by at least half at each camera (s06's opening, 388 on `main`, to at most 194);
+   - triangles drawn are within 1% of `main`'s, read with `perObjectFrustumCulled` off on every batch (a dev toggle), since per-instance culling may only lower them; with it on, the builder reports the figure, which is never above `main`'s by more than 1%;
+   - the geometry megabytes meet the memory stop above;
+   - the screenshots match by eye, with the fog's edge where it was, and "Puzzle only" leaves the district and its four streets as on `main`;
+   - the Relight lights each building's windows in order, the target burns gold, and the brownout dip flickers them;
    - the dim windows (`setDimWindows`) are as before;
    - no program compiles after the first frame;
-   - Sharp (`quality=high`) gives the same calls and triangles as on `main`.
+   - High (`quality=high`) gives the same calls and triangles as on `main`.
 
    **browser**.
-4. [ ] **The Surface.** After merge, Josh reads the stop's protocol on the Surface on Auto (Fast). **browser** (Josh; the main session records the row under "090 after G1a").
+5. [ ] **The Surface.** After merge, Josh reads the stop's protocol on the Surface in Fastest, with Auto (Fast) noted (Q4). **browser** (Josh; the main session records the row under "090 after G1a").
 
-**Count.** 2 added.
+**Count.** 3 added against `main` (criteria 1 to 3; the first build's two cases are rewritten into 2 and 3, not kept beside them).
 
-**Files.** `src/render3d/merge.ts` (new: `mergesStatic`, the merge), `merge.test.ts` (new), `plan3d.ts` (`PlanDrawOptions`, the building draw's merged path, skipping chunks outside the bounds), `windows.ts` (`setBuildingGlow` and `setDimWindows` by range only), `windows.test.ts`, `cityview.ts` (the bounds, passing `opts`, `take`, the families count). **Must not:** `quality.ts` and `quality.test.ts` (L1 is in them), `title3d.ts`, `models3d.ts`, `tilecity3d.ts`, `circuitdraw.ts`, `lightrig.ts`, `src/ui/`, `src/main.ts`, `src/core/`.
+**Files.** `src/render3d/merge.ts` (`mergesStatic`, `materialKey`, the batches, the reach entries, `mergeBoundsOf`), `merge.test.ts`, `plan3d.ts` (`PlanDrawOptions` with `multiDraw`, canonicalising and the batched path in `buildingBoxes`, skipping buildings outside the bounds), `windows.ts` (`windowLit`'s `levels`, `setBuildingGlow` and `setDimWindows` by instance), `windows.test.ts`, `cityview.ts` (the bounds, `multiDraw`, passing `opts`, the reach entries, the families count, `__restMerge`, the culling toggle). **Must not:** `quality.ts` and `quality.test.ts`, `title3d.ts`, `models3d.ts` (`paintStack` is called as it is), `tilecity3d.ts`, `circuitdraw.ts`, `lightrig.ts`, `src/ui/`, `src/main.ts`, `src/core/`.
 
 ### L1a · The Fastest tier in core (lead-architect). PR 3, branch `ticket/090l1-fastest`, committed at the branch's start
 
@@ -223,7 +277,7 @@ The id is `lowest`; the player word is "Fastest" (Q1). G1a's `mergesStatic` is a
 
 ### L1b · Fastest chosen and set (renderer). PR 3, after L1a
 
-**Goal.** A Mali, Adreno or PowerVR GPU, or a software renderer, gets Fastest on Auto. `quality=lowest` forces it. Fastest has Fast's per-pixel savings and a shorter reach, and is capped at 30 frames a second. Intel UHD and HD Graphics (the Surface) stay Fast, and everything else stays Sharp.
+**Goal.** A Mali, Adreno or PowerVR GPU, or a software renderer, gets Fastest on Auto. `quality=lowest` forces it. Fastest has Fast's per-pixel savings and a shorter reach, and is capped at 30 frames a second. Intel UHD and HD Graphics (the Surface) stay Fast, and everything else stays High.
 
 **How (the architect's choice).**
 - `LOW_GPU` loses the mobile and software names. A new `LOWEST_GPU = /\bMali\b|\bAdreno\b|PowerVR|SwiftShader|llvmpipe|Microsoft Basic Render/i` is tested first, with reason `gpu`.
@@ -245,7 +299,7 @@ The id is `lowest`; the player word is "Fastest" (Q1). G1a's `mergesStatic` is a
    - the puzzle's whole frame is drawn at the furthest zoom-out;
    - `perf=1` names `quality=lowest`, and its triangles are well under Fast's;
    - no program compiles after the first frame;
-   - Fast and Sharp look as on `main`.
+   - Fast and High look as on `main`.
 
    **browser**.
 
@@ -254,7 +308,7 @@ The id is `lowest`; the player word is "Fastest" (Q1). G1a's `mergesStatic` is a
 
 ### L1c · The Graphics row names Fastest, and the frame cap (ui). PR 3, after L1b
 
-**Goal.** The Graphics row reads Auto (Fastest), Fastest, Fast and Sharp. In Fastest the frame loop draws at most 30 times a second, so the Chromebook is not asked for 60 frames it cannot make, and heats less.
+**Goal.** The Graphics row reads Auto (Fastest), Fastest, Fast and High. In Fastest the frame loop draws at most 30 times a second, so the Chromebook is not asked for 60 frames it cannot make, and heats less.
 
 **How (the architect's choice).**
 - `TIER_WORD.lowest` is `"Fastest"` (Q1). `graphicsOptions` lists Auto, then lowest, low and high. `readQuality` accepts `"lowest"` through `isQualityTier`, unchanged.
@@ -264,8 +318,8 @@ The id is `lowest`; the player word is "Fastest" (Q1). G1a's `mergesStatic` is a
 - The fps readout counts drawn frames.
 
 **Acceptance criteria.**
-1. [ ] **Fastest's word.** **test**: rewrite `src/ui/quality.test.ts`'s first case (1 rewritten): `"lowest"` reads back as lowest, and `graphicsOptions("lowest")` is `Auto (Fastest), Fastest, Fast, Sharp`.
-2. [ ] **The cap.** **test**: 1 added: at 30 fps, a frame 31.3 ms after the last drawn is due, 16.7 ms after is not, and with Infinity every frame is due.
+1. [ ] **Fastest's word.** **test**: rewrite `src/ui/quality.test.ts`'s first case (1 rewritten): `"lowest"` reads back as lowest, and `graphicsOptions("lowest")` is `Auto (Fastest), Fastest, Fast, High`.
+2. [ ] **The cap.** **test**: 1 added: at 30 fps, a frame 33.3 ms after the last drawn is due (the second vsync at 60 Hz, over 1000 / 30 - 2 = 31.33 ms), 16.7 ms after is not, and with Infinity every frame is due.
 3. [ ] **Seen, in the itch build.** On Josh's PC with Fastest chosen, the readout holds at about 30. A Relight on s01 runs its whole course and the win splash comes when it did. Fast still reads its uncapped rate. **browser**.
 4. [ ] **The Surface.** After merge, Josh reads the stop's protocol on the Surface, in Fastest, with Auto (Fast) noted (Q4). **browser** (Josh; recorded under "090 after L1").
 
@@ -275,20 +329,20 @@ The id is `lowest`; the player word is "Fastest" (Q1). G1a's `mergesStatic` is a
 
 ### G1b · Street tiles, dressing and furniture merged per chunk and material, in Fast and Fastest (renderer). PR 4, branch `ticket/090g1b-merge-dressing`, after PR 2
 
-**Goal.** In Fast and Fastest, F2a's chunked instancers for street tiles, dressing, furniture and traffic also draw as one mesh per (material, chunk), within G1a's merge bounds. Fast looks exactly as before. Sharp is unchanged.
+**Goal.** In Fast and Fastest, F2a's chunked instancers for street tiles, dressing, furniture and traffic also draw as one `BatchedMesh` per shared material, within G1a's merge bounds (G1a's re-cut). Fast looks exactly as before. High is unchanged.
 
-**How.** G1a's merge function in `merge.ts`, reused (widened if these pieces need it). `plan3dGroups` hands its `opts` on to `tileGroupOf` and `dressGroup` (and the traffic draw). These pieces have no window level, so there are no ranges to keep. Transparent materials (the shop glass among them) keep their instancers, as in G1a. `dress:escape-code` and F2b's city-wide parts (the `CITY_WIDE` set) stay as they are. Each merged mesh carries `userData.reachChunk = true`, so G1a's `take` picks it up with no edit to `cityview.ts`.
+**How.** G1a's `materialKey` and batch builder in `merge.ts`, reused (widened if these pieces need it). `plan3dGroups` hands its `opts` on to `tileGroupOf` and `dressGroup` (and the traffic draw). These pieces have no window level, so their batches have no level texture. Transparent materials (the shop glass among them) keep their instancers, as in G1a. `dress:escape-code` and F2b's city-wide parts (the `CITY_WIDE` set) stay as they are. Their batches' per-chunk reach entries are handed to the view as G1a's are, through what `plan3dGroups` returns, so there is no edit to `cityview.ts`; if that needs one, the builder stops and reports, since R may be in it.
 
 **Acceptance criteria.**
-1. [ ] **test**: 1 case: a dressing fixture with two keys sharing one opaque material in one chunk comes out as one mesh, a transparent key stays its own instancer, and with `opts` absent the fixture comes out as today's instancers.
-2. [ ] **Seen and counted** as G1a's criterion 3 for these families (Fast on `main` against the branch, the same three cameras): their calls fall by at least half, triangles are the same within 1%, the screenshots match, and the street furniture and the shop glass are where they were. Sharp is the same as on `main`. **browser**.
+1. [ ] **test**: 1 case: a dressing fixture with two keys sharing one opaque material comes out as one batch holding both geometries once, a transparent key stays its own instancer, and with `opts` absent the fixture comes out as today's instancers.
+2. [ ] **Seen and counted** as G1a's criterion 4 for these families (Fast on `main` against the branch, the same three cameras): their calls fall by at least half, triangles are the same within 1%, the screenshots match, and the street furniture and the shop glass are where they were. High is the same as on `main`. **browser**.
 3. [ ] **The Surface.** After merge, Josh reads the stop's protocol on the Surface (Auto (Fast) before PR 3 is in; after it, Fastest with Auto noted, Q4). **browser** (Josh; recorded under "090 after G1b").
 
 **Count.** 1 added. **Files.** `src/render3d/merge.ts`, `merge.test.ts`, `plan3d.ts` (handing `opts` on), `models3d.ts` (`dressGroup`'s merged path), `tilecity3d.ts` (the tile instancers' merged path), and their tests. **Must not:** `cityview.ts` (R may be in it), `quality.ts`, `windows.ts`, `src/ui/`, `src/main.ts`, `src/core/`.
 
 ### P · Small props dropped in Fastest (renderer). PR 5, branch `ticket/090p-props`, after PR 3 and PR 4
 
-**Goal.** In Fastest the smallest dressing and furniture (bins, bollards, small signs, litter and the like) are not built, so there are fewer objects, calls and triangles. Nothing the puzzle uses is ever dropped. Fast and Sharp are unchanged (Fast's look must not change).
+**Goal.** In Fastest the smallest dressing and furniture (bins, bollards, small signs, litter and the like) are not built, so there are fewer objects, calls and triangles. Nothing the puzzle uses is ever dropped. Fast and High are unchanged (Fast's look must not change).
 
 **How (the architect's choice).**
 - `QUALITY_SETTINGS` gains `dropSmallProps`: false for high and low, true for lowest.
@@ -305,7 +359,7 @@ The id is `lowest`; the player word is "Fastest" (Q1). G1a's `mergesStatic` is a
 
 ### R · In Fastest the frame is drawn only when something changed (renderer). PR 6, branch `ticket/090r-on-demand`, after PR 3
 
-**Goal.** In Fastest, when nothing on screen has changed, the city is not drawn again and the overlay is not repainted. While only animations run (pulses, the idle pulse, sparks, flicker, the cue), they are drawn at **15 a second** (Q3), not at 30. Every frame of the Relight is drawn at the full 30. Fast and Sharp draw every frame as today. M1 puts the cost in `gl.render`, so a frame not drawn saves almost all of it.
+**Goal.** In Fastest, when nothing on screen has changed, the city is not drawn again and the overlay is not repainted. While only animations run (pulses, the idle pulse, sparks, flicker, the cue), they are drawn at **15 a second** (Q3), not at 30. Every frame of the Relight is drawn at the full 30. Fast and High draw every frame as today. M1 puts the cost in `gl.render`, so a frame not drawn saves almost all of it.
 
 **How (the architect's choice).**
 - In `draw()`, the view builds a change key from what it already has. It does not allocate; it compares numbers and references:
@@ -320,7 +374,7 @@ The id is `lowest`; the player word is "Fastest" (Q1). G1a's `mergesStatic` is a
   - **Otherwise:** skip `drawLive`, `drawFx`, `gl.render` and the overlay's build and paint. The canvas keeps the last frame (`preserveDrawingBuffer` is not needed: a WebGL canvas is not cleared when it is not drawn to).
 - `symbols()`, `hitTest` and `placeAt` keep the last frame's lists, which are still true, because nothing moved.
 - Whether a pulse is alive comes from the live layer's own state, not a new rule: a powered line with pulses is an animation.
-- R applies in Fastest only. Fast and Sharp still draw every frame, so the Surface on Auto and Josh's PC are unchanged.
+- R applies in Fastest only. Fast and High still draw every frame, so the Surface on Auto and Josh's PC are unchanged.
 
 **Acceptance criteria.**
 1. [ ] **When to draw.** **test**: 1 case, on a pure `drawDue(prev, next, nowS, lastDrawnS, rateHz)` (or the builder's name):
@@ -349,8 +403,8 @@ Josh's order card after M1 dropped it: M1 puts the whole script at 2 ms with the
 - [ ] On the Surface, s06 holds 30 fps standing still (Q2), read off D2's readout and photographed, in Fastest, with Auto (Fast) noted (Q4). 090 closes on this (Q5). **browser** (the last Surface reading).
 - [ ] On the Chromebook, when it works again, Auto shows "Auto (Fastest)" and its s06 reading is recorded; 090 does not wait for it, and a new ticket is cut if it is under 30 (Q5). **browser**, after 090.
 - [ ] The night city, lit windows in the Relight's order, the gold targets, live pulses and a whole Relight are all there in Fast and in Fastest. **browser** (G1a's, G1b's and R's seen criteria).
-- [ ] Fast looks as on `main` (G1a's and G1b's screenshots and triangle counts), and Sharp draws as on `main` (each section's "seen"). **browser**.
-- [ ] Every PR adds or rewrites at most 15 test cases (planned: PR 1 3, done; PR 2 2; PR 3 4; PR 4 1; PR 5 1; PR 6 2). No whole-city test is added: every new case is on a fixture. No existing test is removed except the three rewritten in L1b and L1c.
+- [ ] Fast looks as on `main` (G1a's and G1b's screenshots and triangle counts), and High draws as on `main` (each section's "seen"). **browser**.
+- [ ] Every PR adds or rewrites at most 15 test cases (planned: PR 1 3, done; PR 2 3; PR 3 4; PR 4 1; PR 5 1; PR 6 2). No whole-city test is added: every new case is on a fixture. No existing test is removed except the three rewritten in L1b and L1c.
 
 ## Files
 
@@ -360,7 +414,7 @@ By section, above. Across the ticket: `src/render3d/` (renderer), `src/ui/` and 
 
 - **Written on the cut branch, in `src/core/quality.ts`** (merged in #181): `CityDrawTest`, `CITY_DRAW_TESTS`, `RenderTest`, `RENDER_TEST_OFF`, `RenderStats`, `FrameDetails`.
 - **L1a, at PR 3's start** (breaking, so with L1b and L1c): `QualityTier` gains `"lowest"`, as above.
-- **G1a, in the renderer's own files** (not core, since only `src/render3d/` uses them): `mergesStatic(tier: QualityTier): boolean` in a new `merge.ts`; `PlanDrawOptions { tier: QualityTier; mergeBounds: ReachKeep | null }` as `plan3dGroups`'s 9th optional parameter; `BuildingsDraw.instances`' entries gain an optional `count`; merged meshes carry `userData.reachChunk = true`.
+- **G1a, in the renderer's own files** (not core, since only `src/render3d/` uses them): `mergesStatic(tier: QualityTier): boolean` in a new `merge.ts`; `materialKey(m: Material): string` in `merge.ts`; `PlanDrawOptions { tier: QualityTier; mergeBounds: ReachKeep | null; multiDraw: boolean }` as `plan3dGroups`'s 9th optional parameter; `BuildingsDraw` gains `batches: readonly BatchedMesh[]` and `reach: readonly ReachChunk[]` (one entry per batch and chunk); a batched `BuildingsDraw.instances` entry is `{ mesh: BatchedMesh, index: instanceId, also? }`, its level in the batch's own `windowLevels` texture; `windowLit(source, levels?: DataTexture)` (re-cut 29 Nov 2026: the first build's `count` field and `userData.reachChunk` on merged meshes are dropped).
 - **Renderer settings** (`QUALITY_SETTINGS`): `maxFps` (L1b), `dropSmallProps` (P). The earlier `overlayMaxRatio` and `mergeStatic` fields are dropped (M1; and G1a's switch is `mergesStatic`).
 - **No new dependency.**
 
