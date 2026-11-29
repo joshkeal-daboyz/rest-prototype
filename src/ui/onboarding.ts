@@ -462,6 +462,9 @@ export function tipsBox(state: TipsBoxState, event: TipsBoxEvent): TipsBoxState 
 /** Draws a tips icon of `kind` centred in a `size` px square on `c` (the renderer's `drawTipIcon`, passed in by main.ts; 084 TI2). */
 export type DrawTipIcon = (c: CanvasRenderingContext2D, kind: TipIcon, size: number) => void;
 
+/** The width in CSS px of a tips icon of `kind` at `size` (the renderer's `tipIconWidth`, passed in by main.ts; 084 TI2b, criterion 4). */
+export type TipIconWidth = (c: CanvasRenderingContext2D, kind: TipIcon, size: number) => number;
+
 /** The side, in CSS px, of an icon in the tips box (084 TI3). */
 export const TIP_ICON_PX = 22;
 
@@ -496,7 +499,7 @@ export function tipLineView(line: string): TipLineView[] {
 }
 
 /** The node an icon of `kind` sits in: its drawn canvas (read as its word), or the word itself when no drawer is passed. */
-function tipIconNode(kind: TipIcon, word: string, draw: DrawTipIcon | undefined): HTMLElement {
+function tipIconNode(kind: TipIcon, word: string, draw: DrawTipIcon | undefined, width: TipIconWidth | undefined): HTMLElement {
   if (!draw) {
     const span = document.createElement("span");
     span.textContent = word;
@@ -508,13 +511,18 @@ function tipIconNode(kind: TipIcon, word: string, draw: DrawTipIcon | undefined)
   canvas.dataset["kind"] = kind;
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", word);
-  canvas.width = TIP_ICON_PX * dpr;
-  canvas.height = TIP_ICON_PX * dpr;
-  canvas.style.width = `${TIP_ICON_PX}px`;
-  canvas.style.height = `${TIP_ICON_PX}px`;
   const c = canvas.getContext("2d");
+  // The icon's width in CSS px (084 TI3 criterion 4): the reading's own width when a width function is passed, else square.
+  const cssW = c && width ? width(c, kind, TIP_ICON_PX) : TIP_ICON_PX;
+  // The backing store is whole device pixels; the transform maps it back onto the CSS box, so a fractional ratio does not crop the edge (review, could-improve 2).
+  const deviceW = Math.round(cssW * dpr);
+  const deviceH = Math.round(TIP_ICON_PX * dpr);
+  canvas.width = deviceW;
+  canvas.height = deviceH;
+  canvas.style.width = `${cssW}px`;
+  canvas.style.height = `${TIP_ICON_PX}px`;
   if (c) {
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.setTransform(deviceW / cssW, 0, 0, deviceH / TIP_ICON_PX, 0, 0);
     draw(c, kind, TIP_ICON_PX);
   }
   return canvas;
@@ -552,9 +560,9 @@ function ensureTipsStyle(): void {
 /**
  * Mounts a stage's tips box in `root` (the ui layer, after mountUI). Its text is in the DOM so a screen reader reads it. The box is modal: a backdrop covers the
  * room, "Got it" is focused when it opens, and Escape closes it. An icon token is drawn inline by `drawTipIcon` (084 TI3), a canvas that a screen reader reads as its
- * word; without `drawTipIcon` the icon shows as its word.
+ * word; without `drawTipIcon` the icon shows as its word. `tipIconWidth` (084 TI3 criterion 4) makes each icon as wide as its reading; without it, square.
  */
-export function mountTipsBox(root: HTMLElement, tips: PuzzleTips, drawTipIcon?: DrawTipIcon): TipsHost {
+export function mountTipsBox(root: HTMLElement, tips: PuzzleTips, drawTipIcon?: DrawTipIcon, tipIconWidth?: TipIconWidth): TipsHost {
   ensureTipsStyle();
   let state: TipsBoxState = { open: false, blocked: false };
 
@@ -575,7 +583,7 @@ export function mountTipsBox(root: HTMLElement, tips: PuzzleTips, drawTipIcon?: 
     const p = document.createElement("p");
     for (const part of tipLineView(line)) {
       if ("text" in part) p.append(part.text);
-      else p.append(tipIconNode(part.icon, part.word, drawTipIcon));
+      else p.append(tipIconNode(part.icon, part.word, drawTipIcon, tipIconWidth));
     }
     dialog.append(p);
   }

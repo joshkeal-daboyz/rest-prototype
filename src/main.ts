@@ -3,7 +3,7 @@
 import { buildingNames, EventBus, ITCH_BUILD_MODE, puzzleFeeds, type CityPuzzleView, type LoadPreview, type Puzzle } from "./core";
 import { createGrid, type Grid, type GridState } from "./grid";
 import type { MapBlockers, MapCentre, MapPanView, MapPlaces, MapRenderer, MapSymbols } from "./render3d/maprender";
-import { drawTipIcon } from "./render3d/tipicon";
+import { drawTipIcon, tipIconWidth } from "./render3d/tipicon";
 import { planRelight } from "./render3d/relightplan";
 import { attachPan, createMapPlay, type MapPlay } from "./play";
 import { createAudio } from "./audio";
@@ -244,7 +244,7 @@ if (entries.length === 0) {
     // 084 T3: a stage with a tips box gets the Tips button, and the box opens now unless the stage was won before (Until won). The box goes first:
     // the guide and the callouts wait while it is open.
     ui.showTipsButton(entry.city.tips !== undefined);
-    tips = entry.city.tips ? mountTipsBox(uiRoot as HTMLElement, entry.city.tips, drawTipIcon) : null;
+    tips = entry.city.tips ? mountTipsBox(uiRoot as HTMLElement, entry.city.tips, drawTipIcon, tipIconWidth) : null;
     tips?.dispatch({ kind: "start", won: progress.has(id) });
 
     // First-time callouts (084 C) and the guided start (084 D2). The bubble is mounted after mountUI, which clears the ui root. A thrown breaker or switch
