@@ -526,3 +526,7 @@ Real numbers for the GDD's budget (its prototype projection: Grid Simulator 150K
 | 093 U1-U4 | ui | haiku (agent default) | 208,818 total (subagent total; the input/output split is not available) | - | - | Build 093 U1 to U4 menus, gear, tips, HUD |
 | 093 | code-reviewer | opus (agent default) | 89,176 total (subagent total; the input/output split is not available) | - | - | Review 093 menus |
 | 093 | branch-cleaner | (agent default) | 21,559 total (subagent total; the input/output split is not available) | - | - | Cleanup after #190 |
+| 096 | lead-architect | opus (agent default) | 27,033 total (subagent total; the input/output split is not available) | - | - | Cut ticket 096 no stage box |
+| 096 | ui | haiku (agent default) | 32,856 total (subagent total; the input/output split is not available) | - | - | Build 096, then the left-edge alignment (resumed twice) |
+| 096 | code-reviewer | opus (agent default) | 50,257 total (subagent total; the input/output split is not available) | - | - | Review 096 and a fresh review after the alignment |
+| 096 | branch-cleaner | (agent default) | 22,216 total (subagent total; the input/output split is not available) | - | - | Cleanup after #193 |
