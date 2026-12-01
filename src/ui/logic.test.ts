@@ -4,8 +4,8 @@ import {
   bannerText,
   capacityReadout,
   capacityRows,
+  canLeave,
   liveNotices,
-  mapLabel,
   stagesGated,
   noticeFor,
   noticeOpacity,
@@ -187,15 +187,12 @@ describe("placeHighlight", () => {
   });
 });
 
-describe("mapLabel", () => {
-  it("marks locked maps in the picker text", () => {
-    expect(mapLabel({ name: "The shrine circuit", locked: false })).toBe("The shrine circuit");
-    expect(mapLabel({ name: "The shrine circuit", locked: true })).toBe("The shrine circuit (locked)");
-  });
-
-  it("adds · locked to a stage the gate has not reached (ticket 086)", () => {
-    expect(mapLabel({ name: "03 · Not enough for all", locked: false }, false)).toBe("03 · Not enough for all · locked");
-    expect(mapLabel({ name: "03 · Not enough for all", locked: false }, true)).toBe("03 · Not enough for all");
+describe("canLeave (093 U2)", () => {
+  it("is true before the Relight, on the win splash and after a Reset, and false only from the Relight's start until the win splash", () => {
+    expect(canLeave(false, false)).toBe(true);
+    expect(canLeave(true, false)).toBe(false);
+    expect(canLeave(true, true)).toBe(true);
+    expect(canLeave(false, true)).toBe(true);
   });
 });
 

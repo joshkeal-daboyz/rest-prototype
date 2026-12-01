@@ -20,7 +20,7 @@ import { planRelight } from "./render3d/relightplan";
 import { attachPan, createMapPlay, type MapPlay } from "./play";
 import { createAudio } from "./audio";
 import { mountUI, restoreAudio, type UI } from "./ui";
-import { brownoutNotices, nextMap, noticeFor, placeHighlight, splashDue, stagesGated, startScreen } from "./ui/logic";
+import { brownoutNotices, canLeave, nextMap, noticeFor, placeHighlight, splashDue, stagesGated, startScreen } from "./ui/logic";
 import { clearProgress, loadProgress, openStages, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
 import { mountScreens, type Screens } from "./ui/screens";
 import { measureBlockers, type Rect as BlockRect } from "./ui/blockers";
@@ -257,8 +257,6 @@ if (entries.length === 0) {
     const ui = mountUI(uiRoot as HTMLElement, {
       grid,
       play,
-      puzzles,
-      current: id,
       names,
       feeds,
       audio,
@@ -284,16 +282,9 @@ if (entries.length === 0) {
       onShow: (lampId) => {
         renderer.centreOn(lampId);
       },
-      // Ticket 086: on a gated page a closed stage is refused, and the dropdown goes back to the current stage.
-      ...(gated ? { isOpen: isOpenNow } : {}),
-      onPick: (next) => {
-        if (!isOpenNow(next)) {
-          session?.ui.refreshPicker();
-          return;
-        }
-        history.replaceState(null, "", urlFor(next));
-        open(next);
-      },
+      // Stage Select and Quit (093 U2): the gear's row takes the page to the main menu or the goodbye line.
+      onStageSelect: () => leaveStage("menu"),
+      onQuit: () => leaveStage("exit"),
     });
     // The HUD and the parts panel exist only after mountUI, so measure again now that they are in place.
     renderer.setInsets({ top: hudTopInset(), bottom: bottomInset() });
@@ -510,6 +501,21 @@ if (entries.length === 0) {
     open(id);
   }
 
+  /**
+   * Stage Select or Quit from the gear (093 U2): the play is detached and the screens open on the main menu (`menu`) or the goodbye
+   * line (`exit`), with no splash. Refused from the Relight's start until the win splash shows (canLeave), as the gear's buttons are.
+   */
+  function leaveStage(start: "menu" | "exit"): void {
+    const s = session;
+    if (s && !canLeave(s.relightStarted, s.winShown)) return;
+    if (!r3d || screens) return;
+    const key = s?.key;
+    s?.detach();
+    session = null;
+    // If stage 01 is missing the screens cannot open: the stage is played again instead, as it was.
+    if (!startScreens(r3d, start) && key) open(key);
+  }
+
   /** The win splash for the session's map: its clock and moves, and Next on the picker's order (the same path as picking). */
   function showWin(s: Session, seconds: number, moves: number): void {
     const next = nextMap(puzzles, s.key);
@@ -607,8 +613,6 @@ if (entries.length === 0) {
         if (stageNumber(s.key) !== null) {
           progress = recordWin(progress, s.key, state.actions, view.elapsed, todayIso());
           saveProgress(storage, progress);
-          // Ticket 086: the win opens the next stage in the Map dropdown at once.
-          s.ui.refreshPicker();
         }
         const cues = relightCues(planRelight(s.puzzle, state), s.puzzle.nodes.map((n) => n.id), s.hidden);
         s.relightDuration = cues.duration;

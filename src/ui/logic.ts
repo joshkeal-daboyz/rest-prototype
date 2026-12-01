@@ -321,11 +321,11 @@ export function batteryCountdown(state: {
 }
 
 /**
- * Map picker label; locked maps are marked in words. `open` false (ticket 086, a stage the gate has not reached) adds ` · locked`.
+ * Whether the player may leave the play for the screens (Stage Select and Quit, 093 U2). Not while the Relight runs: it cannot be
+ * interrupted. Allowed before the Relight starts, on the win splash, and after a Reset (which takes the Relight back).
  */
-export function mapLabel(map: { name: string; locked: boolean }, open = true): string {
-  if (map.locked) return `${map.name} (locked)`;
-  return open ? map.name : `${map.name} · locked`;
+export function canLeave(relightStarted: boolean, winShown: boolean): boolean {
+  return !relightStarted || winShown;
 }
 
 /**

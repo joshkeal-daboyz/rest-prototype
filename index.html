@@ -29,7 +29,6 @@
       .hud { position: absolute; top: 16px; display: flex; flex-direction: column; gap: 10px; max-width: min(360px, calc(100% - 32px)); }
       .hud-left { left: 16px; }
       .hud-right { right: 16px; align-items: flex-end; }
-      .picker { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
       .readout, .targets { background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 12px; }
       .capacity { font-variant-numeric: tabular-nums; font-weight: 600; }
       .capacity.brownout { color: var(--alarm); border-color: var(--alarm); }
@@ -50,7 +49,6 @@
       @media (max-width: 600px) {
         .hud-left { left: 8px; right: 152px; max-width: none; }
         .hud-right { left: auto; right: 8px; }
-        .picker select { min-width: 0; max-width: 100%; }
       }
 
       /* The asset gallery page (ticket 074 C), dev only: built by src/ui/assetgallery.ts beside #app. Nothing under 14 px; controls at least 40 px tall. */
@@ -127,7 +125,7 @@
   </head>
   <body>
     <div id="app">
-      <canvas id="panel" aria-label="Power map. Use the buttons and map picker to play."></canvas>
+      <canvas id="panel" aria-label="Power map. Use the buttons to play."></canvas>
       <div id="ui"></div>
       <div id="screens" class="screens" hidden></div>
     </div>

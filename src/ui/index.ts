@@ -25,7 +25,7 @@ import {
   isHighlighted,
   isShowKey,
   liveNotices,
-  mapLabel,
+  canLeave,
   noticeOpacity,
   PART_ICON_SIZE,
   PART_ICON_SVG,
@@ -66,11 +66,10 @@ import { partsAnchor as anchorOfParts, type CalloutAnchor } from "./onboarding";
 export interface UIDeps {
   grid: Grid;
   play: MapPlay;
-  puzzles: { id: string; name: string; locked: boolean }[];
-  current: string;
-  onPick(id: string): void;
-  /** Ticket 086: whether a map may be picked. Absent means every map is open. A closed map is a disabled option labelled "· locked". */
-  isOpen?: (id: string) => boolean;
+  /** Stage Select (093 U2): the play leaves for the main menu. Refused while the Relight runs (canLeave); main.ts checks again. */
+  onStageSelect(): void;
+  /** Quit (093 U2): the play leaves for the goodbye line. Refused in the same way as Stage Select. */
+  onQuit(): void;
   /** The map's feeds in file order (puzzleFeeds). One feed, or none: the single capacity row. Two or more: one row per feed. */
   feeds?: readonly FeedInfo[];
   /** The session's sound (src/audio's engine). Without it no sound control is drawn. */
@@ -92,18 +91,18 @@ export interface UIDeps {
    */
   onRenderTest?(test: RenderTest): void;
   /**
-   * A "Priests want lit" entry was hovered or focused (ticket 024 B): its lamp id, or null when it was left.
+   * A Goal entry was hovered or focused (ticket 024 B): its lamp id, or null when it was left.
    * main.ts carries the highlight to the map and calls ui.highlight back.
    */
   onHighlight?(lampId: string | null): void;
   /**
-   * A "Priests want lit" entry was clicked, or Enter was pressed on it (ticket 027 C): its lamp id. main.ts centres
+   * A Goal entry was clicked, or Enter was pressed on it (ticket 027 C): its lamp id. main.ts centres
    * the map on that lamp. The list does not draw the map; it only asks.
    */
   onShow?(lampId: string): void;
   /**
    * The open map's generic building names (084 A2, buildingNames in src/core/words.ts): lamp id to `Building N`.
-   * The "Priests want lit" list reads these; a lamp not in it reads its place name.
+   * The Goal list reads these; a lamp not in it reads its place name.
    */
   names?: ReadonlyMap<string, string>;
   /** The Tips button in the HUD was pressed (084 T3): main.ts reopens the stage's tips box. The button is drawn only when `showTipsButton(true)` is called. */
@@ -123,15 +122,13 @@ export interface WinSplash {
   seconds: number;
   /** grid.state().actions at the win. */
   moves: number;
-  /** The next map in picker order (same group), or null on the last one. */
+  /** The next map in stage order, or null on the last one. */
   next: { id: string; name: string } | null;
   onNext(): void;
 }
 
 export interface UI {
   update(): void;
-  /** Ticket 086: re-reads isOpen and re-labels the Map dropdown in place, keeping the current stage chosen. */
-  refreshPicker(): void;
   /** Shows a short text notice at the top of the map. It fades after a few seconds. */
   notify(text: string): void;
   /** Shows the win splash below the HUD. Not modal: the HUD stays usable. */
@@ -283,8 +280,11 @@ const SOUND_STYLE_ID = "ui-sound-style";
 const SOUND_CSS = `
 #ui .action { position: relative; display: inline-flex; align-items: center; gap: 6px; }
 #ui .action-icon { display: block; width: 18px; height: 18px; flex: none; }
-#ui .action-log { margin-left: 12px; }
 #ui .action-tips[hidden] { display: none; }
+.leave-row { display: flex; gap: 6px; }
+#ui .leave-button { flex: 1; min-width: 0; margin: 0; padding: 6px 8px; font-size: 13px; border: 1px solid #2a3644; background: transparent; color: var(--ink); }
+#ui .leave-button:disabled { opacity: 0.5; }
+#ui .leave-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .sound-dock { position: absolute; right: 14px; bottom: 14px; box-sizing: border-box; width: 40px; height: 40px; color: var(--ink); background: #141b24; border: 0.5px solid #2a3644; border-radius: 10px; pointer-events: auto; }
 #ui .sound-dock .speaker { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); }
 .speaker .icon { display: block; width: 26px; height: 26px; }
@@ -360,6 +360,13 @@ interface SoundControls {
   detailsShown(): boolean;
 }
 
+/** The gear's Stage Select and Quit (093 U2): whether they may act now, and what they do. */
+interface LeaveControls {
+  allowed(): boolean;
+  onStageSelect(): void;
+  onQuit(): void;
+}
+
 /** Pointer and key listeners on the document for the sound popover, removed when the map is switched. */
 let removeSoundListeners: (() => void) | null = null;
 
@@ -375,6 +382,7 @@ function mountSound(
   frameReadout: HTMLElement,
   renderTest: { start: RenderTest; onChange(test: RenderTest): void } | undefined,
   moon: UIDeps["moon"],
+  leave: LeaveControls,
 ): SoundControls {
   ensureSoundStyle();
   const dock = el("div", "sound-dock");
@@ -499,7 +507,23 @@ function mountSound(
   });
   frameReadout.hidden = !frameBox.checked;
   if (graphics) popover.append(graphicsRow);
-  popover.append(frameToggle, detailsToggle, testGroup);
+  // Stage Select and Quit (093 U2) at the bottom of the popover. Both are greyed, with a title that says why, during the Relight.
+  const leaveRow = el("div", "leave-row");
+  leaveRow.setAttribute("role", "group");
+  leaveRow.setAttribute("aria-label", "Leave the stage");
+  const stageSelectButton = el("button", "leave-button", "Stage Select");
+  stageSelectButton.type = "button";
+  const quitButton = el("button", "leave-button", "Quit");
+  quitButton.type = "button";
+  stageSelectButton.addEventListener("click", () => {
+    if (leave.allowed()) leave.onStageSelect();
+  });
+  quitButton.addEventListener("click", () => {
+    if (leave.allowed()) leave.onQuit();
+  });
+  leaveRow.append(stageSelectButton, quitButton);
+
+  popover.append(frameToggle, detailsToggle, testGroup, leaveRow);
   dock.append(speaker, popover);
 
   /** Both boxes on: the rows show and the test is live. */
@@ -627,6 +651,12 @@ function mountSound(
     }
     detailsToggle.hidden = !frameBox.checked;
     testGroup.hidden = !testShown() || !renderTest;
+    const allowed = leave.allowed();
+    for (const button of [stageSelectButton, quitButton]) {
+      button.disabled = !allowed;
+      if (allowed) button.removeAttribute("title");
+      else button.title = "Wait for the Relight";
+    }
     for (const option of cityButtons) {
       const on = option.value === test.city;
       setAttr(option.node, "aria-pressed", String(on));
@@ -668,32 +698,10 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   root.textContent = "";
   root.classList.add("ui");
 
-  // ---- top left: map picker, capacity, targets ----
+  // ---- top left: capacity, targets ----
   const hudLeft = el("div", "hud hud-left");
-
-  const pickerLabel = el("label", "picker", "Map ");
-  const picker = el("select");
-  picker.id = "map-picker";
-  // Ticket 086: a stage the gate has not reached is a disabled option, labelled "· locked". Without isOpen every entry is open.
-  const pickerOptions: { map: UIDeps["puzzles"][number]; option: HTMLOptionElement }[] = [];
-  for (const map of deps.puzzles) {
-    const option = el("option");
-    option.value = map.id;
-    pickerOptions.push({ map, option });
-    picker.append(option);
-  }
-  const paintPicker = (): void => {
-    for (const { map, option } of pickerOptions) {
-      const open = deps.isOpen?.(map.id) ?? true;
-      option.textContent = mapLabel(map, open);
-      option.disabled = !open;
-      option.selected = map.id === deps.current;
-    }
-  };
-  paintPicker();
-  picker.addEventListener("change", () => deps.onPick(picker.value));
-  pickerLabel.htmlFor = picker.id;
-  pickerLabel.append(picker);
+  // The win splash's state, read by the Stage Select and Quit row (093 U2). Declared here, before the gear is mounted, because the row reads it.
+  let win: WinSplash | null = null;
 
   // One readout box per feed on a multi-feed map; the one-feed map gets one box, as in 014.
   const capacityEl = el("div");
@@ -715,16 +723,15 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   const loadKeyEl = el("p", "load-key", loadKeyText(true));
   ensureLoadKeyStyle();
 
-  hudLeft.append(pickerLabel, loadKeyEl, capacityEl, batteryEl, targetsHeading, targetsEl);
+  hudLeft.append(loadKeyEl, capacityEl, batteryEl, targetsHeading, targetsEl);
 
-  // ---- top right: Undo, Reset and Download log, three separate buttons (ticket 030) ----
+  // ---- top right: Undo and Reset, two separate buttons (ticket 030; Download log left in 093 U2) ----
   const hudRight = el("div", "hud hud-right");
 
   const controls = el("div", "controls");
-  const actionHandlers: Record<"undo" | "reset" | "log", () => void> = {
+  const actionHandlers: Record<"undo" | "reset", () => void> = {
     undo: () => deps.play.undo(),
     reset: () => deps.play.reset(),
-    log: () => downloadLog(),
   };
   for (const action of CONTROL_ACTIONS) {
     const button = el("button", `action action-${action.id}`);
@@ -763,7 +770,20 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   frameReadout.setAttribute("aria-hidden", "true");
   frameReadout.hidden = true;
   const sound = deps.audio
-    ? mountSound(deps.audio, () => !splashEl.hidden, deps.graphics, frameReadout, deps.onRenderTest ? { start: deps.renderTest ?? RENDER_TEST_OFF, onChange: deps.onRenderTest } : undefined, deps.moon)
+    ? mountSound(
+        deps.audio,
+        () => !splashEl.hidden,
+        deps.graphics,
+        frameReadout,
+        deps.onRenderTest ? { start: deps.renderTest ?? RENDER_TEST_OFF, onChange: deps.onRenderTest } : undefined,
+        deps.moon,
+        {
+          // Stage Select and Quit (093 U2): not during the Relight, until the win splash shows (canLeave).
+          allowed: () => canLeave(deps.play.view().relightT !== null, win !== null),
+          onStageSelect: () => deps.onStageSelect(),
+          onQuit: () => deps.onQuit(),
+        },
+      )
     : null;
 
   // ---- bottom: prompt; top centre: banner ----
@@ -804,7 +824,6 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   splashActions.append(nextButton, replayButton);
   splashEl.append(splashHeading, splashLine, splashActions, splashDone);
 
-  let win: WinSplash | null = null;
   let splashTop = -1;
 
   const onSplashKey = (event: KeyboardEvent): void => {
@@ -862,16 +881,6 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     );
     setProp(promptEl.style, "left", `${spot.left}px`);
     setProp(promptEl.style, "top", `${spot.top}px`);
-  }
-
-  function downloadLog(): void {
-    const blob = new Blob([deps.play.exportLog()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = el("a");
-    link.href = url;
-    link.download = `${deps.current.replace(/[\\/]/g, "-")}-log.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
   // null until the first build: an empty list's change key is "", and the first frame still needs its write (ticket 021).
@@ -1131,6 +1140,5 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     detailsShown,
     partsAnchor,
     focusParts,
-    refreshPicker: paintPicker,
   };
 }
