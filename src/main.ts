@@ -469,10 +469,10 @@ if (entries.length === 0) {
   }
 
   /**
-   * The splash, the title and the stage select (ticket 081 T3), on the title backdrop of stage 01 (T1). Returns false when stage 01 is
+   * The splash and the main menu (ticket 081 T3, 093 U1), on the title backdrop of stage 01 (T1). `start` picks the screen the screens open on. Returns false when stage 01 is
    * not there or its view will not load, so the page opens its first puzzle as it did before.
    */
-  function startScreens(m: typeof import("./render3d")): boolean {
+  function startScreens(m: typeof import("./render3d"), start: "splash" | "menu" | "exit" = "splash"): boolean {
     const stageOne = entries.find((e) => !e.locked && stageNumber(e.key) === 1);
     if (!stageOne) return false;
     let view: CityPuzzleView;
@@ -488,6 +488,7 @@ if (entries.length === 0) {
       root: screensRoot as HTMLElement,
       canvas: canvas as HTMLCanvasElement,
       backdrop,
+      start,
       stages: () => stageList(puzzles, progress),
       onPlay: (id) => playStage(id),
       onClear: () => {
