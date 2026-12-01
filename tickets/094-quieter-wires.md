@@ -1,7 +1,7 @@
 # 094 · No crackle from damaged wires, a quieter hum
 
 owner: sound (`src/audio/` only)
-status: open
+status: approved. G1: Josh, 1 Dec 2026, on a card: "Approve (Recommended)". Q1: "6 dB, about half (Recommended)".
 branch: ticket/094-quieter-wires
 
 ## Josh's words (1 Dec 2026, in chat)
@@ -20,7 +20,7 @@ branch: ticket/094-quieter-wires
 
 ## Rules checked
 - No Decided rule in the brief's "Rules carried over" asks for a sound. The Decided rule "Damaged cables spark when live" is a visual rule, and the city view already covers it: 081 FX2 (merged, #62) draws extreme sparks and warm crackle arcs at a live cut, only while current reaches it, and stops them at once on repair (`rules-coverage.md`, row "Signatures derivable from state"). So the sparking state keeps its cue with the crackle gone.
-- Ticket 019's acceptance row "spark crackle on while `sparking` is non-empty" and 033's crackle cap are superseded by Josh's words above; this ticket removes their tests (below). `SoundView.sparking` stays in the contract (`GridState` has it; the comment in `src/core/audio.ts` now says the sound plays nothing for it).
+- Ticket 019's acceptance row "spark crackle on while `sparking` is non-empty" and 033's crackle cap are superseded by Josh's words above; this ticket removes their tests (below). `SoundView.sparking` stays in the contract (`GridState` has it). Two comments in `src/core/audio.ts` change with this ticket (see Interfaces).
 
 ## Goal
 A damaged wire that is live no longer clicks: the player sees its sparks and arcs and hears nothing from it. The low electric hum under a powered circuit is 6 dB quieter (Q1), about half as loud, so it no longer sits on top of the game. Every other sound is as before.
@@ -37,15 +37,12 @@ One PR. Adds no new test case and rewrites 2; removes the crackle tests listed b
 
 ## Files
 - `src/audio/` only: `recipes.ts`, `layers.ts`, `engine.ts`, `shell.ts`, and the tests and snapshot named above.
-- Nothing else. `src/core/audio.ts`'s comments were updated with this cut.
+- Nothing else. The two comment lines in `src/core/audio.ts` (Interfaces) are the architect's, put on this branch by the main session before the build.
 
 ## Interfaces
-None new. No dependency.
+No new type or dependency. Two comment-only lines in `src/core/audio.ts`, to go on `ticket/094-quieter-wires` (from `origin/main`) before the build:
+- In `SoundView`, the comment on `sparking`: `/** Line ids with a readable damaged cable (live sparking). */` becomes `/** Line ids with a readable damaged cable (live sparking). Since ticket 094 the sound plays nothing for it; the city view shows the sparks. */`
+- In `SoundEngine`, the doc on `update`: `(hum, flicker, charge whine, spark crackle, beat).` becomes `(hum, flicker, charge whine, beat; the spark crackle was removed in ticket 094).`
 
 ## Open questions
-Q1 answered 1 Dec 2026: "6 dB, about half (Recommended)". Still open, on one card:
-
-1. **G1**
-   - Question: Start ticket 094: remove the clicking from live damaged wires and turn the electric hum down 6 dB?
-   - Header: "094 start"
-   - Options: "Approve (Recommended)": the sound agent builds it; one small PR. / "Not yet": the ticket waits.
+None. G1 and Q1 were answered on cards, 1 Dec 2026 (above and in the status line).
