@@ -81,6 +81,8 @@ if (!import.meta.env.DEV && import.meta.env.MODE !== ITCH_BUILD_MODE) {
 // open() attaches it to that map's bus, and the map's detach silences it again.
 const audio = createAudio();
 restoreAudio(audio);
+// The background music (ticket 095): it starts at the first click or key on the splash, and carries on through every stage (Josh: "Title and night").
+audio.setMusic(true);
 
 /** Top inset for the map fit: the lower edge of the tallest HUD column (both sit at the top), plus a margin. 0 before any HUD exists. */
 function hudTopInset(): number {

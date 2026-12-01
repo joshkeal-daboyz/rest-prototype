@@ -15,6 +15,7 @@ import {
   type AudioPrefs,
   type FeedInfo,
   type FeedReadout,
+  type MusicCredit,
   SOURCE_COLOURS,
   type Part,
 } from "../core";
@@ -536,4 +537,26 @@ export function startScreen(search: string, dev: boolean): StartScreen {
   if (!dev) return "splash";
   const params = new URLSearchParams(search);
   return DEV_ROUTE_PARAMS.some((key) => params.has(key)) ? "play" : "splash";
+}
+
+/** One piece of a credit line: plain text, or a link (its text and where it opens). */
+export interface CreditPiece {
+  text: string;
+  href?: string;
+}
+
+/**
+ * The music credit's lines (ticket 095 U): `Music: "Ambient Space" by Noles, CC BY 4.0` and `"Orbit" by Florian Stracker`. The
+ * first line carries the "Music: " prefix; the work's name links to its page, and the licence (when the credit names one) follows
+ * as ", " and a link. Every word and link comes from `credits`.
+ */
+export function creditLines(credits: readonly MusicCredit[]): CreditPiece[][] {
+  return credits.map((c, i) => {
+    const pieces: CreditPiece[] = [];
+    if (i === 0) pieces.push({ text: "Music: " });
+    pieces.push({ text: `"${c.work}"`, href: c.url });
+    pieces.push({ text: ` by ${c.author}` });
+    if (c.licence) pieces.push({ text: ", " }, { text: c.licence.name, href: c.licence.url });
+    return pieces;
+  });
 }
