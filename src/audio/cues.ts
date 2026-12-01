@@ -141,6 +141,10 @@ export function recoveryCue(): Cue {
 export function fullTickCue(): Cue {
   return { name: "battery:full", at: 0, voices: R.fullTick() };
 }
+/** A page button was pushed (ticket 097): play:click's tick under its own cue name, so the mixer's rate limit is its own. */
+export function uiClickCue(): Cue {
+  return { name: "ui:click", at: 0, voices: R.playClick() };
+}
 export function timerTickCue(): Cue {
   return { name: "timer:tick", at: 0, voices: R.timerTick() };
 }

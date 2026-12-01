@@ -57,6 +57,11 @@ export interface SoundEngine extends AudioControl {
    * again with the same value does nothing. `attach`'s detach never touches the music. Safe without audio, like every method.
    */
   setMusic(on: boolean): void;
+  /**
+   * A button, dropdown choice or checkbox on the page was pushed (ticket 097): one small dry tick (`playClick`'s voices, cue `ui:click`).
+   * Plays as soon as a context exists, even mid-resume; before that, nothing. Safe without audio.
+   */
+  uiClick(): void;
   // No levelDone(): the win splash makes no sound of its own (ticket 034; Josh: "The light chimes are enough.").
 }
 
