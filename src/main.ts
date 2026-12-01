@@ -135,7 +135,7 @@ if (entries.length === 0) {
     hidden: readonly string[];
     /** The lamp whose place and list entry are picked out (ticket 024 B), or null. */
     highlight: () => string | null;
-    /** The picker key (the id, or `locked/<id>`) and the display name, for the win splash. */
+    /** The stage key (the id, or `locked/<id>`) and the display name, for the win splash. */
     key: string;
     name: string;
     /** True from the frame the Relight started until play reports it gone (a reset). */
@@ -230,7 +230,7 @@ if (entries.length === 0) {
     // The open map's lamp node ids (ticket 026 B): a hit on one of these highlights that lamp, street lights included.
     const lampIds = new Set(puzzle.nodes.filter((n) => n.type === "lamp" && !hiddenIds.has(n.id)).map((n) => n.id));
 
-    // The list-to-map link (ticket 024 B, 026 B). A "Priests want lit" entry (hover or focus) and the pointer over a
+    // The list-to-map link (ticket 024 B, 026 B). A Goal entry (hover or focus) and the pointer over a
     // lamp or its place both pick out one lamp; the last one to happen wins. Any other circuit element picks out none.
     let highlighted: string | null = null;
     const setHighlight = (lampId: string | null): void => {
@@ -254,8 +254,10 @@ if (entries.length === 0) {
       entry.city.priority,
       entry.city.nodes.filter((n) => n.type === "lamp").map((n) => n.id),
     );
-    // The tips box (084 T3). Made after mountUI (which clears the ui root); the HUD's Tips button reaches it through `tips`.
+    // The tips box (084 T3). Made after mountUI (which clears the ui root); the gear's Show Tips/Tutorials setting reaches it through `tips`.
     let tips: TipsHost | null = null;
+    // The load numbers (ticket 081 V4, 093 U4): on when the map opens, and V or the gear's box shows and hides them for this open only (not saved).
+    let numbersOn = true;
     const ui = mountUI(uiRoot as HTMLElement, {
       grid,
       play,
@@ -285,6 +287,14 @@ if (entries.length === 0) {
           callout.dismiss();
         },
       },
+      // "Show load numbers (V)" (093 U4): the box does what V does.
+      loadNumbers: {
+        on: numbersOn,
+        onChange: (on) => {
+          numbersOn = on;
+          drawNumbers();
+        },
+      },
       // The Brightness row (ticket 092 U2): a new setting reaches the city view at once, with no reload.
       moon: {
         percent: moonPercent,
@@ -294,7 +304,7 @@ if (entries.length === 0) {
         },
       },
       onHighlight: (lampId) => setHighlight(lampId),
-      // A "Priests want lit" entry was clicked or Entered (ticket 027 C): bring that lamp to the centre.
+      // A Goal entry was clicked or Entered (ticket 027 C): bring that lamp to the centre.
       onShow: (lampId) => {
         renderer.centreOn(lampId);
       },
@@ -361,7 +371,6 @@ if (entries.length === 0) {
     // The load preview (ticket 081 V4). `known` is the faults the player has read in this play: Reset clears it, Undo keeps it (V-Q6). The numbers are on when the map opens;
     // V hides and shows them for this open only (not saved). Hidden, the renderer gets null; the fuse and feed labels are the renderer's own and stay.
     let known: ReadonlySet<string> = new Set();
-    let numbersOn = true;
     let current: LoadPreview | null = null;
     let shownFor: { state: GridState; relighting: boolean } | null = null;
     // The key of the state the numbers were computed for: a state that differs only by time (no flip, no move) keeps them (ticket 081 TB1b3).
@@ -533,7 +542,7 @@ if (entries.length === 0) {
     if (!startScreens(r3d, start) && key) open(key);
   }
 
-  /** The win splash for the session's map: its clock and moves, and Next on the picker's order (the same path as picking). */
+  /** The win splash for the session's map: its clock and moves, and Next on the stage order. */
   function showWin(s: Session, seconds: number, moves: number): void {
     const next = nextMap(puzzles, s.key);
     s.ui.showWin({

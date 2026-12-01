@@ -1,6 +1,6 @@
 /**
  * The HTML overlay over the map canvas. It renders the state it is given and forwards clicks on its
- * own buttons and picker. It computes no game rules: numbers and booleans come from the grid, the
+ * own buttons. It computes no game rules: numbers and booleans come from the grid, the
  * prompt from the play layer.
  */
 
@@ -45,7 +45,6 @@ import {
   type StorageLike,
 } from "./logic";
 import { capacityRowsKey, setAttr, setClass, setProp, setText, targetRowsKey } from "./frame";
-import { loadKeyText } from "./preview";
 import {
   frameDetailsText,
   frameRateText,
@@ -111,13 +110,18 @@ export interface UIDeps {
    */
   tips?: { on: boolean; onChange(on: boolean): void };
   /**
+   * "Show load numbers (V)" (093 U4): whether the numbers are on now, and the handler main.ts calls when the box changes (it shows or hides them, as V
+   * does). The choice is not saved; each stage starts with the numbers on. The row is drawn only when this is given.
+   */
+  loadNumbers?: { on: boolean; onChange(on: boolean): void };
+  /**
    * The night brightness (ticket 092): the page's saved percent, and the handler main.ts calls with a new one, which it applies to the
    * city view at once (no reload). Absent: no Brightness row is drawn. The ui saves the choice itself.
    */
   moon?: { percent: MoonPercent; onChange(percent: MoonPercent): void };
 }
 
-/** What the win splash shows. All of it is plain data from the play layer and the picker. */
+/** What the win splash shows. All of it is plain data from the play layer. */
 export interface WinSplash {
   /** The map's display name, e.g. "01 · First light". */
   name: string;
@@ -140,7 +144,7 @@ export interface UI {
   hideWin(): void;
   /** Picks out the list entry for this lamp id (ticket 024 B), or none for null. The map's place is main.ts's job. */
   highlight(lampId: string | null): void;
-  /** Names the load-numbers key in the HUD and says whether the numbers are shown (ticket 081 V4). The numbers are main.ts's, handed to the renderer. */
+  /** Says whether the load numbers are shown (ticket 081 V4; 093 U4 moved the line into the gear's checkbox). V and the checkbox call it, so they stay in step. */
   showLoadNumbers(on: boolean): void;
   /** The frames per second for the "Show frame rate" readout (084 F3). Drawn only while the option is on; main.ts calls it twice a second. */
   setFrameRate(fps: number): void;
@@ -157,21 +161,7 @@ export interface UI {
   focusParts(on: boolean): void;
 }
 
-/** Styles for the HUD's line that names the load-numbers key (ticket 081 V4). */
-const LOAD_KEY_STYLE_ID = "ui-loadkey-style";
-const LOAD_KEY_CSS = `
-#ui .load-key { margin: 0; font-size: 13px; color: var(--ink-dim); pointer-events: none; }
-`;
-
-function ensureLoadKeyStyle(): void {
-  if (document.getElementById(LOAD_KEY_STYLE_ID)) return;
-  const style = el("style");
-  style.id = LOAD_KEY_STYLE_ID;
-  style.textContent = LOAD_KEY_CSS;
-  document.head.append(style);
-}
-
-/** Styles for the "Priests want lit" entries (ticket 024 B): focusable, and picked out with the focus colour. */
+/** Styles for the Goal entries (ticket 024 B): focusable, and picked out with the focus colour. */
 const TARGETS_STYLE_ID = "ui-targets-style";
 const TARGETS_CSS = `
 #ui .targets .target { pointer-events: auto; border-radius: 4px; }
@@ -357,6 +347,8 @@ interface SoundControls {
   isOpen(): boolean;
   /** True while "Show frame rate" and "Show details" are both on: the two-line readout is wanted. */
   detailsShown(): boolean;
+  /** Ticks or unticks "Show load numbers (V)" (093 U4). */
+  setLoadNumbers(on: boolean): void;
 }
 
 /** The gear's Stage Select and Quit (093 U2): whether they may act now, and what they do. */
@@ -382,6 +374,7 @@ function mountSound(
   renderTest: { start: RenderTest; onChange(test: RenderTest): void } | undefined,
   moon: UIDeps["moon"],
   tipsSetting: UIDeps["tips"],
+  loadSetting: UIDeps["loadNumbers"],
   leave: LeaveControls,
 ): SoundControls {
   ensureSoundStyle();
@@ -438,6 +431,15 @@ function mountSound(
   tipsToggle.append(tipsBox, " Show Tips/Tutorials");
   tipsBox.addEventListener("change", () => tipsSetting?.onChange(tipsBox.checked));
   if (tipsSetting) popover.append(tipsToggle);
+
+  // "Show load numbers (V)" (093 U4): under "Show Tips/Tutorials". V and this box do the same thing; the box is ticked while the numbers are on.
+  const loadToggle = el("label", "frame-toggle load-toggle");
+  const loadBox = el("input");
+  loadBox.type = "checkbox";
+  loadBox.checked = loadSetting?.on ?? true;
+  loadToggle.append(loadBox, " Show load numbers (V)");
+  loadBox.addEventListener("change", () => loadSetting?.onChange(loadBox.checked));
+  if (loadSetting) popover.append(loadToggle);
 
   // The Graphics row (084 F3): Auto, Fast and High. The pressed one has a heavier border and bold text, as well as aria-pressed.
   // The row is drawn only when main.ts gives the page's tier. Then the frame-rate option, off by default.
@@ -678,7 +680,16 @@ function mountSound(
     }
   }
   render();
-  return { dock, popover, render, isOpen: () => open, detailsShown: testShown };
+  return {
+    dock,
+    popover,
+    render,
+    isOpen: () => open,
+    detailsShown: testShown,
+    setLoadNumbers(on: boolean): void {
+      loadBox.checked = on;
+    },
+  };
 }
 
 interface Notice {
@@ -719,7 +730,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   capacityEl.style.gap = "6px";
   const batteryEl = el("div", "readout battery");
   batteryEl.hidden = true;
-  const targetsHeading = el("h2", "label", "Priests want lit");
+  const targetsHeading = el("h2", "label", "Goal");
   const targetsEl = el("ul", "targets");
   targetsEl.setAttribute("aria-labelledby", "targets-heading");
   targetsHeading.id = "targets-heading";
@@ -728,13 +739,12 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   let highlighted: string | null = null;
   let targetItems: { id: string; node: HTMLLIElement }[] = [];
 
-  // The load-numbers key's line (ticket 081 V4): the numbers are on when the map opens, and the line says when they are off.
-  const loadKeyEl = el("p", "load-key", loadKeyText(true));
-  ensureLoadKeyStyle();
+  // The power sources' heading (093 U4, item 9): over the capacity and battery readouts, on every stage.
+  const powerHeading = el("h2", "label", "Power Sources");
 
-  hudLeft.append(loadKeyEl, capacityEl, batteryEl, targetsHeading, targetsEl);
+  hudLeft.append(powerHeading, capacityEl, batteryEl, targetsHeading, targetsEl);
 
-  // ---- top right: Undo and Reset, two separate buttons (ticket 030; Download log left in 093 U2) ----
+  // ---- top right: Undo and Reset, two separate buttons (ticket 030) ----
   const hudRight = el("div", "hud hud-right");
 
   const controls = el("div", "controls");
@@ -779,6 +789,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
         deps.onRenderTest ? { start: deps.renderTest ?? RENDER_TEST_OFF, onChange: deps.onRenderTest } : undefined,
         deps.moon,
         deps.tips,
+        deps.loadNumbers,
         {
           // Stage Select and Quit (093 U2): not during the Relight, until the win splash shows (canLeave).
           allowed: () => canLeave(deps.play.view().relightT !== null, win !== null),
@@ -1081,7 +1092,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   }
 
   function showLoadNumbers(on: boolean): void {
-    setText(loadKeyEl, loadKeyText(on));
+    sound?.setLoadNumbers(on);
   }
 
   // The readout shows the plain fps, or (090 D2) the two detailed lines while "Show details" is on and main.ts has handed over the numbers.

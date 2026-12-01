@@ -82,8 +82,3 @@ export function isLoadKey(e: LoadKeyEvent): boolean {
   if (e.key.toLowerCase() !== LOAD_KEY || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return false;
   return e.tagName !== "SELECT" && e.tagName !== "INPUT" && e.tagName !== "TEXTAREA";
 }
-
-/** The HUD's one line naming the key, and whether the numbers are shown. Text, so the state is not a colour alone. */
-export function loadKeyText(on: boolean): string {
-  return on ? "V: load numbers" : "V: load numbers (off)";
-}

@@ -167,7 +167,7 @@ export function targetRows(
   });
 }
 
-/** A "Priests want lit" list longer than this lays out in two columns (ticket 027 C). */
+/** A Goal list longer than this lays out in two columns (ticket 027 C). */
 export const MANY_TARGETS = 6;
 
 /** True when the list has more entries than fit one column (ticket 027 C): the `.targets` element gets class `many`. */
