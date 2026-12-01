@@ -755,6 +755,8 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   for (const action of CONTROL_ACTIONS) {
     const button = el("button", `action action-${action.id}`);
     button.type = "button";
+    // Ticket 097: the play already ticks for Undo and Reset, so the page's click tick stays off them.
+    button.setAttribute("data-click", "own");
     button.title = action.label;
     button.append(controlIcon(ACTION_ICON_SVG[action.id], "action-icon", 18), el("span", "action-label", action.label));
     button.addEventListener("click", actionHandlers[action.id]);

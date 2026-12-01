@@ -20,6 +20,7 @@ import { planRelight } from "./render3d/relightplan";
 import { attachPan, createMapPlay, type MapPlay } from "./play";
 import { createAudio } from "./audio";
 import { mountUI, restoreAudio, type UI } from "./ui";
+import { watchButtonClicks } from "./ui/buttonclicks";
 import { brownoutNotices, canLeave, nextMap, noticeFor, placeHighlight, splashDue, stagesGated, startScreen } from "./ui/logic";
 import { clearProgress, loadProgress, openStages, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
 import { mountScreens, type Screens } from "./ui/screens";
@@ -83,6 +84,8 @@ const audio = createAudio();
 restoreAudio(audio);
 // The background music (ticket 095): it starts at the first click or key on the splash, and carries on through every stage (Josh: "Title and night").
 audio.setMusic(true);
+// Small ticks on the page's buttons, dropdowns and checkboxes (ticket 097). Once, before the splash.
+watchButtonClicks(document, () => audio.uiClick());
 
 /** Top inset for the map fit: the lower edge of the tallest HUD column (both sit at the top), plus a margin. 0 before any HUD exists. */
 function hudTopInset(): number {
