@@ -36,7 +36,7 @@ import { QUALITY_SETTINGS, createTimingRing, freezeStatic, medianOf, pageQuality
 import { DIM_SHARE, STREET_LIGHTS_MAX, buildingHeights, buildingGlow, dimBuildings, dimPieces, glowCardMesh, glowCards, roofOffsets, setDimWindows, lampBuildings, lightPlaces, litGlass, sceneryLamps, setBuildingGlow, setStreetLights, streetLights, targetBuildings, type BuildingGlow, type BuildingLamp, type GlowCards, type LitGlass, type StreetLights } from "./windows";
 import { WORLD_PER_METRE } from "./models";
 import { meshParts, sharedTileModels, type ModelSet } from "./models3d";
-import { GOAL_PILL_H_PX, FOCUS_RING_R, FOCUS_RING_WIDTH_PX, GOAL_STAR_R_PX, IDLE_RING_ALPHA_MAX, IDLE_RING_ALPHA_MIN, IDLE_RING_R, IDLE_RING_WIDTH_PX, OVERLAY_HIT_PX, OVERLAY_POST_Y_M, TIMER_RING_R, poleTopM, goalArrowHit, goalMarkers, goalSpots, overlayLabels, overlayHit, overlayIcons, overlaySceneryIcons, sceneryDrops, overlayBreakHit, overlayBreaks, overlaySymbols, placePoint, type GoalMarker, type OverlayBreak, type OverlayIcon, type OverlayLabel, type OverlaySceneryIcon, type Project } from "./overlay";
+import { GOAL_PILL_H_PX, FOCUS_RING_R, FOCUS_RING_WIDTH_PX, GOAL_STAR_R_PX, IDLE_RING_ALPHA_MAX, IDLE_RING_ALPHA_MIN, IDLE_RING_R, IDLE_RING_WIDTH_PX, OVERLAY_HIT_PX, OVERLAY_POST_Y_M, TIMER_RING_R, poleTopM, goalArrowHit, goalMarkers, goalSpots, overlayLabels, overlayHit, overlayIcons, overlaySceneryIcons, sceneryDrops, sceneryLabels, overlayBreakHit, overlayBreaks, overlaySymbols, placePoint, type GoalMarker, type OverlayBreak, type OverlayIcon, type OverlayLabel, type OverlaySceneryIcon, type Project } from "./overlay";
 import type { LoadPreview } from "../core/preview";
 import { CUE_THICK, createCueLayer } from "./controlcue";
 import { cueIds, createFlipTracker } from "./timerring";
@@ -1190,6 +1190,8 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
   let preview: LoadPreview | null = null;
   const ratings = new Map<string, number>();
   for (const n of puzzle.nodes) if (n.type === "fusebox" && n.rating !== undefined) ratings.set(n.id, n.rating);
+  const loads = new Map<string, number>();
+  for (const n of puzzle.nodes) if (n.type === "lamp") loads.set(n.id, n.load ?? 1);
   let drawnW = -1;
   let drawnH = -1;
 
@@ -1818,7 +1820,8 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
         free.right = size.width - (insets.right ?? 0);
         free.bottom = size.height - (insets.bottom ?? 0);
         markers = goalMarkers(converted, state, spots, project, iconCtx, free);
-        const labels = overlayLabels(icons, breaks, preview, state, ratings, overlay.relightT !== undefined, overlay.hover ?? null);
+        const labels = overlayLabels(icons, breaks, preview, state, ratings, overlay.relightT !== undefined, overlay.hover ?? null, loads);
+        for (const l of sceneryLabels(sceneryBulbs)) labels.push(l);
         symbolList = overlaySymbols(nodeById, icons, breaks, labels, markers, targetSet);
         paintOverlay(overlayLayer.ctx, Math.min(Math.max(dpr, 1), 2), size.width, size.height, icons, breaks, labels, timeSeconds, overlay.hover ?? null, overlay.highlight ?? null, markers, overlay.focus ?? null, sceneryBulbs);
         if (fxMode === "all") {

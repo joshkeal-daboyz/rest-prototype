@@ -15,7 +15,7 @@ import { createGrid } from "../grid";
 import type { LoadPreview } from "../core/preview";
 import { nodeLook } from "./look";
 import { GROUND_POLE_ATTACH_UP_M } from "../core/powerpoles";
-import { GOAL_ARROW_INSET_PX, GOAL_MARKER_UP_PX, GOAL_PULSE_S, OVERLAY_HIT_PX, OVERLAY_POLE_Y_M, OVERLAY_NUDGE, goalMarkers, overlayBreakHit, overlayBreaks, overlayIcons, overlayLabels, overlaySceneryIcons, overlaySymbols, placePoint, type OverlayBreak, type OverlayContext, type OverlayIcon, type Project } from "./overlay";
+import { GOAL_ARROW_INSET_PX, GOAL_MARKER_UP_PX, GOAL_PULSE_S, OVERLAY_HIT_PX, OVERLAY_POLE_Y_M, OVERLAY_NUDGE, goalMarkers, overlayBreakHit, overlayBreaks, overlayIcons, overlayLabels, overlaySceneryIcons, overlaySymbols, placePoint, sceneryLabels, type OverlayBreak, type OverlayContext, type OverlayIcon, type Project } from "./overlay";
 import { SOURCE_COLOURS, type GridNode } from "../core";
 import type { GridState } from "../grid";
 
@@ -445,6 +445,21 @@ describe("the idle pulse and the symbol anchors (084 B)", () => {
     const { converted, layer, state } = mini();
     expect(ids(overlayIcons(converted, state, projector(), ctxOf(layer, { hover: "br2" })))).toEqual(["br", "rl"]);
     expect(ids(overlayIcons(converted, state, projector(), ctxOf(layer, { relighting: true })))).toEqual([]);
+  });
+
+  it("every lamp reads its load, always and never red, and each scenery bulb its own 1 (098 B)", () => {
+    const { converted, layer, state } = mini();
+    const icon = (id: string, type: string) => ({ id, type, x: 100, y: 50, size: 30 }) as unknown as OverlayIcon;
+    const icons = [icon("l2", "lamp"), icon("l1", "lamp"), icon("br", "breaker")];
+    const loads = new Map([["l2", 2], ["l1", 1]]);
+    const preview: LoadPreview = new Map([["br", { kind: "breaker" as const, delta: 3, over: false, blows: [] }]]);
+    const texts = (p: LoadPreview | null, relighting = false) => overlayLabels(icons, [], p, state, new Map(), relighting, null, loads).map((l) => [l.text, l.red, l.kind]);
+    expect(texts(preview)).toEqual([["2", false, undefined], ["1", false, undefined], ["+3", false, "load-delta"]]);
+    expect(texts(null)).toEqual([["2", false, undefined], ["1", false, undefined]]);
+    expect(texts(preview, true)).toEqual([["2", false, undefined], ["1", false, undefined]]);
+    const bulbs = overlaySceneryIcons(converted, state, projector(), ctxOf(layer), []);
+    expect(bulbs.length).toBe(3);
+    expect(sceneryLabels(bulbs).map((l) => l.text)).toEqual(["1", "1", "1"]);
   });
 
   it("reports each drawn symbol by kind, the readable break with its number, and nothing for the unreadable cut", () => {
