@@ -60,6 +60,8 @@ export class MusicPlaylist {
   private readonly failed = new Set<MusicTrackId>();
   private last: MusicTrackId | null = null;
   private running = false;
+  /** A track whose play() the browser refused (autoplay): tried again, the same one, at the next start. */
+  private retryId: MusicTrackId | null = null;
   private stopTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly o: PlaylistOptions) {}
@@ -160,7 +162,7 @@ export class MusicPlaylist {
       };
       const p = el.play();
       if (p && typeof (p as Promise<void>).then === "function") {
-        (p as Promise<void>).then(undefined, (e: unknown) => this.fail(slot, e));
+        (p as Promise<void>).then(undefined, (e: unknown) => this.refusedOrFail(slot, e));
       }
       return slot;
     } catch (e) {
@@ -172,7 +174,8 @@ export class MusicPlaylist {
 
   private playFirst(): void {
     while (this.running) {
-      const id = nextTrack(this.last, this.o.random(), this.failed);
+      const id = this.retryId ?? nextTrack(this.last, this.o.random(), this.failed);
+      this.retryId = null;
       if (!id) return; // every track failed: silence
       const slot = this.open(id, 1);
       if (slot) {
@@ -180,6 +183,19 @@ export class MusicPlaylist {
         this.current = slot;
         return;
       }
+    }
+  }
+
+  /** An autoplay refusal is not a failed track: nothing is warned or marked, and the next start tries it again. */
+  private refusedOrFail(slot: Slot, e: unknown): void {
+    if ((e as { name?: string } | null)?.name !== "NotAllowedError") return this.fail(slot, e);
+    if (slot.dead) return;
+    this.fading.delete(slot);
+    this.dispose(slot);
+    if (slot === this.current) {
+      this.current = null;
+      this.retryId = slot.id;
+      this.running = false;
     }
   }
 

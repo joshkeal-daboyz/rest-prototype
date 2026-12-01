@@ -114,6 +114,7 @@ export function createEngine(opts: EngineOptions = {}): SoundEngine {
     Promise.resolve(p).then(
       () => {
         if (c.state === "suspended") arm();
+        else startMusic();
       },
       (e: unknown) => {
         warn("resume", e);
@@ -150,8 +151,12 @@ export function createEngine(opts: EngineOptions = {}): SoundEngine {
     const { createElement, musicUrls } = opts;
     if (createElement && musicUrls) {
       music = new MusicPlaylist({ ctx, dest: player.masterNode, urls: musicUrls, createElement, random, warn });
-      if (musicWanted) guard("music", () => music?.start());
+      startMusic();
     }
+  };
+  /** Starts the playlist when music is wanted and the context is running (a suspended one would play to nobody). Idempotent. */
+  const startMusic = (): void => {
+    if (musicWanted && music && ctx && ctx.state === "running") guard("music", () => music?.start());
   };
   arm();
   if (target) {
@@ -238,8 +243,11 @@ export function createEngine(opts: EngineOptions = {}): SoundEngine {
     setMusic(on: boolean) {
       musicWanted = !!on;
       guard("music", () => {
-        if (musicWanted) music?.start();
-        else music?.stop();
+        if (musicWanted) {
+          // Try at once, without a gesture: if the browser refuses, the first pointerdown / keydown starts it.
+          if (!ctx && !disabled && opts.createElement && opts.musicUrls) unlock();
+          startMusic();
+        } else music?.stop();
       });
     },
     relight(igniteAt: readonly number[], durationSeconds: number, sceneryAt?: readonly number[]) {

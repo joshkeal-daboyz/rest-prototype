@@ -62,12 +62,13 @@ describe("music playlist", () => {
     expect(plan.startAt).toBe(353 - MUSIC.crossfade_s);
   });
 
-  it("nothing is made before the gesture; then one source feeds the music gain into the master, fading in; a second setMusic(true) adds nothing", async () => {
+  it("setMusic(true) starts at once with no gesture when the context runs: one source feeds the music gain into the master, fading in; a second call adds nothing", async () => {
     const s = setup();
+    s.fake.state = "running";
     s.audio.setMusic(true);
-    expect(s.fake.nodes.length).toBe(1); // only the destination
-    await s.unlock();
+    await flush();
     expect(s.els.length).toBe(1);
+    expect(s.els[0]?.plays).toBe(1);
     expect(s.sources().length).toBe(1);
     const track = s.sources()[0]?.connections[0] as FakeNode;
     const musicGain = track.connections[0] as FakeNode;
@@ -85,6 +86,28 @@ describe("music playlist", () => {
     expect(track.params.gain?.calls).toContainEqual({ op: "linearRamp", args: [0, 10 + MUSIC.crossfade_s] });
     expect(second.params.gain?.calls).toContainEqual({ op: "linearRamp", args: [1, 10 + MUSIC.crossfade_s] });
     expect((s.els[1] as FakeElement).url).not.toBe(first.url);
+  });
+
+  it("an autoplay refusal is not a failure: no warning, nothing sounds, and the first gesture plays the same track", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const s = setup();
+    s.fake.state = "running";
+    const refusal = new Error("play() blocked");
+    refusal.name = "NotAllowedError";
+    vi.spyOn(FakeElement.prototype, "play").mockImplementationOnce(function (this: FakeElement) {
+      this.plays++;
+      return Promise.reject(refusal);
+    });
+    s.audio.setMusic(true);
+    await flush();
+    expect(warn).not.toHaveBeenCalled();
+    expect(s.els.length).toBe(1);
+    expect(s.els[0]?.pauses).toBe(1); // released
+    await s.unlock();
+    expect(s.els.length).toBe(2);
+    expect((s.els[1] as FakeElement).url).toBe((s.els[0] as FakeElement).url);
+    expect((s.els[1] as FakeElement).plays).toBe(1);
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it("setMusic(false) fades out, then pauses and releases every track; setMusic(true) starts again with the fade-in", async () => {
