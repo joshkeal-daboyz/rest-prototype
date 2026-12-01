@@ -1,19 +1,27 @@
 /** The SoundEngine: gesture unlock, event subscriptions, and the glue between the pure core and the Player. */
 import { DEFAULT_AUDIO_PREFS } from "../core";
-import type { EventBus, EventName, Events, SoundEngine, SoundView } from "../core";
+import type { EventBus, EventName, MusicTrackId, Events, SoundEngine, SoundView } from "../core";
 import { CueTracker, fullTickCue, relightCues, timerTickCue } from "./cues";
 import { BEAT } from "../core";
 import { BeatScheduler, Crackle, initialLayerState, layersFor } from "./layers";
 import type { LayerState } from "./layers";
 import { Mixer } from "./mixer";
+import { MusicPlaylist } from "./music";
+import { mulberry32 } from "./noise";
 import { Player } from "./shell";
-import type { AudioContextLike, Cue } from "./types";
+import type { AudioContextLike, Cue, MusicElementLike } from "./types";
 
 export interface EngineOptions {
   /** Makes the AudioContext, once, at the first gesture. Absent: audio is unavailable and every method does nothing. */
   createContext?: (() => AudioContextLike) | undefined;
   /** Where the first pointerdown / keydown (and visibilitychange) are heard. */
   gestureTarget?: EventTarget | undefined;
+  /** Opens one music file as an <audio>-like element (ticket 095). Absent, or no `musicUrls`: no music. */
+  createElement?: ((url: string) => MusicElementLike) | undefined;
+  /** The URL of each track in MUSIC_TRACKS. */
+  musicUrls?: Readonly<Record<MusicTrackId, string>> | undefined;
+  /** 0..1 numbers for the shuffle. Default: a fixed seed (createAudio seeds it from the clock). */
+  random?: (() => number) | undefined;
 }
 
 const GESTURES = ["pointerdown", "keydown"] as const;
@@ -56,6 +64,9 @@ export function createEngine(opts: EngineOptions = {}): SoundEngine {
   let ctx: AudioContextLike | null = null;
   let player: Player | null = null;
   let disabled = !opts.createContext;
+  let musicWanted = false;
+  let music: MusicPlaylist | null = null;
+  const random = opts.random ?? mulberry32(0x6d75);
   const mixer = new Mixer();
   const tracker = new CueTracker();
   const crackle = new Crackle();
@@ -138,6 +149,11 @@ export function createEngine(opts: EngineOptions = {}): SoundEngine {
     }
     resume();
     if (lastView) applyLayers(lastView);
+    const { createElement, musicUrls } = opts;
+    if (createElement && musicUrls) {
+      music = new MusicPlaylist({ ctx, dest: player.masterNode, urls: musicUrls, createElement, random, warn });
+      if (musicWanted) guard("music", () => music?.start());
+    }
   };
   arm();
   if (target) {
@@ -222,6 +238,13 @@ export function createEngine(opts: EngineOptions = {}): SoundEngine {
       guard("update", () => {
         lastView = view;
         applyLayers(view, timeSeconds);
+      });
+    },
+    setMusic(on: boolean) {
+      musicWanted = !!on;
+      guard("music", () => {
+        if (musicWanted) music?.start();
+        else music?.stop();
       });
     },
     relight(igniteAt: readonly number[], durationSeconds: number, sceneryAt?: readonly number[]) {

@@ -112,6 +112,18 @@ export interface CompressorLike extends NodeLike {
 export interface BufferLike {
   getChannelData(channel: number): Float32Array;
 }
+/** The slice of an HTMLAudioElement the music playlist uses (ticket 095). Tests pass a fake. */
+export interface MusicElementLike {
+  preload: string;
+  currentTime: number;
+  readonly duration: number;
+  play(): Promise<void> | void;
+  pause(): void;
+  removeAttribute?(name: string): void;
+  load?(): void;
+  addEventListener(type: string, fn: () => void): void;
+  removeEventListener(type: string, fn: () => void): void;
+}
 /** Only what the shell calls on an AudioContext. */
 export interface AudioContextLike {
   readonly currentTime: number;
@@ -125,4 +137,5 @@ export interface AudioContextLike {
   createBufferSource(): BufferSourceLike;
   createBuffer(channels: number, length: number, sampleRate: number): BufferLike;
   createDynamicsCompressor(): CompressorLike;
+  createMediaElementSource(el: MusicElementLike): NodeLike;
 }

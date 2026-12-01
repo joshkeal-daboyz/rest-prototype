@@ -1,5 +1,5 @@
 /** Test double for the slice of AudioContext the shell uses. Records every call with the context time. */
-import type { AudioContextLike, ParamLike } from "./types";
+import type { AudioContextLike, MusicElementLike, ParamLike } from "./types";
 
 export interface LogEntry {
   node: string;
@@ -111,6 +111,11 @@ export class FakeContext {
   createBufferSource = () => this.make("buffersource", []) as never;
   createDynamicsCompressor = () =>
     this.make("compressor", [["threshold", -24], ["knee", 30], ["ratio", 12], ["attack", 0.003], ["release", 0.25]]) as never;
+  createMediaElementSource = (el: unknown) => {
+    const n = this.make("mediaelementsource", []);
+    n.props.element = el;
+    return n as never;
+  };
   createBuffer = (channels: number, length: number) => {
     const data = new Float32Array(length);
     void channels;
@@ -129,3 +134,33 @@ export class FakeContext {
 }
 
 export const asContext = (f: FakeContext): AudioContextLike => f as unknown as AudioContextLike;
+
+/** A stand-in for an <audio> element: records play/pause, and tests fire its events by hand. */
+export class FakeElement implements MusicElementLike {
+  preload = "";
+  currentTime = 0;
+  duration = Number.NaN;
+  plays = 0;
+  pauses = 0;
+  /** Set to make play() reject, as a missing file or a refused autoplay would. */
+  playError: Error | null = null;
+  private readonly handlers = new Map<string, Set<() => void>>();
+  constructor(readonly url: string) {}
+  play(): Promise<void> {
+    this.plays++;
+    return this.playError ? Promise.reject(this.playError) : Promise.resolve();
+  }
+  pause(): void {
+    this.pauses++;
+  }
+  addEventListener(type: string, fn: () => void): void {
+    if (!this.handlers.has(type)) this.handlers.set(type, new Set());
+    this.handlers.get(type)?.add(fn);
+  }
+  removeEventListener(type: string, fn: () => void): void {
+    this.handlers.get(type)?.delete(fn);
+  }
+  fire(type: string): void {
+    for (const fn of [...(this.handlers.get(type) ?? [])]) fn();
+  }
+}
