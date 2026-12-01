@@ -1,0 +1,36 @@
+ticket: 095-ambient-music
+assessment: meets
+must-fix: 0
+
+## What the ticket asked for, as I understood it
+Five ambient tracks (Noles' "Ambient Space" and Florian Stracker's four "Orbit" tracks) play as a shuffled, crossfading playlist, streamed from `<audio>` elements into the master (not the duck), from the first gesture on the splash through every stage. A two-line credit built from `MUSIC_CREDITS` sits bottom right of the main menu, with three links that open in new tabs.
+
+## Does the branch do it?
+1. **The files (A).** Five `src/audio/music/<id>.mp3` and `src/audio/music/CREDITS.md` are committed. There is no WAV, OGG or zip. The ticket asked for 160 kbps and under 20 MB. The files are 96 kbps and about 23.6 MB together (2.35 + 5.48 + 7.30 + 4.24 + 4.21 MB). Commit 30ca145 quotes Josh's card for that choice: "96 kbps, ~24 MB (Recommended)". The Orbit tracks were re-encoded from the pack's full-mix MP3s, not from WAV, because the pack has no full-mix WAV. The ticket's rule says a full mix is used when the pack has one, so this is within it. CREDITS.md states every change, as CC BY requires. I could not check the files themselves because ffprobe is not on PATH. Met on Josh's recorded word.
+2. **The order.** `nextTrack` and `crossfadePlan` in `src/audio/music.ts` are pure, with the random number injected. Failed tracks are left out; with one track left it repeats; with none, the result is null. Tracks move on through `timeupdate` / `ended` and the audio clock (`onTime`, `crossfadeTo`, `onEnded`), never through `update()`. Covered by the test "the shuffle never repeats a track, reaches all five, and consecutive tracks overlap by exactly the crossfade" (300 picks, all five reached, the failed and one-left cases, and overlap = `crossfade_s`). The engine test also checks the crossfade ramps: the old track goes to 0 and the new one to 1 at `now + crossfade_s`. Met.
+3. **Unlock and start.** Before the gesture, `setMusic` only sets `musicWanted`. At unlock, `MusicPlaylist` is built on `player.masterNode` (a new getter in `shell.ts`), so `setMaster` (mute and Volume) applies to the music and the duck does not. `createElement` and `musicUrls` can be injected into `createEngine`. `createAudio` defaults them to `new Audio` and `MUSIC_URLS` (the `?url` imports in `musicUrls.ts`). The second test checks: only the destination node exists before the gesture; afterwards one source → its own gain → the music gain → the master (the compressor-fed gain); a fade-in ramp to `dbToGain(gainDb)` at +`fadeIn_s`; and a second `setMusic(true)` opens no element. Met.
+4. **Stop.** `stop()` ramps to 0 over `fadeOut_s`, then a timer pauses and releases every slot. `start()` clears that timer and releases any slot left over. `attach`'s `detach` calls `silence()` → `Player.stopAll()`, which does not touch the music gain or the master. Covered by the third test (ramp, pause only after the timer, source disconnected, then a restart with a new element and the fade-in). Met.
+5. **Never throws.** `open` catches synchronous failures. Both an `error` event and a rejected `play()` go to `fail`, and the `dead` flag means one warning per track. The next track is then opened. The fourth test fires `error` twice on the first track (one warning, which names the track) and then fails the rest: five elements, five warnings, and `setMusic(true)` does not throw. Met.
+6. **432 Hz exemption.** No synthesised notes were added, and CI's typecheck and reached tests are green. Met.
+7. **Credit lines.** `creditLines` in `src/ui/logic.ts` builds the pieces from `MUSIC_CREDITS`: "Music: " on the first line only, the work in quotes linked to `url`, and ", " plus a licence link when one is present. `screens.ts` renders them inside `.screen-menu` with `target="_blank"` and `rel="noopener noreferrer"`, and no words are typed into `screens.ts`. The style is `.menu-credit` in `index.html`: fixed, right 2vw, bottom 2vh, 12 px, right-aligned, white at 0.7 opacity with the title's shadow. Covered by the `logic.test.ts` case (both line texts, the three hrefs in order, no licence on Orbit). Met.
+8. **Doesn't get in the menu's way.** This is a browser criterion. From the code: the document `onClick` acts only on the splash, fade and exit screens, so a click on a link while on the menu does nothing else. The links come after the panel in the DOM, so Tab reaches them after Quit. Josh confirms this in play.
+9. **The call.** In `src/main.ts`, `audio.setMusic(true)` runs right after `createAudio()` / `restoreAudio`, at top level before any routing, so dev addresses get it too. It is never turned off. Met.
+10. **Josh plays it.** Browser criterion, his to do.
+
+Tests: 5 added (4 in `src/audio/music.test.ts`, 1 in `src/ui/logic.test.ts`), none rewritten, within the ticket's 5 and the cap of 15. I ran both files: 51 passed. `music.test.ts` took 68 ms. Each case is named after the rule it checks, and each would fail if its criterion broke.
+
+## Rule conflicts and risks
+- No hard-rule break. Nothing touches `src/grid/` or `src/night/`, and there is no new dependency (`?url` is built into Vite). Every file is within the ticket's list. `src/core/music.ts` and `src/core/audio.ts` came from the cut.
+- Section A departs from the ticket's written numbers (160 kbps and under 20 MB became 96 kbps and about 23.6 MB). Re-encoding MP3 to MP3 also loses a little quality. The commit records Josh's card for the size. The ticket file itself still says 160 kbps and under 20 MB.
+- Commit 30ca145 gives Ambient Space's source as `...Florian_Stracker_-_Orbit_(...)\music\Full Track.wav`, a path inside the Orbit folder. The file's length in CREDITS.md (3:16) matches Ambient Space (about 3 minutes), not any Orbit track, so this is most likely a mislabelled path in the message. Not checked against the audio.
+- A `play()` refused with `NotAllowedError` (an autoplay refusal) marks the track as failed for the whole session, the same as a missing file. After the unlock gesture this should not happen; if it does, tracks could be dropped from the playlist one by one. May occur, not checked.
+- If the incoming track fails after a crossfade has started, `fail` → `playFirst` opens the replacement at full gain with no fade-in, while the old track is still fading out. That is a brief jump in level. Rare.
+
+## Must fix
+none
+
+## Could improve
+1. `src/audio/music.ts` `fail()`: when the failure is the incoming track of a crossfade, or when `play()` was refused with `NotAllowedError`, don't add the track to `failed` permanently. Retry it on the next pick instead, so a passing autoplay refusal can't empty the playlist.
+2. `src/audio/music.ts` `fail()` → `playFirst()`: when the track that failed was the incoming one of a crossfade, start the replacement at 0 and ramp it over the rest of the overlap, rather than at gain 1.
+3. `index.html`: the ticket allowed one `.menu-credit` rule; the branch adds three (`.menu-credit`, `.menu-credit-line`, `.menu-credit a`). They could be folded into one rule with descendant selectors, though this is harmless as it stands.
+4. Bring the ticket's section A text (160 kbps, under 20 MB) in line with Josh's card (96 kbps, about 24 MB) when the ticket is marked done, and correct Ambient Space's source path in the record.
