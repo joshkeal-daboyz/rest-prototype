@@ -1,7 +1,7 @@
 # 096 · The stage select on the main menu loses its box
 
 owner: ui (includes `index.html`)
-status: approved. G1: Josh, 1 Dec 2026, on a card: "Approve (Recommended)". Q1: "Remove heading (Recommended)" (the "Stages" heading goes).
+status: approved. G1: Josh, 1 Dec 2026, on a card: "Approve (Recommended)". Q1: "Remove heading (Recommended)" (the "Stages" heading goes). Later, on the merge card: "Align the controls with the title on the title screen."; asked how, on a card: "Left edge exact" (the controls keep their width; their left edge sits under the R's stroke, 0.081em of the title, measured in the browser pane).
 branch: ticket/096-no-stage-box
 
 ## Josh's words (1 Dec 2026, in chat, after ticket 093 merged as PR #190)
