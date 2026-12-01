@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { BatteryReadout, FeedReadout, SoundView } from "../core";
 import { BEAT } from "../core";
-import { BeatScheduler, CRACKLE_MAX_PER_COLLECT, Crackle, initialLayerState, layersFor } from "./layers";
-import { WHINE_HIGH_HZ, WHINE_LOW_HZ, dbToGain } from "./recipes";
+import { BeatScheduler, initialLayerState, layersFor } from "./layers";
+import { HUM_DB, WHINE_HIGH_HZ, WHINE_LOW_HZ, dbToGain } from "./recipes";
 
 const view = (o: Partial<{ feeds: [string, FeedReadout][]; batteries: [string, BatteryReadout][]; sparking: string[]; brownout: boolean }> = {}): SoundView => ({
   brownout: o.brownout ?? false,
@@ -43,17 +43,17 @@ describe("hum", () => {
     expect(layersFor(view(), initialLayerState()).hum).toBe(0);
   });
 
-  it("is -30 dB times sqrt of the highest load fraction, capped at 1", () => {
+  it("is HUM_DB times sqrt of the highest load fraction, capped at 1", () => {
     const hum = (l: number) => layersFor(view({ feeds: [["a", feed(l, 4)], ["b", feed(1, 8)]] }), initialLayerState()).hum;
-    expect(hum(4)).toBeCloseTo(dbToGain(-30), 9);
-    expect(hum(1)).toBeCloseTo(dbToGain(-30) * Math.sqrt(0.25), 9);
-    expect(hum(40)).toBeCloseTo(dbToGain(-30), 9);
+    expect(hum(4)).toBeCloseTo(dbToGain(HUM_DB), 9);
+    expect(hum(1)).toBeCloseTo(dbToGain(HUM_DB) * Math.sqrt(0.25), 9);
+    expect(hum(40)).toBeCloseTo(dbToGain(HUM_DB), 9);
     expect(hum(3)).toBeGreaterThan(hum(2));
   });
 
   it("a feed with no limit counts as 0.5 while it carries load", () => {
     const h = layersFor(view({ feeds: [["a", feed(3, null)]] }), initialLayerState()).hum;
-    expect(h).toBeCloseTo(dbToGain(-30) * Math.sqrt(0.5), 9);
+    expect(h).toBeCloseTo(dbToGain(HUM_DB) * Math.sqrt(0.5), 9);
   });
 });
 
@@ -99,72 +99,6 @@ describe("charge whine", () => {
 
   it("a battery already full on the first frame does not tick", () => {
     expect(layersFor(view({ batteries: [["b", bat(4)]] }), initialLayerState()).fullTick).toBe(false);
-  });
-});
-
-describe("crackle", () => {
-  it("is on while sparking is non-empty, the same for one line or five", () => {
-    const one = layersFor(view({ sparking: ["a"] }), initialLayerState());
-    const five = layersFor(view({ sparking: ["a", "b", "c", "d", "e"] }), initialLayerState());
-    expect(one.crackleOn).toBe(true);
-    expect(five.crackleOn).toBe(true);
-    expect(layersFor(view(), initialLayerState()).crackleOn).toBe(false);
-  });
-
-  it("schedules 4 to 9 ticks a second, deterministically, none when off, and restarts after off", () => {
-    const run = () => {
-      const c = new Crackle(7);
-      const times: number[] = [];
-      for (let now = 0; now < 10; now += 0.05) times.push(...c.collect(now, 0.1, true));
-      return times;
-    };
-    const a = run();
-    expect(a).toEqual(run());
-    expect(a.length / 10).toBeGreaterThanOrEqual(4 - 0.5);
-    expect(a.length / 10).toBeLessThanOrEqual(9 + 0.5);
-    const c = new Crackle(7);
-    expect(c.collect(0, 0.1, false)).toEqual([]);
-    c.collect(0, 0.1, true);
-    expect(c.collect(1, 0.1, false)).toEqual([]);
-  });
-
-  it("never schedules more than 100 ms ahead", () => {
-    const c = new Crackle(3);
-    for (let now = 0; now < 5; now += 0.016) for (const t of c.collect(now, 0.1, true)) expect(t).toBeLessThan(now + 0.1);
-  });
-});
-
-describe("crackle after a time gap (ticket 033)", () => {
-  it.each([1, 60, 600])("a %i s gap gives at most 2 ticks, all in [now, now + horizon), none replayed", (gap) => {
-    const c = new Crackle(7);
-    c.collect(0, 0.1, true);
-    const out = c.collect(gap, 0.1, true);
-    expect(out.length).toBeLessThanOrEqual(2);
-    for (const t of out) {
-      expect(t).toBeGreaterThanOrEqual(gap);
-      expect(t).toBeLessThan(gap + 0.1);
-    }
-  });
-
-  it("no collect returns more than CRACKLE_MAX_PER_COLLECT, whatever the horizon", () => {
-    const c = new Crackle(7);
-    expect(c.collect(0, 1000, true).length).toBeLessThanOrEqual(CRACKLE_MAX_PER_COLLECT);
-    expect(c.collect(500, 1000, true).length).toBeLessThanOrEqual(CRACKLE_MAX_PER_COLLECT);
-  });
-
-  it("steady 16 ms frames for 5 s: every tick once, none before now, none at or past now + horizon", () => {
-    const c = new Crackle(7);
-    const seen: number[] = [];
-    for (let i = 0; i < 313; i++) {
-      const now = i * 0.016;
-      for (const t of c.collect(now, 0.1, true)) {
-        expect(t).toBeGreaterThanOrEqual(now);
-        expect(t).toBeLessThan(now + 0.1);
-        seen.push(t);
-      }
-    }
-    expect(new Set(seen).size).toBe(seen.length);
-    expect(seen.length).toBeGreaterThanOrEqual(20);
   });
 });
 

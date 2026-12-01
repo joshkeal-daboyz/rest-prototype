@@ -17,7 +17,6 @@ const RECIPES: Record<string, () => Voice[]> = {
   fullTick: () => R.fullTick(),
   timerClunk: () => [...R.timerClunk(true), ...R.timerClunk(false)],
   timerTick: () => R.timerTick(),
-  crackleTick: () => R.crackleTick(),
   runSound: () => R.runSound(),
   glowSound: () => R.glowSound(),
   sparkBurst: () => Array.from({ length: 10 }, (_, i) => R.sparkBurst(i + 1)).flat(),

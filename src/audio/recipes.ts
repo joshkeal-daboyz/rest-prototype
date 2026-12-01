@@ -10,7 +10,7 @@ export const dbToGain = (db: number): number => Math.pow(10, db / 20);
 export const CUE_CEILING_DB = -8;
 
 // Continuous layers
-export const HUM_DB = -30;
+export const HUM_DB = -36;
 export const FLICKER_DB = -26;
 export const WHINE_DB = -34;
 /** Hum: A1 + A2 (the old 50 + 100 Hz mains hum, moved to the 432 grid). */
@@ -19,7 +19,6 @@ export const HUM_HZ = [noteHz("A1"), noteHz("A2")] as const;
 export const FLICKER_HZ = noteHz("A2");
 export const WHINE_LOW_HZ = noteHz("D#5");
 export const WHINE_HIGH_HZ = noteHz("F6");
-export const CRACKLE_DB = -24;
 export const LAYER_RAMP = 0.08;
 export const FLICKER_ATTACK = 0.04;
 export const FLICKER_RELEASE = 0.15;
@@ -158,10 +157,6 @@ export function playClick(): Voice[] {
 
 export function fullTick(): Voice[] {
   return [osc("sine", noteHz("G#6"), { attack: 0.002, release: 0.02, duration: 0.025, gainDb: -24 })];
-}
-
-export function crackleTick(): Voice[] {
-  return [noise({ filter: { type: "highpass", freq: 3000, q: 0.7 }, attack: 0.001, release: 0.004, duration: 0.006, gainDb: CRACKLE_DB })];
 }
 
 // ---- the blow ----
