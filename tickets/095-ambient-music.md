@@ -12,6 +12,11 @@ branch: ticket/095-ambient-music (this cut: `src/core/music.ts`, `setMusic` on `
 Then, the same day, instead of approving the first cut:
 > "I'm going to add this artist as well: https://florianstracker.itch.io/orbit-free-ambient-video-game-music  I will download."
 
+After playing the branch (PR #194), the same day:
+> "The music should start when the game launches"
+
+That is section S2 below. **A browser can't be made to play sound before the player has interacted with the page** (autoplay rules). So "at launch" means: at launch when the browser permits it (for example after itch.io's "Run game" click, which counts as user activation for the game's frame, Chrome's media-engagement allowance for a site often played, or a reload after interacting), and otherwise at the first click or key, as before.
+
 ## Josh's answers (1 Dec 2026, on cards, relayed by the main session)
 - **Where the music plays:** "Title and night (Recommended)". It starts on the main menu and keeps playing, unbroken, through play.
 - **Ambient Space's credit link:** "SoundCloud", https://soundcloud.com/nolesound.
@@ -37,7 +42,7 @@ Then, the same day, instead of approving the first cut:
 - **The credit line, against 093's menu.** After #190 the main menu is the game's name with the stages panel under it, top left; the menu takes no key of its own (Tab moves through the dropdown and buttons; the old page-wide Enter handler is gone), and a page click acts only on the splash and the goodbye line. So the credit needs no key fix: its links are plain links, reached by Tab after Quit.
 
 ## Goal
-From the first click or key on the splash, quiet ambient music plays on the main menu and carries on, unbroken, through every stage: the five tracks in a shuffled order (Q1, "Shuffle"), each crossfading into the next, never the same track twice in a row, for as long as the player stays. It fades in when it starts. The gear's mute and Volume slider apply to it as to every other sound. At the bottom right of the main menu, small and quiet, two lines credit the composers:
+From launch when the browser allows it, otherwise from the first click or key on the splash (S2), quiet ambient music plays on the main menu and carries on, unbroken, through every stage: the five tracks in a shuffled order (Q1, "Shuffle"), each crossfading into the next, never the same track twice in a row, for as long as the player stays. It fades in when it starts. The gear's mute and Volume slider apply to it as to every other sound. At the bottom right of the main menu, small and quiet, two lines credit the composers:
 
 ```
 Music: "Ambient Space" by Noles, CC BY 4.0
@@ -47,7 +52,7 @@ Music: "Ambient Space" by Noles, CC BY 4.0
 "Ambient Space" links to Noles' SoundCloud, "CC BY 4.0" to the licence, "Orbit" to Florian Stracker's itch page for the pack; each opens in a new tab. The music and the credits ship in the web build and the itch zip.
 
 ## Sections and PRs
-One PR, built in order on `ticket/095-ambient-music`: A, then S, then U (U after #190 merges). The cut adds `setMusic` to `SoundEngine`, so typecheck is red on the branch until S implements it; that is why the three go in one PR. The PR adds at most 5 test cases (S: 4, U: 1) and rewrites none.
+One PR, built in order on `ticket/095-ambient-music`: A, then S, then U (U after #190 merges). The cut adds `setMusic` to `SoundEngine`, so typecheck is red on the branch until S implements it; that is why the three go in one PR. The PR adds at most 5 test cases (S: 4, U: 1) and rewrites none. S2 (added after Josh played it) adds or rewrites at most 2 more, so the PR stays at 7 at most, within 15.
 
 ### Section A (main session): the files
 Waits on G1 and on the paths to Josh's two downloads.
@@ -66,9 +71,17 @@ Waits on G1 and on the paths to Josh's two downloads.
 9. [ ] **The call.** `src/main.ts` calls `audio.setMusic(true)` once at start, before the splash, and never turns it off: the music carries on from the menu into every stage and back (Josh: "Title and night"). Dev addresses that skip the splash (`puzzle=`, `city=`, ...) get the music too. **no test**
 10. [ ] **Josh plays it** (`npm run dev`, plain address): the music fades in at the first click on the splash and carries on into a stage and back to the menu through the gear's Stage Select; left for several minutes, the tracks change with a crossfade and no gap, and the same track never plays twice running; mute and Volume in the gear act on it; the credits sit bottom right on the main menu and the three links open the right pages in new tabs. Then `npm run build` and check `dist/assets/` holds the five MP3s. **browser**
 
+### Section S2 (sound): start at launch when the browser allows it
+Added 1 Dec 2026 after Josh played PR #194: "The music should start when the game launches". Today the AudioContext is made only at the first pointerdown or keydown (the unlock in `engine.ts`), so the music always waits for a click.
+11. [ ] **Try at once.** When `setMusic(true)` is called (main.ts calls it at start), the engine makes the context straight away and calls `resume()`, without waiting for a gesture, and starts the playlist (`play()` on the first track). If the context runs and `play()` resolves, the music fades in at launch. **test** (engine, with a fake context that is already running: the first track's element plays and the fade-in starts with no gesture dispatched)
+12. [ ] **Refused quietly, then the first gesture.** If the browser refuses (the context stays `"suspended"`, or `play()` rejects with `NotAllowedError`), nothing sounds and the engine waits for the first pointerdown or keydown, as now, then starts the music with the fade-in. An autoplay refusal is not a failure: no `console.warn` for it, and the track is not added to the failed set (this also settles the review's could-improve 1). A missing or broken file still fails as in criterion 5. **test** (engine: `play()` rejects with `NotAllowedError` before the gesture; no warn, and after the gesture the same track plays)
+13. [ ] **The effects are unchanged.** Before the first gesture the effects behave as today (nothing is heard while the context is suspended); they only share the context made early. The unlock still resumes it on the first gesture, and the never-throw rule holds (no Web Audio, or a factory that throws: silence, as today). **no test** (the existing engine tests cover it)
+14. [ ] **Josh checks it** (`npm run dev`, a reload after clicking on the page; and the itch page after "Run game"): the music fades in at launch; on a fresh tab with no interaction it starts at the first click or key, with no warnings in the console. **browser**
+
 ## Files
 - **A (main session):** `src/audio/music/*.mp3` (the five ids), `src/audio/music/CREDITS.md`. Inputs: Josh's downloads, at the paths he gives. Nothing he downloads is committed, and ffmpeg stays outside the repo.
 - **S (sound):** `src/audio/` (`engine.ts`, `shell.ts`, `types.ts`, `index.ts`, `fakeContext.ts`, a new `music.ts` and `music.test.ts`, or cases in `engine.test.ts`). Not the files A commits.
+- **S2 (sound):** `src/audio/` only (`engine.ts`, `music.ts`, their tests, `fakeContext.ts` if the fake needs a running state).
 - **U (ui):** `src/ui/screens.ts`, `src/ui/logic.ts`, `src/ui/logic.test.ts`, `index.html` (one `.menu-credit` style rule beside 093's menu styles, nothing else), `src/main.ts` (the one `setMusic` call).
 - Nothing else. The itch build scripts (`tools/`) are not changed; if `dist/` lacks the MP3s, the builder reports it.
 
