@@ -13,6 +13,7 @@ Blocks, for any agent (main session excepted):
   * writing judgements/ unless the agent is style-judge, and the style-judge writing anywhere else (ticket 075)
   * the playtester writing src/, puzzles/ or tools/: it reports regressions, builders fix them
   * writing tickets/ unless the agent is lead-architect
+  * writing releases/ unless the agent is itch-release, and the itch-release agent writing anywhere but releases/ and devlogs/
   * adding dependencies (npm install <pkg>, npm add): needs a ticket Josh approved
 
 Reads the hook input as JSON on stdin; prints a deny decision as JSON, or nothing to allow.
@@ -24,6 +25,7 @@ ARCHITECT = "lead-architect"
 PLAYTESTER = "playtester"
 JUDGE = "style-judge"
 CLEANER = "branch-cleaner"
+RELEASER = "itch-release"
 
 
 def deny(reason):
@@ -70,6 +72,10 @@ def check_write(path, agent):
         deny("only the playtester agent writes playtests, so every playtest stays independent.")
     if agent == PLAYTESTER and re.search(r"(^|/)(src|puzzles|tools)/", p):
         deny("the playtester never edits the game. Report the regression; the builder fixes it.")
+    if re.search(r"(^|/)releases/[^/]+\.md$", p) and agent != RELEASER:
+        deny("only the itch-release agent writes release records.")
+    if agent == RELEASER and not re.search(r"(^|/)(releases|devlogs)/[^/]+\.md$", p):
+        deny("the itch-release agent writes only its record under releases/ and devlog drafts under devlogs/.")
     if re.search(r"(^|/)tickets/[^/]+\.md$", p) and agent != ARCHITECT and not p.endswith("tickets/usage.md"):
         deny("only the lead-architect agent writes tickets. Ask for a re-cut instead.")
 

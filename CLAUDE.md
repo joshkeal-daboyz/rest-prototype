@@ -43,6 +43,7 @@ Only when Josh says in chat that something is a release (record his words), and 
 2. **Playtest.** Spawn the `playtester` with the release name and the branch. It replays every map (`npm run playtest`), checks each difference from the snapshots against the acceptance criteria of every ticket merged since the snapshots were last updated, and writes `playtests/release-<name>.md` with `regressions: N`. Intended differences get their snapshots updated on the branch.
 3. **Settle.** Regressions you agree with become fix tickets (the ticket loop, without a playtest), then one fresh release playtest. Two rounds at most, then take it to Josh as it stands.
 4. **Show Josh** the verdict and the report link. The release is done when he says so.
+5. **Publish to itch.io**, only if Josh asks for it (Josh, 29 Nov 2026: "With my approval, it should edit the game profile in itch.io, upload new versions, delete old versions and post dev logs"). Spawn the `itch-release` agent with "plan <release name>". If it replies `CHROME: not connected`, ask Josh on a card to open Chrome with the Claude extension (or to allow itch.io in it). It writes `releases/<date>-<version>-<sha>.md` and changes nothing. Put every item in it to Josh on cards, one question each ("Approve" / "Skip"), copying file names and ids exactly from the record. Hiding the old build (H1) goes with the upload, since a zip that's neither played nor hidden becomes a public download. Deletions happen only if he asks for them, and publishing the devlog is always its own question. If the agent replies `BLOCKED` (a refused permission), put that to Josh; never do the refused action from the main session. Then spawn it with "apply <release name>" and his answers in his words. It never touches the page's Restricted visibility or password (the Synty ruling). Steps and page details: [docs/itch-release.md](docs/itch-release.md).
 
 ## The loop for a puzzle
 
@@ -71,7 +72,7 @@ Agents never delete a branch, a worktree or a tag; the hook blocks it.
 
 ## Hook
 
-`.claude/hooks/pipeline_guard.py` blocks agents from merging, pushing, deleting branches, worktrees or tags, writing cleanup reports (unless `branch-cleaner`, which writes nowhere else), writing reviews (unless `code-reviewer`), writing playtests (unless `playtester`), writing judgements (unless `style-judge`, which writes nowhere else), writing tickets (unless `lead-architect`), the `playtester` from touching `src/`, `puzzles/` or `tools/`, and everyone from touching `puzzles/city/locked/` or `puzzles/locked/`. If it blocks you, follow its message.
+`.claude/hooks/pipeline_guard.py` blocks agents from merging, pushing, deleting branches, worktrees or tags, writing cleanup reports (unless `branch-cleaner`, which writes nowhere else), writing reviews (unless `code-reviewer`), writing playtests (unless `playtester`), writing judgements (unless `style-judge`, which writes nowhere else), writing tickets (unless `lead-architect`), writing release records under `releases/` (unless `itch-release`, which writes only there and in `devlogs/`), the `playtester` from touching `src/`, `puzzles/` or `tools/`, and everyone from touching `puzzles/city/locked/` or `puzzles/locked/`. If it blocks you, follow its message.
 
 ## Tokens
 
