@@ -53,6 +53,24 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+describe("uiClick (ticket 097)", () => {
+  it("does nothing before the gesture, ticks into the master even mid-resume, and twice at once plays once", async () => {
+    const s = setup((f) => (f.resumeResult = "stay"));
+    s.audio.uiClick();
+    expect(s.fake.nodes.length).toBe(1);
+    await s.unlock();
+    expect(s.fake.state).toBe("suspended");
+    const before = s.fake.nodes.length;
+    s.audio.uiClick();
+    const made = s.fake.nodes.slice(before);
+    expect(made.some((n) => n.kind === "buffersource")).toBe(true);
+    expect(made.some((n) => n.connections.includes(master(s.fake)))).toBe(true);
+    const after = s.fake.nodes.length;
+    s.audio.uiClick();
+    expect(s.fake.nodes.length).toBe(after);
+  });
+});
+
 describe("starts only after a user gesture", () => {
   it("creates nothing before the first pointerdown, then one context, resumed", async () => {
     const s = setup();

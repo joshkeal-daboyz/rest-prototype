@@ -1,7 +1,7 @@
 /** The SoundEngine: gesture unlock, event subscriptions, and the glue between the pure core and the Player. */
 import { DEFAULT_AUDIO_PREFS } from "../core";
 import type { EventBus, EventName, MusicTrackId, Events, SoundEngine, SoundView } from "../core";
-import { CueTracker, fullTickCue, relightCues, timerTickCue } from "./cues";
+import { CueTracker, fullTickCue, relightCues, timerTickCue, uiClickCue } from "./cues";
 import { BEAT } from "../core";
 import { BeatScheduler, initialLayerState, layersFor } from "./layers";
 import type { LayerState } from "./layers";
@@ -248,6 +248,14 @@ export function createEngine(opts: EngineOptions = {}): SoundEngine {
           if (!ctx && !disabled && opts.createElement && opts.musicUrls) unlock();
           startMusic();
         } else music?.stop();
+      });
+    },
+    uiClick() {
+      // Plays as soon as a context exists, even while resume() is still settling (not gated on "running").
+      guard("ui:click", () => {
+        if (!player || !ctx) return;
+        const now = ctx.currentTime;
+        playAll(mixer.take([uiClickCue()], now).play, now);
       });
     },
     relight(igniteAt: readonly number[], durationSeconds: number, sceneryAt?: readonly number[]) {
