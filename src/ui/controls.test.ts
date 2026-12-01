@@ -11,9 +11,9 @@ import {
 import { promptPosition, type Rect } from "./logic";
 
 describe("control icons", () => {
-  it("has the settings gear and the three action icons, and nothing else", () => {
+  it("has the settings gear and the two action icons, undo and reset, and nothing else", () => {
     expect(SETTINGS_ICON_SVG).toContain('<path d="M18.53 9.76');
-    expect(Object.keys(ACTION_ICON_SVG).sort()).toEqual(["log", "reset", "undo"]);
+    expect(Object.keys(ACTION_ICON_SVG).sort()).toEqual(["reset", "undo"]);
   });
 
   it("uses a 24 by 24 viewBox", () => {
@@ -52,11 +52,10 @@ describe("control icons", () => {
 });
 
 describe("CONTROL_ACTIONS", () => {
-  it("lists Undo, Reset and Download log, in that order", () => {
+  it("lists Undo and Reset, in that order, with no Download log", () => {
     expect(CONTROL_ACTIONS).toEqual([
       { id: "undo", label: "Undo" },
       { id: "reset", label: "Reset" },
-      { id: "log", label: "Download log" },
     ]);
   });
 });

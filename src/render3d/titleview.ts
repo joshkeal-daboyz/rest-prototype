@@ -7,7 +7,7 @@ import type { WebGLRenderer } from "three";
 import type { MoonPercent } from "../core/moon";
 import type { ModelSet } from "./models3d";
 
-/** `splash`: the turning night sky alone. `title`: the moon over the city and one lit building on the right of the screen. */
+/** `splash`: the night sky alone. `title`: the same sky and camera (the moon holds its screen point), with the ground and one lit building shown. The modes differ only in what is shown. */
 export type TitleMode = "splash" | "title";
 
 export interface TitleViewOptions {
@@ -24,7 +24,7 @@ export interface TitleViewOptions {
 }
 
 export interface TitleView {
-  /** Splash to title eases the camera down over `TITLE_SETTLE_S`; a mode set before the first `draw` takes effect at once. */
+  /** Splash to title only shows the ground and the building; the camera and the sky's turn are the same in both modes, so nothing moves (the page fades them in with the canvas). A mode set before the first `draw` takes effect at once. */
   setMode(mode: TitleMode): void;
   /** Draw one frame at page time `timeSeconds`. Allocates nothing. Draws the sky alone until the models are in. */
   draw(timeSeconds: number): void;

@@ -133,11 +133,12 @@ describe("the guide run", () => {
 });
 
 describe("firstPlayOrder", () => {
-  it("runs the box, then the guide, then the callouts; a won stage runs the callouts only; a missing box or guide is skipped", () => {
-    expect(firstPlayOrder(true, true, false)).toEqual(["tips", "guide", "callouts"]);
-    expect(firstPlayOrder(true, true, true)).toEqual(["callouts"]);
-    expect(firstPlayOrder(true, false, false)).toEqual(["tips", "callouts"]);
-    expect(firstPlayOrder(false, false, false)).toEqual(["callouts"]);
+  it("runs the box, then the guide, then the callouts; a won stage runs the callouts only; a missing box or guide is skipped; unticked Show Tips/Tutorials runs nothing", () => {
+    expect(firstPlayOrder(true, true, false, true)).toEqual(["tips", "guide", "callouts"]);
+    expect(firstPlayOrder(true, true, true, true)).toEqual(["callouts"]);
+    expect(firstPlayOrder(true, false, false, true)).toEqual(["tips", "callouts"]);
+    expect(firstPlayOrder(false, false, false, true)).toEqual(["callouts"]);
+    expect(firstPlayOrder(true, true, false, false)).toEqual([]);
   });
 });
 

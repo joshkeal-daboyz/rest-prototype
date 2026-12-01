@@ -1,15 +1,14 @@
 /**
- * The screens before play (ticket 081 T3): the splash ("Uronacid"), the title (the game's name, "start" and "exit"),
- * the stage select (one dropdown with a Play button), and the exit line. They are DOM in `#screens`, over the title
- * backdrop (T1, `createTitleView`): this module draws that backdrop each frame, and disposes it on close.
+ * The screens before play (ticket 081 T3, 093 U1): the splash ("Uronacid"), the main menu (the game's name with the stages
+ * panel straight under it: the Stage dropdown, Play, Clear progress and Quit), and the goodbye line that Quit shows. They are
+ * DOM in `#screens`, over the title backdrop (T1, `createTitleView`): this module draws that backdrop each frame, and disposes it on close.
  *
- * Words are white text and every choice is text with a marker (the chosen item gets a "›" and a bold underline), so
- * no colour alone says what is chosen. Keys and clicks belong here; the rules (which stages are listed, what a win
- * records) do not. `onPlay` hands the chosen stage back to the page, which opens it.
+ * Every choice is a button or a labelled dropdown, so keyboard play needs only Tab and Enter. Keys and clicks belong here; the
+ * rules (which stages are listed, what a win records) do not. `onPlay` hands the chosen stage back to the page, which opens it.
  */
 
 import type { TitleView } from "../render3d/titleview";
-import { EXIT_LINE, SPLASH, SPLASH_WORD, TITLE_ITEMS, TITLE_NAME, menuStep } from "./logic";
+import { EXIT_LINE, SPLASH, SPLASH_WORD, TITLE_NAME } from "./logic";
 import type { StageRow } from "./progress";
 
 export interface ScreensDeps {
@@ -19,12 +18,17 @@ export interface ScreensDeps {
   canvas: HTMLCanvasElement;
   /** The title backdrop. The screens own it from here: `close` disposes it. */
   backdrop: TitleView;
-  /** The stage select's lines, read each time the select opens and after a clear. */
+  /** The stage select's lines, read each time the menu opens and after a clear. */
   stages: () => readonly StageRow[];
   /** Play this stage (its id). The page closes the screens and opens it. */
   onPlay: (id: string) => void;
-  /** Clear the progress (after the browser's confirm). The select is refilled from `stages` afterwards. */
+  /** Clear the progress (after the browser's confirm). The menu is refilled from `stages` afterwards. */
   onClear: () => void;
+  /**
+   * Where the screens open (093 U1). The splash is the default and holds, then fades into the menu. `menu` and `exit` open with no
+   * splash and no fade: the backdrop is the title's from the first frame.
+   */
+  start?: "splash" | "menu" | "exit";
 }
 
 export interface Screens {
@@ -34,7 +38,7 @@ export interface Screens {
   close(): void;
 }
 
-type Screen = "splash" | "fade" | "title" | "select" | "exit";
+type Screen = "splash" | "fade" | "menu" | "exit";
 
 /** After a screen changes, input is ignored for this long, so the click or Enter that changed it cannot act on the new screen. */
 const SETTLE_MS = 300;
@@ -42,11 +46,11 @@ const SETTLE_MS = 300;
 export function mountScreens(deps: ScreensDeps): Screens {
   const { root, canvas, backdrop } = deps;
   const doc = root.ownerDocument;
-  let screen: Screen = "splash";
+  const start = deps.start ?? "splash";
+  let screen: Screen = start === "splash" ? "splash" : start === "exit" ? "exit" : "menu";
   let startedAt: number | null = null;
   let fadeAt = 0;
   let settledAt = 0;
-  let index = 0;
   let closed = false;
 
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -59,28 +63,10 @@ export function mountScreens(deps: ScreensDeps): Screens {
 
   // ---- DOM ----
   const word = make("p", "screen-word", SPLASH_WORD);
-  const titleGroup = make("div", "screen-title");
   const name = make("h1", "title-name", TITLE_NAME);
-  const menu = make("div", "title-menu");
-  const marks: HTMLSpanElement[] = [];
-  const items = TITLE_ITEMS.map((label, i) => {
-    const button = make("button", "title-item");
-    button.type = "button";
-    const mark = make("span", "title-mark");
-    mark.setAttribute("aria-hidden", "true");
-    marks.push(mark);
-    button.append(mark, label);
-    button.addEventListener("pointerenter", () => {
-      if (screen === "title") setIndex(i);
-    });
-    button.addEventListener("click", () => choose(i));
-    menu.append(button);
-    return button;
-  });
-  titleGroup.append(name, menu);
 
   const panel = make("section", "screen-select");
-  panel.setAttribute("aria-label", "Stage select");
+  panel.setAttribute("aria-label", "Stages");
   const stageLabel = make("label", "select-label", "Stage");
   const select = make("select", "select-stage");
   select.id = "stage-select";
@@ -90,35 +76,24 @@ export function mountScreens(deps: ScreensDeps): Screens {
   playButton.type = "button";
   const clearButton = make("button", "select-clear", "Clear progress");
   clearButton.type = "button";
-  const backButton = make("button", "select-back", "Back");
-  backButton.type = "button";
-  row.append(playButton, clearButton, backButton);
+  const quitButton = make("button", "select-quit", "Quit");
+  quitButton.type = "button";
+  row.append(playButton, clearButton, quitButton);
   panel.append(make("h2", "select-head", "Stages"), stageLabel, select, row);
 
+  const menu = make("div", "screen-menu");
+  menu.append(name, panel);
+
   const exitLine = make("p", "screen-exit", EXIT_LINE);
-  root.replaceChildren(word, titleGroup, panel, exitLine);
+  root.replaceChildren(word, menu, exitLine);
   root.hidden = false;
 
   // ---- state ----
-  const paint = (): void => {
-    items.forEach((button, i) => {
-      const on = i === index;
-      button.classList.toggle("is-chosen", on);
-      button.setAttribute("aria-current", on ? "true" : "false");
-      const mark = marks[i];
-      if (mark) mark.textContent = on ? "›" : "";
-    });
-  };
   const show = (): void => {
     word.hidden = screen !== "splash" && screen !== "fade";
-    titleGroup.hidden = screen !== "title";
-    panel.hidden = screen !== "select";
+    menu.hidden = screen !== "menu";
     exitLine.hidden = screen !== "exit";
     settledAt = performance.now() + SETTLE_MS;
-  };
-  const setIndex = (i: number): void => {
-    index = i;
-    paint();
   };
   const fill = (): void => {
     const rows = deps.stages();
@@ -146,21 +121,15 @@ export function mountScreens(deps: ScreensDeps): Screens {
     canvas.style.animation = `screen-in ${SPLASH.fade_s}s ease both`;
   };
 
-  const goTitle = (fadeIn: boolean): void => {
+  const goMenu = (fadeIn: boolean): void => {
     if (screen === "splash" || screen === "fade") backdrop.setMode("title");
-    screen = "title";
-    setIndex(0);
+    screen = "menu";
+    fill();
     show();
     if (fadeIn) {
       fadeInCanvas();
-      titleGroup.style.animation = `screen-in ${SPLASH.fade_s}s ease both`;
+      menu.style.animation = `screen-in ${SPLASH.fade_s}s ease both`;
     }
-    items[0]?.focus({ preventScroll: true });
-  };
-  const toSelect = (): void => {
-    screen = "select";
-    show();
-    fill();
     select.focus({ preventScroll: true });
   };
   const toExit = (): void => {
@@ -169,14 +138,7 @@ export function mountScreens(deps: ScreensDeps): Screens {
   };
   const skip = (): void => {
     if (screen !== "splash" && screen !== "fade") return;
-    goTitle(true);
-  };
-  const choose = (i: number): void => {
-    if (!live() || screen !== "title") return;
-    setIndex(i);
-    const item = TITLE_ITEMS[i];
-    if (item === "start") toSelect();
-    else if (item === "exit") toExit();
+    goMenu(true);
   };
   const playSelected = (): void => {
     const id = select.value;
@@ -185,7 +147,7 @@ export function mountScreens(deps: ScreensDeps): Screens {
   };
 
   // ---- input ----
-  const menuKeys: readonly string[] = ["ArrowUp", "ArrowDown", "Enter"];
+  // The menu takes no key of its own: Tab moves through the dropdown and the buttons, and Esc does nothing here.
   const onKey = (e: KeyboardEvent): void => {
     if (closed) return;
     if (screen === "splash" || screen === "fade") {
@@ -193,31 +155,15 @@ export function mountScreens(deps: ScreensDeps): Screens {
       if (live()) skip();
       return;
     }
-    if (screen === "title") {
-      if (!menuKeys.includes(e.key)) return;
-      e.preventDefault();
-      const step = menuStep(index, TITLE_ITEMS.length, e.key);
-      if (step.choose) choose(step.index);
-      else {
-        setIndex(step.index);
-        items[step.index]?.focus({ preventScroll: true });
-      }
-      return;
-    }
-    if (screen === "select" && e.key === "Escape") {
-      e.preventDefault();
-      if (live()) goTitle(false);
-      return;
-    }
     if (screen === "exit" && live()) {
       e.preventDefault();
-      goTitle(false);
+      goMenu(false);
     }
   };
   const onClick = (): void => {
     if (closed || !live()) return;
     if (screen === "splash" || screen === "fade") skip();
-    else if (screen === "exit") goTitle(false);
+    else if (screen === "exit") goMenu(false);
   };
   select.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
@@ -230,15 +176,16 @@ export function mountScreens(deps: ScreensDeps): Screens {
     deps.onClear();
     fill();
   });
-  backButton.addEventListener("click", () => {
-    if (live()) goTitle(false);
+  quitButton.addEventListener("click", () => {
+    if (live()) toExit();
   });
   doc.addEventListener("keydown", onKey);
   doc.addEventListener("click", onClick);
 
-  backdrop.setMode("splash");
+  backdrop.setMode(start === "splash" ? "splash" : "title");
+  fill();
   show();
-  paint();
+  if (screen === "menu") select.focus({ preventScroll: true });
 
   return {
     frame(nowMs: number): void {
@@ -246,7 +193,7 @@ export function mountScreens(deps: ScreensDeps): Screens {
       backdrop.draw(nowMs / 1000);
       if (startedAt === null) startedAt = nowMs;
       if (screen === "splash" && nowMs - startedAt >= SPLASH.hold_s * 1000 && backdrop.ready()) {
-        // The splash fades out (the word and the sky), then the backdrop turns to the title and the title fades in.
+        // The splash fades out (the word and the sky), then the menu fades in on the title backdrop.
         screen = "fade";
         fadeAt = nowMs + SPLASH.fade_s * 1000;
         show();
@@ -255,7 +202,7 @@ export function mountScreens(deps: ScreensDeps): Screens {
         canvas.style.transition = `opacity ${SPLASH.fade_s}s ease`;
         canvas.style.opacity = "0";
       } else if (screen === "fade" && nowMs >= fadeAt) {
-        goTitle(true);
+        goMenu(true);
       }
     },
     close(): void {

@@ -19,21 +19,18 @@ export const SETTINGS_ICON_SVG =
   '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>' +
   '<circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/>';
 
-/** The three HUD actions' icons (undo, reset, download log), in the same family as the gear. */
-export const ACTION_ICON_SVG: Record<"undo" | "reset" | "log", string> = {
+/** The two HUD actions' icons (undo, reset), in the same family as the gear. */
+export const ACTION_ICON_SVG: Record<"undo" | "reset", string> = {
   undo:
     '<path d="M8.5 5.5L4 10L8.5 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 10H14A5.5 5.5 0 0 1 14 21H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
   reset:
     '<path d="M19.5 12A7.5 7.5 0 1 1 16.8 6.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M17.5 2.8V6.8H13.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
-  log:
-    '<path d="M12 3.5V14M7.5 9.8L12 14.3L16.5 9.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 16.5V19.5H19.5V16.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 
 /** The HUD action buttons, in the order they sit on screen. The label is the button's accessible name. */
-export const CONTROL_ACTIONS: readonly { id: "undo" | "reset" | "log"; label: string }[] = [
+export const CONTROL_ACTIONS: readonly { id: "undo" | "reset"; label: string }[] = [
   { id: "undo", label: "Undo" },
   { id: "reset", label: "Reset" },
-  { id: "log", label: "Download log" },
 ];
 
 /** What can happen to the sound popover. `inside` says whether the pointer or focus is within the sound dock. */
