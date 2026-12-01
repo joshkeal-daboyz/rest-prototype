@@ -149,6 +149,31 @@ export function writeFrameDetailsShown(storage: QualityStorage | null | undefine
   return writeFlag(storage, FRAME_DETAILS_STORAGE_KEY, on);
 }
 
+/**
+ * "Show Tips/Tutorials" (093 U3): on by default. Only a saved "off" reads off; absent, junk and a refusing storage read on. Clear progress does not touch it.
+ * Unlike the flags above, which are off by default.
+ */
+export const TIPS_STORAGE_KEY = "rest-circuits.tips.v1";
+
+export function readTipsShown(storage: QualityStorage | null | undefined): boolean {
+  if (!storage) return true;
+  try {
+    return storage.getItem(TIPS_STORAGE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function writeTipsShown(storage: QualityStorage | null | undefined, on: boolean): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(TIPS_STORAGE_KEY, on ? "on" : "off");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function readFlag(storage: QualityStorage | null | undefined, key: string): boolean {
   if (!storage) return false;
   try {

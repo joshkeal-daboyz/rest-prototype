@@ -29,7 +29,6 @@
       .hud { position: absolute; top: 16px; display: flex; flex-direction: column; gap: 10px; max-width: min(360px, calc(100% - 32px)); }
       .hud-left { left: 16px; }
       .hud-right { right: 16px; align-items: flex-end; }
-      .picker { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
       .readout, .targets { background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 12px; }
       .capacity { font-variant-numeric: tabular-nums; font-weight: 600; }
       .capacity.brownout { color: var(--alarm); border-color: var(--alarm); }
@@ -46,11 +45,12 @@
       /* Placed beside the pointer by src/ui/index.ts (left/top are set from the script). */
       .prompt { position: absolute; left: 0; top: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 14px; max-width: min(320px, calc(100% - 16px)); }
 
-      /* At 600 px and below the action buttons are icon-only squares; the picker stops short of them (3 × 40 px + 2 × 6 px gaps + 12 px before Download log + 8 px margin = 152 px). */
+      /* At 600 px and below the action buttons are icon-only 40 px squares, and both HUD corners sit 8 px in. The top-left column stops short of
+         Undo and Reset: 2 × 40 px + a 6 px gap + an 8 px margin = 94 px. */
       @media (max-width: 600px) {
-        .hud-left { left: 8px; right: 152px; max-width: none; }
+        .hud { top: 8px; }
+        .hud-left { left: 8px; right: 94px; max-width: none; }
         .hud-right { left: auto; right: 8px; }
-        .picker select { min-width: 0; max-width: 100%; }
       }
 
       /* The asset gallery page (ticket 074 C), dev only: built by src/ui/assetgallery.ts beside #app. Nothing under 14 px; controls at least 40 px tall. */
@@ -107,13 +107,10 @@
       .screens :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
       .screen-word { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(48px, 10vw, 128px); font-weight: 300; letter-spacing: 0.04em; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
       .screen-title { position: absolute; inset: 0; }
-      .title-name { position: absolute; top: 8vh; left: 6vw; margin: 0; font-size: clamp(40px, 6.5vw, 96px); font-weight: 600; line-height: 1.05; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
-      .title-menu { position: absolute; left: 6vw; bottom: 10vh; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-      .title-menu .title-item { background: none; border: none; padding: 4px 0; font-size: 28px; text-align: left; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7); }
-      .title-menu .title-item:hover { background: none; border: none; text-decoration: underline; }
-      .title-item.is-chosen { font-weight: 700; text-decoration: underline; text-underline-offset: 6px; }
-      .title-mark { display: inline-block; width: 0.9em; }
-      .screen-select { position: absolute; left: 6vw; top: 30vh; width: min(560px, 88vw); display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; background: rgba(8, 12, 20, 0.85); border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 8px; padding: 18px; pointer-events: auto; }
+      /* The main menu (093 U1): the name, with the stages panel straight under it, on the title's left margin. */
+      .screen-menu { position: absolute; left: 6vw; top: 8vh; width: min(560px, 88vw); display: flex; flex-direction: column; gap: 20px; }
+      .title-name { margin: 0; font-size: clamp(40px, 6.5vw, 96px); font-weight: 600; line-height: 1.05; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
+      .screen-select { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; background: rgba(8, 12, 20, 0.85); border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 8px; padding: 18px; pointer-events: auto; }
       .select-head { margin: 0; font-size: 26px; font-weight: 600; }
       .select-label { font-size: 15px; }
       .select-stage { font-size: 16px; min-height: 44px; max-width: 100%; }
@@ -130,7 +127,7 @@
   </head>
   <body>
     <div id="app">
-      <canvas id="panel" aria-label="Power map. Use the buttons and map picker to play."></canvas>
+      <canvas id="panel" aria-label="Power map. Use the buttons to play."></canvas>
       <div id="ui"></div>
       <div id="screens" class="screens" hidden></div>
     </div>

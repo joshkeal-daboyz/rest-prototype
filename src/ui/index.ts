@@ -1,6 +1,6 @@
 /**
  * The HTML overlay over the map canvas. It renders the state it is given and forwards clicks on its
- * own buttons and picker. It computes no game rules: numbers and booleans come from the grid, the
+ * own buttons. It computes no game rules: numbers and booleans come from the grid, the
  * prompt from the play layer.
  */
 
@@ -25,7 +25,7 @@ import {
   isHighlighted,
   isShowKey,
   liveNotices,
-  mapLabel,
+  canLeave,
   noticeOpacity,
   PART_ICON_SIZE,
   PART_ICON_SVG,
@@ -45,7 +45,6 @@ import {
   type StorageLike,
 } from "./logic";
 import { capacityRowsKey, setAttr, setClass, setProp, setText, targetRowsKey } from "./frame";
-import { loadKeyText } from "./preview";
 import {
   frameDetailsText,
   frameRateText,
@@ -66,11 +65,10 @@ import { partsAnchor as anchorOfParts, type CalloutAnchor } from "./onboarding";
 export interface UIDeps {
   grid: Grid;
   play: MapPlay;
-  puzzles: { id: string; name: string; locked: boolean }[];
-  current: string;
-  onPick(id: string): void;
-  /** Ticket 086: whether a map may be picked. Absent means every map is open. A closed map is a disabled option labelled "· locked". */
-  isOpen?: (id: string) => boolean;
+  /** Stage Select (093 U2): the play leaves for the main menu. Refused while the Relight runs (canLeave); main.ts checks again. */
+  onStageSelect(): void;
+  /** Quit (093 U2): the play leaves for the goodbye line. Refused in the same way as Stage Select. */
+  onQuit(): void;
   /** The map's feeds in file order (puzzleFeeds). One feed, or none: the single capacity row. Two or more: one row per feed. */
   feeds?: readonly FeedInfo[];
   /** The session's sound (src/audio's engine). Without it no sound control is drawn. */
@@ -92,22 +90,30 @@ export interface UIDeps {
    */
   onRenderTest?(test: RenderTest): void;
   /**
-   * A "Priests want lit" entry was hovered or focused (ticket 024 B): its lamp id, or null when it was left.
+   * A Goal entry was hovered or focused (ticket 024 B): its lamp id, or null when it was left.
    * main.ts carries the highlight to the map and calls ui.highlight back.
    */
   onHighlight?(lampId: string | null): void;
   /**
-   * A "Priests want lit" entry was clicked, or Enter was pressed on it (ticket 027 C): its lamp id. main.ts centres
+   * A Goal entry was clicked, or Enter was pressed on it (ticket 027 C): its lamp id. main.ts centres
    * the map on that lamp. The list does not draw the map; it only asks.
    */
   onShow?(lampId: string): void;
   /**
    * The open map's generic building names (084 A2, buildingNames in src/core/words.ts): lamp id to `Building N`.
-   * The "Priests want lit" list reads these; a lamp not in it reads its place name.
+   * The Goal list reads these; a lamp not in it reads its place name.
    */
   names?: ReadonlyMap<string, string>;
-  /** The Tips button in the HUD was pressed (084 T3): main.ts reopens the stage's tips box. The button is drawn only when `showTipsButton(true)` is called. */
-  onTips?(): void;
+  /**
+   * "Show Tips/Tutorials" (093 U3): the saved choice, and the handler main.ts calls when it changes (main.ts saves it and acts on it). The row is
+   * drawn only when this is given.
+   */
+  tips?: { on: boolean; onChange(on: boolean): void };
+  /**
+   * "Show load numbers (V)" (093 U4): whether the numbers are on now, and the handler main.ts calls when the box changes (it shows or hides them, as V
+   * does). The choice is not saved; each stage starts with the numbers on. The row is drawn only when this is given.
+   */
+  loadNumbers?: { on: boolean; onChange(on: boolean): void };
   /**
    * The night brightness (ticket 092): the page's saved percent, and the handler main.ts calls with a new one, which it applies to the
    * city view at once (no reload). Absent: no Brightness row is drawn. The ui saves the choice itself.
@@ -115,7 +121,7 @@ export interface UIDeps {
   moon?: { percent: MoonPercent; onChange(percent: MoonPercent): void };
 }
 
-/** What the win splash shows. All of it is plain data from the play layer and the picker. */
+/** What the win splash shows. All of it is plain data from the play layer. */
 export interface WinSplash {
   /** The map's display name, e.g. "01 · First light". */
   name: string;
@@ -123,15 +129,13 @@ export interface WinSplash {
   seconds: number;
   /** grid.state().actions at the win. */
   moves: number;
-  /** The next map in picker order (same group), or null on the last one. */
+  /** The next map in stage order, or null on the last one. */
   next: { id: string; name: string } | null;
   onNext(): void;
 }
 
 export interface UI {
   update(): void;
-  /** Ticket 086: re-reads isOpen and re-labels the Map dropdown in place, keeping the current stage chosen. */
-  refreshPicker(): void;
   /** Shows a short text notice at the top of the map. It fades after a few seconds. */
   notify(text: string): void;
   /** Shows the win splash below the HUD. Not modal: the HUD stays usable. */
@@ -140,10 +144,8 @@ export interface UI {
   hideWin(): void;
   /** Picks out the list entry for this lamp id (ticket 024 B), or none for null. The map's place is main.ts's job. */
   highlight(lampId: string | null): void;
-  /** Names the load-numbers key in the HUD and says whether the numbers are shown (ticket 081 V4). The numbers are main.ts's, handed to the renderer. */
+  /** Says whether the load numbers are shown (ticket 081 V4; 093 U4 moved the line into the gear's checkbox). V and the checkbox call it, so they stay in step. */
   showLoadNumbers(on: boolean): void;
-  /** Shows or hides the HUD's Tips button (084 T3): on only for a stage whose file has a tips box. */
-  showTipsButton(on: boolean): void;
   /** The frames per second for the "Show frame rate" readout (084 F3). Drawn only while the option is on; main.ts calls it twice a second. */
   setFrameRate(fps: number): void;
   /**
@@ -159,21 +161,7 @@ export interface UI {
   focusParts(on: boolean): void;
 }
 
-/** Styles for the HUD's line that names the load-numbers key (ticket 081 V4). */
-const LOAD_KEY_STYLE_ID = "ui-loadkey-style";
-const LOAD_KEY_CSS = `
-#ui .load-key { margin: 0; font-size: 13px; color: var(--ink-dim); pointer-events: none; }
-`;
-
-function ensureLoadKeyStyle(): void {
-  if (document.getElementById(LOAD_KEY_STYLE_ID)) return;
-  const style = el("style");
-  style.id = LOAD_KEY_STYLE_ID;
-  style.textContent = LOAD_KEY_CSS;
-  document.head.append(style);
-}
-
-/** Styles for the "Priests want lit" entries (ticket 024 B): focusable, and picked out with the focus colour. */
+/** Styles for the Goal entries (ticket 024 B): focusable, and picked out with the focus colour. */
 const TARGETS_STYLE_ID = "ui-targets-style";
 const TARGETS_CSS = `
 #ui .targets .target { pointer-events: auto; border-radius: 4px; }
@@ -283,8 +271,10 @@ const SOUND_STYLE_ID = "ui-sound-style";
 const SOUND_CSS = `
 #ui .action { position: relative; display: inline-flex; align-items: center; gap: 6px; }
 #ui .action-icon { display: block; width: 18px; height: 18px; flex: none; }
-#ui .action-log { margin-left: 12px; }
-#ui .action-tips[hidden] { display: none; }
+.leave-row { display: flex; gap: 6px; }
+#ui .leave-button { flex: 1; min-width: 0; margin: 0; padding: 6px 8px; font-size: 13px; border: 1px solid #2a3644; background: transparent; color: var(--ink); }
+#ui .leave-button:disabled { opacity: 0.5; }
+#ui .leave-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .sound-dock { position: absolute; right: 14px; bottom: 14px; box-sizing: border-box; width: 40px; height: 40px; color: var(--ink); background: #141b24; border: 0.5px solid #2a3644; border-radius: 10px; pointer-events: auto; }
 #ui .sound-dock .speaker { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); }
 .speaker .icon { display: block; width: 26px; height: 26px; }
@@ -314,7 +304,6 @@ const SOUND_CSS = `
 .perf-row-label { font-size: 12px; }
 @media (max-width: 600px) {
   #ui .action { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; }
-  #ui .action-tips::before { content: "?"; font-weight: 600; }
   #ui .action-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 }
 `;
@@ -358,6 +347,15 @@ interface SoundControls {
   isOpen(): boolean;
   /** True while "Show frame rate" and "Show details" are both on: the two-line readout is wanted. */
   detailsShown(): boolean;
+  /** Ticks or unticks "Show load numbers (V)" (093 U4). */
+  setLoadNumbers(on: boolean): void;
+}
+
+/** The gear's Stage Select and Quit (093 U2): whether they may act now, and what they do. */
+interface LeaveControls {
+  allowed(): boolean;
+  onStageSelect(): void;
+  onQuit(): void;
 }
 
 /** Pointer and key listeners on the document for the sound popover, removed when the map is switched. */
@@ -375,6 +373,9 @@ function mountSound(
   frameReadout: HTMLElement,
   renderTest: { start: RenderTest; onChange(test: RenderTest): void } | undefined,
   moon: UIDeps["moon"],
+  tipsSetting: UIDeps["tips"],
+  loadSetting: UIDeps["loadNumbers"],
+  leave: LeaveControls,
 ): SoundControls {
   ensureSoundStyle();
   const dock = el("div", "sound-dock");
@@ -421,6 +422,24 @@ function mountSound(
 
   popover.append(toggle, volume);
   if (moon) popover.append(brightness);
+
+  // "Show Tips/Tutorials" (093 U3): under Brightness and above Graphics, drawn only when main.ts gives the saved choice. Its tick is the text.
+  const tipsToggle = el("label", "frame-toggle tips-toggle");
+  const tipsBox = el("input");
+  tipsBox.type = "checkbox";
+  tipsBox.checked = tipsSetting?.on ?? true;
+  tipsToggle.append(tipsBox, " Show Tips/Tutorials");
+  tipsBox.addEventListener("change", () => tipsSetting?.onChange(tipsBox.checked));
+  if (tipsSetting) popover.append(tipsToggle);
+
+  // "Show load numbers (V)" (093 U4): under "Show Tips/Tutorials". V and this box do the same thing; the box is ticked while the numbers are on.
+  const loadToggle = el("label", "frame-toggle load-toggle");
+  const loadBox = el("input");
+  loadBox.type = "checkbox";
+  loadBox.checked = loadSetting?.on ?? true;
+  loadToggle.append(loadBox, " Show load numbers (V)");
+  loadBox.addEventListener("change", () => loadSetting?.onChange(loadBox.checked));
+  if (loadSetting) popover.append(loadToggle);
 
   // The Graphics row (084 F3): Auto, Fast and High. The pressed one has a heavier border and bold text, as well as aria-pressed.
   // The row is drawn only when main.ts gives the page's tier. Then the frame-rate option, off by default.
@@ -499,7 +518,23 @@ function mountSound(
   });
   frameReadout.hidden = !frameBox.checked;
   if (graphics) popover.append(graphicsRow);
-  popover.append(frameToggle, detailsToggle, testGroup);
+  // Stage Select and Quit (093 U2) at the bottom of the popover. Both are greyed, with a title that says why, during the Relight.
+  const leaveRow = el("div", "leave-row");
+  leaveRow.setAttribute("role", "group");
+  leaveRow.setAttribute("aria-label", "Leave the stage");
+  const stageSelectButton = el("button", "leave-button", "Stage Select");
+  stageSelectButton.type = "button";
+  const quitButton = el("button", "leave-button", "Quit");
+  quitButton.type = "button";
+  stageSelectButton.addEventListener("click", () => {
+    if (leave.allowed()) leave.onStageSelect();
+  });
+  quitButton.addEventListener("click", () => {
+    if (leave.allowed()) leave.onQuit();
+  });
+  leaveRow.append(stageSelectButton, quitButton);
+
+  popover.append(frameToggle, detailsToggle, testGroup, leaveRow);
   dock.append(speaker, popover);
 
   /** Both boxes on: the rows show and the test is live. */
@@ -627,6 +662,12 @@ function mountSound(
     }
     detailsToggle.hidden = !frameBox.checked;
     testGroup.hidden = !testShown() || !renderTest;
+    const allowed = leave.allowed();
+    for (const button of [stageSelectButton, quitButton]) {
+      button.disabled = !allowed;
+      if (allowed) button.removeAttribute("title");
+      else button.title = "Wait for the Relight";
+    }
     for (const option of cityButtons) {
       const on = option.value === test.city;
       setAttr(option.node, "aria-pressed", String(on));
@@ -639,7 +680,16 @@ function mountSound(
     }
   }
   render();
-  return { dock, popover, render, isOpen: () => open, detailsShown: testShown };
+  return {
+    dock,
+    popover,
+    render,
+    isOpen: () => open,
+    detailsShown: testShown,
+    setLoadNumbers(on: boolean): void {
+      loadBox.checked = on;
+    },
+  };
 }
 
 interface Notice {
@@ -668,32 +718,10 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   root.textContent = "";
   root.classList.add("ui");
 
-  // ---- top left: map picker, capacity, targets ----
+  // ---- top left: capacity, targets ----
   const hudLeft = el("div", "hud hud-left");
-
-  const pickerLabel = el("label", "picker", "Map ");
-  const picker = el("select");
-  picker.id = "map-picker";
-  // Ticket 086: a stage the gate has not reached is a disabled option, labelled "· locked". Without isOpen every entry is open.
-  const pickerOptions: { map: UIDeps["puzzles"][number]; option: HTMLOptionElement }[] = [];
-  for (const map of deps.puzzles) {
-    const option = el("option");
-    option.value = map.id;
-    pickerOptions.push({ map, option });
-    picker.append(option);
-  }
-  const paintPicker = (): void => {
-    for (const { map, option } of pickerOptions) {
-      const open = deps.isOpen?.(map.id) ?? true;
-      option.textContent = mapLabel(map, open);
-      option.disabled = !open;
-      option.selected = map.id === deps.current;
-    }
-  };
-  paintPicker();
-  picker.addEventListener("change", () => deps.onPick(picker.value));
-  pickerLabel.htmlFor = picker.id;
-  pickerLabel.append(picker);
+  // The win splash's state, read by the Stage Select and Quit row (093 U2). Declared here, before the gear is mounted, because the row reads it.
+  let win: WinSplash | null = null;
 
   // One readout box per feed on a multi-feed map; the one-feed map gets one box, as in 014.
   const capacityEl = el("div");
@@ -702,7 +730,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   capacityEl.style.gap = "6px";
   const batteryEl = el("div", "readout battery");
   batteryEl.hidden = true;
-  const targetsHeading = el("h2", "label", "Priests want lit");
+  const targetsHeading = el("h2", "label", "Goal");
   const targetsEl = el("ul", "targets");
   targetsEl.setAttribute("aria-labelledby", "targets-heading");
   targetsHeading.id = "targets-heading";
@@ -711,20 +739,18 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   let highlighted: string | null = null;
   let targetItems: { id: string; node: HTMLLIElement }[] = [];
 
-  // The load-numbers key's line (ticket 081 V4): the numbers are on when the map opens, and the line says when they are off.
-  const loadKeyEl = el("p", "load-key", loadKeyText(true));
-  ensureLoadKeyStyle();
+  // The power sources' heading (093 U4, item 9): over the capacity and battery readouts, on every stage.
+  const powerHeading = el("h2", "label", "Power Sources");
 
-  hudLeft.append(pickerLabel, loadKeyEl, capacityEl, batteryEl, targetsHeading, targetsEl);
+  hudLeft.append(powerHeading, capacityEl, batteryEl, targetsHeading, targetsEl);
 
-  // ---- top right: Undo, Reset and Download log, three separate buttons (ticket 030) ----
+  // ---- top right: Undo and Reset, two separate buttons (ticket 030) ----
   const hudRight = el("div", "hud hud-right");
 
   const controls = el("div", "controls");
-  const actionHandlers: Record<"undo" | "reset" | "log", () => void> = {
+  const actionHandlers: Record<"undo" | "reset", () => void> = {
     undo: () => deps.play.undo(),
     reset: () => deps.play.reset(),
-    log: () => downloadLog(),
   };
   for (const action of CONTROL_ACTIONS) {
     const button = el("button", `action action-${action.id}`);
@@ -734,14 +760,6 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     button.addEventListener("click", actionHandlers[action.id]);
     controls.append(button);
   }
-  // The Tips button (084 T3): hidden unless the stage has a tips box (showTipsButton). Its label stays for screen readers at every width.
-  const tipsButton = el("button", "action action-tips", undefined);
-  tipsButton.type = "button";
-  tipsButton.title = "Tips";
-  tipsButton.hidden = true;
-  tipsButton.append(el("span", "action-label", "Tips"));
-  tipsButton.addEventListener("click", () => deps.onTips?.());
-  controls.append(tipsButton);
   hudRight.append(controls);
 
   // ---- bottom left: parts on hand (ticket 021). Not a .hud column, so the top inset ignores it. ----
@@ -763,7 +781,22 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   frameReadout.setAttribute("aria-hidden", "true");
   frameReadout.hidden = true;
   const sound = deps.audio
-    ? mountSound(deps.audio, () => !splashEl.hidden, deps.graphics, frameReadout, deps.onRenderTest ? { start: deps.renderTest ?? RENDER_TEST_OFF, onChange: deps.onRenderTest } : undefined, deps.moon)
+    ? mountSound(
+        deps.audio,
+        () => !splashEl.hidden,
+        deps.graphics,
+        frameReadout,
+        deps.onRenderTest ? { start: deps.renderTest ?? RENDER_TEST_OFF, onChange: deps.onRenderTest } : undefined,
+        deps.moon,
+        deps.tips,
+        deps.loadNumbers,
+        {
+          // Stage Select and Quit (093 U2): not during the Relight, until the win splash shows (canLeave).
+          allowed: () => canLeave(deps.play.view().relightT !== null, win !== null),
+          onStageSelect: () => deps.onStageSelect(),
+          onQuit: () => deps.onQuit(),
+        },
+      )
     : null;
 
   // ---- bottom: prompt; top centre: banner ----
@@ -804,7 +837,6 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   splashActions.append(nextButton, replayButton);
   splashEl.append(splashHeading, splashLine, splashActions, splashDone);
 
-  let win: WinSplash | null = null;
   let splashTop = -1;
 
   const onSplashKey = (event: KeyboardEvent): void => {
@@ -862,16 +894,6 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     );
     setProp(promptEl.style, "left", `${spot.left}px`);
     setProp(promptEl.style, "top", `${spot.top}px`);
-  }
-
-  function downloadLog(): void {
-    const blob = new Blob([deps.play.exportLog()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = el("a");
-    link.href = url;
-    link.download = `${deps.current.replace(/[\\/]/g, "-")}-log.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
   // null until the first build: an empty list's change key is "", and the first frame still needs its write (ticket 021).
@@ -1070,11 +1092,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   }
 
   function showLoadNumbers(on: boolean): void {
-    setText(loadKeyEl, loadKeyText(on));
-  }
-
-  function showTipsButton(on: boolean): void {
-    tipsButton.hidden = !on;
+    sound?.setLoadNumbers(on);
   }
 
   // The readout shows the plain fps, or (090 D2) the two detailed lines while "Show details" is on and main.ts has handed over the numbers.
@@ -1125,12 +1143,10 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     hideWin,
     highlight,
     showLoadNumbers,
-    showTipsButton,
     setFrameRate,
     setFrameDetails,
     detailsShown,
     partsAnchor,
     focusParts,
-    refreshPicker: paintPicker,
   };
 }

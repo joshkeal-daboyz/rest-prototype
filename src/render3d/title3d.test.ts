@@ -6,7 +6,7 @@ import { loadCityView } from "./cityview";
 import { plan3dGroups } from "./plan3d";
 import { TILE_M } from "./tilecity";
 import { buildingHeights } from "./windows";
-import { TITLE_VIEW, moonAt, nearTurn, projectPoint, skyOnly, splashTurn, titlePoses, titleTarget, titleTurn, titleWindow, windowedPlan } from "./title3d";
+import { TITLE_VIEW, moonAt, projectPoint, titleCamera, titlePoses, titleTarget, titleTurn, titleWindow, windowedPlan } from "./title3d";
 
 // Stage 01 on the default city (6 x 6 seed 1, one-way on): the one whole-city fixture of this file.
 const view = loadCityView(loadCityPuzzle(JSON.parse(readFileSync("puzzles/city/s01-first-light.city.json", "utf8"))), () => sharedCity(DEFAULT, "clean"));
@@ -15,7 +15,7 @@ const win = titleWindow(view.plan, target.building);
 const wplan = windowedPlan(view.plan, win);
 
 describe("the title backdrop (081 T1)", () => {
-  it("title pose: the building on the right third, the moon in the upper half, the left third's top and bottom fifths clear of the drawn blocks; splash pose: no ground in view", () => {
+  it("title pose: the building on the right third, the moon in the upper half, the left third's top and bottom fifths clear of the drawn blocks; the splash's moon is the title's", () => {
     const poses = titlePoses(view.plan, target.building);
     const heights = buildingHeights(view.plan);
     const roofY = heights.get(target.building)!.height_m;
@@ -43,10 +43,17 @@ describe("the title backdrop (081 T1)", () => {
         }
       }
     }
-    // A long splash's accumulated turn eases the short way into the title's, never through more than half a turn.
-    for (const t of [0, 3, 100, 250, 1000]) expect(Math.abs(nearTurn(splashTurn(t), titleTurn(0)) - titleTurn(0))).toBeLessThanOrEqual(180);
-    expect(skyOnly(poses.splash)).toBe(true);
-    expect(skyOnly(poses.title)).toBe(false);
+    // The splash's moon is where the title's is, at every moment of a sway and at both aspects (093 R1).
+    for (const aspect of [1287 / 1178, 16 / 9]) {
+      for (let t = 0; t <= TITLE_VIEW.sway_period_s; t += 1) {
+        const a = titleCamera(poses, "splash", t);
+        const b = titleCamera(poses, "title", t);
+        const ma = projectPoint(a.pose, aspect, moonAt(a.turn_deg), true)!;
+        const mb = projectPoint(b.pose, aspect, moonAt(b.turn_deg), true)!;
+        expect(Math.abs(ma.x - mb.x), `moon x at t=${t}`).toBeLessThan(0.005);
+        expect(Math.abs(ma.y - mb.y), `moon y at t=${t}`).toBeLessThan(0.005);
+      }
+    }
   });
 
   it("only the window is built: no piece outside the 3 x 3 blocks is in any group", () => {

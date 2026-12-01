@@ -20,17 +20,17 @@ import { planRelight } from "./render3d/relightplan";
 import { attachPan, createMapPlay, type MapPlay } from "./play";
 import { createAudio } from "./audio";
 import { mountUI, restoreAudio, type UI } from "./ui";
-import { brownoutNotices, nextMap, noticeFor, placeHighlight, splashDue, stagesGated, startScreen } from "./ui/logic";
+import { brownoutNotices, canLeave, nextMap, noticeFor, placeHighlight, splashDue, stagesGated, startScreen } from "./ui/logic";
 import { clearProgress, loadProgress, openStages, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
 import { mountScreens, type Screens } from "./ui/screens";
 import { measureBlockers, type Rect as BlockRect } from "./ui/blockers";
-import { createGuideRun, loadSeen, mountCallout, mountTipsBox, PARTS_ANCHOR_ID, saveSeen, type CalloutAnchor, type CalloutHost, type GuideRun, type TipsHost } from "./ui/onboarding";
+import { createGuideRun, firstPlayOrder, loadSeen, mountCallout, mountTipsBox, PARTS_ANCHOR_ID, saveSeen, type CalloutAnchor, type CalloutHost, type GuideRun, type TipsHost } from "./ui/onboarding";
 import { collectCityMaps, type CityMapEntry } from "./ui/maps";
 import { assetGalleryRequested } from "./ui/assetgallerylogic";
 import { pageView } from "./ui/view3d";
 import { relightCues } from "./ui/relightcues";
 import { isLoadKey, previewFor, previewKey } from "./ui/preview";
-import { frameDue, frameRate, medianMs, readMoonBrightness, readQuality } from "./ui/quality";
+import { frameDue, frameRate, medianMs, readMoonBrightness, readQuality, readTipsShown, writeTipsShown } from "./ui/quality";
 
 /** This browser's localStorage, or null where the browser refuses it (ticket 081 T3). */
 function browserStorage(): Storage | null {
@@ -135,7 +135,7 @@ if (entries.length === 0) {
     hidden: readonly string[];
     /** The lamp whose place and list entry are picked out (ticket 024 B), or null. */
     highlight: () => string | null;
-    /** The picker key (the id, or `locked/<id>`) and the display name, for the win splash. */
+    /** The stage key (the id, or `locked/<id>`) and the display name, for the win splash. */
     key: string;
     name: string;
     /** True from the frame the Relight started until play reports it gone (a reset). */
@@ -164,6 +164,8 @@ if (entries.length === 0) {
   let renderTest: RenderTest = { ...RENDER_TEST_OFF };
   // The night brightness (ticket 092): read once at start, before the title or any view is made. The Brightness row changes it live (onChange below).
   let moonPercent: MoonPercent = readMoonBrightness(browserStorage());
+  // "Show Tips/Tutorials" (093 U3): read once at start, on by default. Unticking it in the gear changes it live (onChange in open()).
+  let tipsShown: boolean = readTipsShown(browserStorage());
   // The last 60 frame callbacks' wall time (ms), for the detailed readout's "script" figure (090 D2).
   const scriptTimes: number[] = [];
 
@@ -228,7 +230,7 @@ if (entries.length === 0) {
     // The open map's lamp node ids (ticket 026 B): a hit on one of these highlights that lamp, street lights included.
     const lampIds = new Set(puzzle.nodes.filter((n) => n.type === "lamp" && !hiddenIds.has(n.id)).map((n) => n.id));
 
-    // The list-to-map link (ticket 024 B, 026 B). A "Priests want lit" entry (hover or focus) and the pointer over a
+    // The list-to-map link (ticket 024 B, 026 B). A Goal entry (hover or focus) and the pointer over a
     // lamp or its place both pick out one lamp; the last one to happen wins. Any other circuit element picks out none.
     let highlighted: string | null = null;
     const setHighlight = (lampId: string | null): void => {
@@ -252,13 +254,13 @@ if (entries.length === 0) {
       entry.city.priority,
       entry.city.nodes.filter((n) => n.type === "lamp").map((n) => n.id),
     );
-    // The tips box (084 T3). Made after mountUI (which clears the ui root); the HUD's Tips button reaches it through `tips`.
+    // The tips box (084 T3). Made after mountUI (which clears the ui root); the gear's Show Tips/Tutorials setting reaches it through `tips`.
     let tips: TipsHost | null = null;
+    // The load numbers (ticket 081 V4, 093 U4): on when the map opens, and V or the gear's box shows and hides them for this open only (not saved).
+    let numbersOn = true;
     const ui = mountUI(uiRoot as HTMLElement, {
       grid,
       play,
-      puzzles,
-      current: id,
       names,
       feeds,
       audio,
@@ -270,7 +272,29 @@ if (entries.length === 0) {
         renderTest = next;
         renderTestOf(renderer)?.setRenderTest(next);
       },
-      onTips: () => tips?.dispatch({ kind: "reopen" }),
+      // "Show Tips/Tutorials" (093 U3): saved here; unticking closes the box and ends the guide, ticking reopens the box (tipsBox refuses it in the Relight).
+      tips: {
+        on: tipsShown,
+        onChange: (on) => {
+          tipsShown = on;
+          writeTipsShown(storage, on);
+          if (on) {
+            tips?.dispatch({ kind: "reopen" });
+            return;
+          }
+          tips?.dispatch({ kind: "got-it" });
+          guide.skip();
+          callout.dismiss();
+        },
+      },
+      // "Show load numbers (V)" (093 U4): the box does what V does.
+      loadNumbers: {
+        on: numbersOn,
+        onChange: (on) => {
+          numbersOn = on;
+          drawNumbers();
+        },
+      },
       // The Brightness row (ticket 092 U2): a new setting reaches the city view at once, with no reload.
       moon: {
         percent: moonPercent,
@@ -280,35 +304,29 @@ if (entries.length === 0) {
         },
       },
       onHighlight: (lampId) => setHighlight(lampId),
-      // A "Priests want lit" entry was clicked or Entered (ticket 027 C): bring that lamp to the centre.
+      // A Goal entry was clicked or Entered (ticket 027 C): bring that lamp to the centre.
       onShow: (lampId) => {
         renderer.centreOn(lampId);
       },
-      // Ticket 086: on a gated page a closed stage is refused, and the dropdown goes back to the current stage.
-      ...(gated ? { isOpen: isOpenNow } : {}),
-      onPick: (next) => {
-        if (!isOpenNow(next)) {
-          session?.ui.refreshPicker();
-          return;
-        }
-        history.replaceState(null, "", urlFor(next));
-        open(next);
-      },
+      // Stage Select and Quit (093 U2): the gear's row takes the page to the main menu or the goodbye line.
+      onStageSelect: () => leaveStage("menu"),
+      onQuit: () => leaveStage("exit"),
     });
     // The HUD and the parts panel exist only after mountUI, so measure again now that they are in place.
     renderer.setInsets({ top: hudTopInset(), bottom: bottomInset() });
-    // 084 T3: a stage with a tips box gets the Tips button, and the box opens now unless the stage was won before (Until won). The box goes first:
-    // the guide and the callouts wait while it is open.
-    ui.showTipsButton(entry.city.tips !== undefined);
+    // 084 T3: a stage with a tips box has one, and the box opens now unless the stage was won before (Until won), or the setting is off (093 U3).
+    // The box goes first: the guide and the callouts wait while it is open. The box is mounted closed either way, so ticking the setting can open it.
     tips = entry.city.tips ? mountTipsBox(uiRoot as HTMLElement, entry.city.tips, drawTipIcon, tipIconWidth) : null;
-    tips?.dispatch({ kind: "start", won: progress.has(id) });
+    // The order a first play runs in (084 T3, 093 U3): with the setting off it is empty, so nothing starts.
+    const playOrder = firstPlayOrder(entry.city.tips !== undefined, (entry.city.guide ?? []).length > 0, progress.has(id), tipsShown);
+    if (playOrder.includes("tips")) tips?.dispatch({ kind: "start", won: progress.has(id) });
 
     // First-time callouts (084 C) and the guided start (084 D2). The bubble is mounted after mountUI, which clears the ui root. A thrown breaker or switch
     // (not a timer's flip or a spring's return) or a repair marks the shown callout seen; so does its "Got it". The guide takes the same bubble, one step at
     // a time, on a stage with no win yet; Reset starts it again at step 1 and Undo does not.
     const symbols = symbolsOf(renderer);
     const guideSteps = entry.city.guide ?? [];
-    const guideEligible = (): boolean => guideSteps.length > 0 && !progress.has(id);
+    const guideEligible = (): boolean => tipsShown && guideSteps.length > 0 && !progress.has(id);
     const guide = createGuideRun({
       steps: guideSteps,
       markSeen: (kinds) => {
@@ -353,7 +371,6 @@ if (entries.length === 0) {
     // The load preview (ticket 081 V4). `known` is the faults the player has read in this play: Reset clears it, Undo keeps it (V-Q6). The numbers are on when the map opens;
     // V hides and shows them for this open only (not saved). Hidden, the renderer gets null; the fuse and feed labels are the renderer's own and stay.
     let known: ReadonlySet<string> = new Set();
-    let numbersOn = true;
     let current: LoadPreview | null = null;
     let shownFor: { state: GridState; relighting: boolean } | null = null;
     // The key of the state the numbers were computed for: a state that differs only by time (no flip, no move) keeps them (ticket 081 TB1b3).
@@ -469,10 +486,10 @@ if (entries.length === 0) {
   }
 
   /**
-   * The splash, the title and the stage select (ticket 081 T3), on the title backdrop of stage 01 (T1). Returns false when stage 01 is
+   * The splash and the main menu (ticket 081 T3, 093 U1), on the title backdrop of stage 01 (T1). `start` picks the screen the screens open on. Returns false when stage 01 is
    * not there or its view will not load, so the page opens its first puzzle as it did before.
    */
-  function startScreens(m: typeof import("./render3d")): boolean {
+  function startScreens(m: typeof import("./render3d"), start: "splash" | "menu" | "exit" = "splash"): boolean {
     const stageOne = entries.find((e) => !e.locked && stageNumber(e.key) === 1);
     if (!stageOne) return false;
     let view: CityPuzzleView;
@@ -488,6 +505,7 @@ if (entries.length === 0) {
       root: screensRoot as HTMLElement,
       canvas: canvas as HTMLCanvasElement,
       backdrop,
+      start,
       stages: () => stageList(puzzles, progress),
       onPlay: (id) => playStage(id),
       onClear: () => {
@@ -509,7 +527,22 @@ if (entries.length === 0) {
     open(id);
   }
 
-  /** The win splash for the session's map: its clock and moves, and Next on the picker's order (the same path as picking). */
+  /**
+   * Stage Select or Quit from the gear (093 U2): the play is detached and the screens open on the main menu (`menu`) or the goodbye
+   * line (`exit`), with no splash. Refused from the Relight's start until the win splash shows (canLeave), as the gear's buttons are.
+   */
+  function leaveStage(start: "menu" | "exit"): void {
+    const s = session;
+    if (s && !canLeave(s.relightStarted, s.winShown)) return;
+    if (!r3d || screens) return;
+    const key = s?.key;
+    s?.detach();
+    session = null;
+    // If stage 01 is missing the screens cannot open: the stage is played again instead, as it was.
+    if (!startScreens(r3d, start) && key) open(key);
+  }
+
+  /** The win splash for the session's map: its clock and moves, and Next on the stage order. */
   function showWin(s: Session, seconds: number, moves: number): void {
     const next = nextMap(puzzles, s.key);
     s.ui.showWin({
@@ -606,8 +639,6 @@ if (entries.length === 0) {
         if (stageNumber(s.key) !== null) {
           progress = recordWin(progress, s.key, state.actions, view.elapsed, todayIso());
           saveProgress(storage, progress);
-          // Ticket 086: the win opens the next stage in the Map dropdown at once.
-          s.ui.refreshPicker();
         }
         const cues = relightCues(planRelight(s.puzzle, state), s.puzzle.nodes.map((n) => n.id), s.hidden);
         s.relightDuration = cues.duration;
@@ -645,7 +676,7 @@ if (entries.length === 0) {
       // While the tips box is open (084 T3) the callouts wait and nothing is focused on the map; the box's room is a blocker below.
       const focus = s.callout.update({
         anchors: calloutAnchors,
-        blocked: relighting || tipsOpen || guideView !== null,
+        blocked: relighting || tipsOpen || guideView !== null || !tipsShown,
         avoid: s.hudBlockers,
         guide: guideShown,
       });

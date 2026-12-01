@@ -167,7 +167,7 @@ export function targetRows(
   });
 }
 
-/** A "Priests want lit" list longer than this lays out in two columns (ticket 027 C). */
+/** A Goal list longer than this lays out in two columns (ticket 027 C). */
 export const MANY_TARGETS = 6;
 
 /** True when the list has more entries than fit one column (ticket 027 C): the `.targets` element gets class `many`. */
@@ -321,11 +321,11 @@ export function batteryCountdown(state: {
 }
 
 /**
- * Map picker label; locked maps are marked in words. `open` false (ticket 086, a stage the gate has not reached) adds ` · locked`.
+ * Whether the player may leave the play for the screens (Stage Select and Quit, 093 U2). Not while the Relight runs: it cannot be
+ * interrupted. Allowed before the Relight starts, on the win splash, and after a Reset (which takes the Relight back).
  */
-export function mapLabel(map: { name: string; locked: boolean }, open = true): string {
-  if (map.locked) return `${map.name} (locked)`;
-  return open ? map.name : `${map.name} · locked`;
+export function canLeave(relightStarted: boolean, winShown: boolean): boolean {
+  return !relightStarted || winShown;
 }
 
 /**
@@ -514,29 +514,12 @@ export function splashDue(relightT: number | null, duration: number): boolean {
   return relightT !== null && relightT >= duration + WIN_SPLASH_DELAY;
 }
 
-// ---- title menu keys (ticket 081 T2) ----
-
-/**
- * The title's menu step: Up and Down move the index and wrap at either end, Enter chooses the item at the index.
- * Any other key leaves the index alone and chooses nothing. With no items (`count` 0) the index stays at 0.
- */
-export function menuStep(index: number, count: number, key: string): { index: number; choose: boolean } {
-  if (count <= 0) return { index: 0, choose: false };
-  const at = Math.min(Math.max(0, index), count - 1);
-  if (key === "ArrowDown") return { index: (at + 1) % count, choose: false };
-  if (key === "ArrowUp") return { index: (at + count - 1) % count, choose: false };
-  if (key === "Enter") return { index: at, choose: true };
-  return { index: at, choose: false };
-}
-
 // ---- the screens (ticket 081 T3) ----
 
 /** The splash's word (T3 criterion 1). */
 export const SPLASH_WORD = "Uronacid";
 /** The title's name (T-Q1). */
 export const TITLE_NAME = "Rest: Circuits";
-/** The title's items, in order. Their keys are `menuStep`'s. */
-export const TITLE_ITEMS = ["start", "exit"] as const;
 /** The exit screen's line (T-Q2). */
 export const EXIT_LINE = "Rest: Circuits is closed. You can close this tab.";
 /** The splash holds `hold_s`, then fades out over `fade_s` once the backdrop's models are in (T3 criterion 1). */

@@ -7,9 +7,12 @@ import {
   graphicsOptions,
   readMoonBrightness,
   readQuality,
+  readTipsShown,
   sliderToMoon,
+  TIPS_STORAGE_KEY,
   writeMoonBrightness,
   writeQuality,
+  writeTipsShown,
   type QualityStorage,
 } from "./quality";
 
@@ -116,5 +119,20 @@ describe("the night brightness setting (092 U1)", () => {
     expect(sliderToMoon("50")).toBe(100);
     expect(sliderToMoon("x")).toBeNull();
     expect(sliderToMoon("")).toBeNull();
+  });
+});
+
+describe("the Show Tips/Tutorials setting (093 U3)", () => {
+  it("reads on when absent, junk or refused, reads off only after a saved off, and saves on and off", () => {
+    const s = fakeStorage();
+    expect(readTipsShown(s)).toBe(true);
+    s.map.set(TIPS_STORAGE_KEY, "maybe");
+    expect(readTipsShown(s)).toBe(true);
+    expect(readTipsShown(fakeStorage(true))).toBe(true);
+    expect(writeTipsShown(s, false)).toBe(true);
+    expect(readTipsShown(s)).toBe(false);
+    expect(writeTipsShown(s, true)).toBe(true);
+    expect(readTipsShown(s)).toBe(true);
+    expect(writeTipsShown(fakeStorage(true), false)).toBe(false);
   });
 });
