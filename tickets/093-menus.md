@@ -1,7 +1,7 @@
 # 093 · The main menu is the stage list, the settings gear takes Stage Select, Quit and Tips, and the HUD is tidied
 
 owner: renderer (R1), ui (U1, U2, U3, U4; each includes `src/main.ts` and `index.html`)
-status: approved. G1: Josh, 1 Dec 2026, on a card: "Approve (Recommended)" (after an earlier "Not now"). Q1 to Q7 are answered (below).
+status: done. Merged by PR #190 on 1 Dec 2026 (Josh, on a card: "Merge"). G1: Josh, 1 Dec 2026, on a card: "Approve (Recommended)" (after an earlier "Not now"). Q1 to Q7 are answered (below).
 branch: ticket/093-menus (one PR; sections built in order R1, U1, U2, U3, U4; see "Sections and PRs")
 
 ## Josh's words (1 Dec 2026, in chat, with two screenshots)

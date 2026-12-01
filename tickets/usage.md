@@ -521,3 +521,8 @@ Real numbers for the GDD's budget (its prototype projection: Grid Simulator 150K
 | 086 | ui | haiku (agent default) | 63,036 total (subagent total; the input/output split is not available) | - | - | Build ticket 086 locked levels |
 | 084 L | code-reviewer | opus (agent default) | 49,525 total (subagent total; the input/output split is not available) | - | - | Review 084 L scenery lamps |
 | 086 | code-reviewer | opus (agent default) | 45,655 total (subagent total; the input/output split is not available) | - | - | Review ticket 086 |
+| 093 | lead-architect | opus (agent default) | 132,051 total (subagent total; the input/output split is not available) | - | - | Cut ticket 093 menus, items 1 to 10, answers and rules coverage (resumed by message) |
+| 093 R1 | renderer | sonnet (agent default) | 58,846 total (subagent total; the input/output split is not available) | - | - | Build 093 R1 splash moon |
+| 093 U1-U4 | ui | haiku (agent default) | 208,818 total (subagent total; the input/output split is not available) | - | - | Build 093 U1 to U4 menus, gear, tips, HUD |
+| 093 | code-reviewer | opus (agent default) | 89,176 total (subagent total; the input/output split is not available) | - | - | Review 093 menus |
+| 093 | branch-cleaner | (agent default) | 21,559 total (subagent total; the input/output split is not available) | - | - | Cleanup after #190 |
