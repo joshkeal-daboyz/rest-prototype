@@ -4,7 +4,7 @@ import type { BatteryReadout, FeedReadout, SoundView } from "../core";
 import { FakeContext, asContext } from "./fakeContext";
 import type { FakeNode } from "./fakeContext";
 import { createAudio } from "./index";
-import { BATTERY_RUNOUT_HZ, BATTERY_WHINE_HZ, CHIME_SCALE, HUM_DB, dbToGain } from "./recipes";
+import { CHIME_SCALE, HUM_DB, dbToGain } from "./recipes";
 import { noteHz } from "./tuning";
 
 const flush = async (): Promise<void> => {
@@ -190,7 +190,7 @@ describe("sound reaches the graph", () => {
     expect(v.disconnected).toBe(true);
   });
 
-  it("layers: the hum rises with load, the whine follows charging, ducking follows the pop", async () => {
+  it("layers: the hum rises with load, ducking follows the pop", async () => {
     const s = setup();
     await s.unlock();
     const hum = s.fake.all("gain")[2] as FakeNode; // master, duck, hum
@@ -206,17 +206,16 @@ describe("sound reaches the graph", () => {
     expect(duck.gain.calls.at(-1)?.args[0]).toBeCloseTo(Math.pow(10, -12 / 20), 9);
   });
 
-  it("a held battery whine starts after the release thump and stops with battery:flat", async () => {
+  it("a charging battery, a release and a run-out make no oscillator or buffer source", async () => {
     const s = setup();
     await s.unlock();
+    const osc = s.fake.all("osc").length;
+    const buf = s.fake.all("buffersource").length;
+    s.audio.update(view({ batteries: [["bat", { charge: 2, capacity: 4, released: false, charging: true }]] }), 0.016);
     s.bus.emit("battery:released", { nodeId: "bat", charge: 4 });
-    const whine = s.fake.all("osc").find((n) => n.frequency.calls[0]?.args[0] === BATTERY_WHINE_HZ);
-    expect(whine?.starts[0]?.when).toBe(10.25);
-    expect(whine?.stops.length).toBe(0);
-    s.fake.currentTime = 12;
     s.bus.emit("battery:flat", { nodeId: "bat", stopped: false });
-    expect(whine?.stops.length).toBe(1);
-    expect(whine?.frequency.calls.at(-1)).toEqual({ op: "linearRamp", args: [BATTERY_RUNOUT_HZ, 12.4] });
+    expect(s.fake.all("osc").length).toBe(osc);
+    expect(s.fake.all("buffersource").length).toBe(buf);
   });
 });
 

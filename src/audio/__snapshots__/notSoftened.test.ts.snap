@@ -20,61 +20,6 @@ exports[`not softened (ticket 032) > batteryCutOff is exactly what 031 left 1`] 
 ]
 `;
 
-exports[`not softened (ticket 032) > batteryRelease is exactly what 031 left 1`] = `
-[
-  {
-    "at": 0,
-    "attack": 0.01,
-    "decay": 0,
-    "duration": 0.4,
-    "freq": 203.8768515392458,
-    "freqTo": 610.9402589451771,
-    "gainDb": -18,
-    "glide": "linear",
-    "glideTime": 0.25,
-    "kind": "osc",
-    "release": 0.15,
-    "sustain": 1,
-    "wave": "triangle",
-  },
-  {
-    "at": 0,
-    "attack": 0.02,
-    "decay": 0,
-    "duration": 0.2,
-    "filter": {
-      "freq": 2000,
-      "q": 0.7,
-      "type": "lowpass",
-    },
-    "freq": 0,
-    "gainDb": -26,
-    "kind": "noise",
-    "release": 0.15,
-    "sustain": 1,
-  },
-]
-`;
-
-exports[`not softened (ticket 032) > batteryWhine is exactly what 031 left 1`] = `
-{
-  "at": 0,
-  "attack": 0.05,
-  "decay": 0,
-  "duration": 1,
-  "freq": 1830.7522270528623,
-  "gainDb": -36,
-  "kind": "osc",
-  "lfo": {
-    "depth": 0.3,
-    "freq": 4,
-  },
-  "release": 0.05,
-  "sustain": 1,
-  "wave": "sine",
-}
-`;
-
 exports[`not softened (ticket 032) > breakerThrow is exactly what 031 left 1`] = `
 [
   [
@@ -210,9 +155,6 @@ exports[`not softened (ticket 032) > constants is exactly what 031 left 1`] = `
     108,
   ],
   "RELIGHT_TAIL": 1.5,
-  "WHINE_DB": -34,
-  "WHINE_HIGH_HZ": 1371.5145089005243,
-  "WHINE_LOW_HZ": 610.9402589451771,
 }
 `;
 

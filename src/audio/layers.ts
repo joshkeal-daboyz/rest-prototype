@@ -1,7 +1,7 @@
-/** Pure: the continuous layers (hum, flicker, charge whine) per frame from the SoundView. */
+/** Pure: the continuous layers (hum, flicker) per frame from the SoundView. */
 import type { BeatClock, SoundView } from "../core";
 import { mulberry32 } from "./noise";
-import { FLICKER_DB, HUM_DB, WHINE_DB, WHINE_HIGH_HZ, WHINE_LOW_HZ, dbToGain } from "./recipes";
+import { FLICKER_DB, HUM_DB, dbToGain } from "./recipes";
 
 export interface LayerState {
   /** Batteries seen at capacity on the previous frame. */
@@ -21,10 +21,6 @@ export interface Layers {
   flicker: number;
   /** True exactly when the hum is: some feed carries load. The beat sounds only then. */
   beatOn: boolean;
-  whineOn: boolean;
-  whineHz: number;
-  /** Linear gain of the whine (0 when off). */
-  whine: number;
   /** True on the one frame a battery's charge first reaches its capacity. */
   fullTick: boolean;
   /** True on a frame where some timed breaker's whole seconds left first read 3, 2 or 1 (the count-in). */
@@ -45,16 +41,9 @@ export function humFraction(feeds: SoundView["feeds"]): number {
 
 export function layersFor(view: SoundView, prev: LayerState): Layers {
   const f = humFraction(view.feeds);
-  let charging = false;
-  let ratio = 0;
   let tick = false;
   const full = new Set<string>();
   for (const [id, b] of view.batteries) {
-    const frac = b.capacity > 0 ? Math.min(Math.max(b.charge / b.capacity, 0), 1) : 0;
-    if (b.charging) {
-      charging = true;
-      if (frac > ratio) ratio = frac;
-    }
     if (b.capacity > 0 && b.charge >= b.capacity) {
       full.add(id);
       if (prev.seen && !prev.full.has(id)) tick = true;
@@ -75,9 +64,6 @@ export function layersFor(view: SoundView, prev: LayerState): Layers {
     hum,
     beatOn: hum > 0,
     flicker: view.brownout ? dbToGain(FLICKER_DB) : 0,
-    whineOn: charging,
-    whineHz: WHINE_LOW_HZ + (WHINE_HIGH_HZ - WHINE_LOW_HZ) * ratio,
-    whine: charging ? dbToGain(WHINE_DB) : 0,
     fullTick: tick,
     timerTick,
     next: { full, seen: true, secs },

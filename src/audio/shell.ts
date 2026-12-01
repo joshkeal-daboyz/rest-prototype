@@ -1,6 +1,6 @@
 /**
  * The thin Web Audio wrapper: builds the graph and plays what the pure core decided.
- * master -> compressor -> destination; cues -> master; hum/whine -> duck -> master.
+ * master -> compressor -> destination; cues -> master; hum -> duck -> master.
  */
 import { makeNoiseBuffer, noiseOffset } from "./noise";
 import {
@@ -10,7 +10,6 @@ import {
   beatThump,
   HUM_HZ,
   LAYER_RAMP,
-  WHINE_LOW_HZ,
   dbToGain,
   envelope,
 } from "./recipes";
@@ -53,11 +52,9 @@ export class Player {
   private readonly active = new Set<Handle>();
   private readonly held = new Map<string, { h: Handle; osc: OscLike }>();
   private readonly humGain: GainNodeLike;
-  private readonly whineGain: GainNodeLike;
-  private readonly whineOsc: OscLike;
   private readonly flickerGain: GainNodeLike;
   private readonly thump: Voice[] = beatThump();
-  private target = { hum: -1, whine: -1, flicker: -1, whineHz: -1, duck: 1 };
+  private target = { hum: -1, flicker: -1, duck: 1 };
 
   constructor(private readonly ctx: AudioContextLike, muted: boolean, volume: number) {
     const comp = ctx.createDynamicsCompressor();
@@ -91,16 +88,6 @@ export class Player {
       o.connect(lp);
       o.start();
     }
-
-    // Charge whine.
-    this.whineOsc = ctx.createOscillator();
-    this.whineOsc.type = "sine";
-    this.whineOsc.frequency.value = WHINE_LOW_HZ;
-    this.whineGain = ctx.createGain();
-    this.whineGain.gain.value = 0;
-    this.whineOsc.connect(this.whineGain);
-    this.whineGain.connect(this.duck);
-    this.whineOsc.start();
 
     // Flicker: sawtooth FLICKER_HZ -> bandpass 1.2 kHz -> tremolo (LFO 11 Hz, depth 0.6) -> envelope.
     const saw = ctx.createOscillator();
@@ -157,21 +144,16 @@ export class Player {
   setLayers(l: Layers, duckDb: number): void {
     const now = this.ctx.currentTime;
     const t = this.target;
-    const set = (p: ParamLike, to: number, key: "hum" | "whine", seconds: number) => {
+    const set = (p: ParamLike, to: number, key: "hum", seconds: number) => {
       if (Math.abs(t[key] - to) > 1e-6) {
         t[key] = to;
         ramp(p, to, now, seconds);
       }
     };
     set(this.humGain.gain, l.hum, "hum", LAYER_RAMP);
-    set(this.whineGain.gain, l.whine, "whine", LAYER_RAMP);
     if (Math.abs(t.flicker - l.flicker) > 1e-6) {
       ramp(this.flickerGain.gain, l.flicker, now, l.flicker > t.flicker ? FLICKER_ATTACK : FLICKER_RELEASE);
       t.flicker = l.flicker;
-    }
-    if (l.whineOn && Math.abs(t.whineHz - l.whineHz) > 0.5) {
-      t.whineHz = l.whineHz;
-      ramp(this.whineOsc.frequency, l.whineHz, now, LAYER_RAMP);
     }
     const duck = dbToGain(duckDb);
     if (Math.abs(t.duck - duck) > 1e-6) {
@@ -187,7 +169,7 @@ export class Player {
     for (const h of [...this.active]) this.kill(h, now);
     this.held.clear();
     this.setLayers(
-      { hum: 0, flicker: 0, beatOn: false, whineOn: false, whineHz: WHINE_LOW_HZ, whine: 0, fullTick: false, timerTick: false, next: { full: new Set(), seen: false, secs: new Map() } },
+      { hum: 0, flicker: 0, beatOn: false, fullTick: false, timerTick: false, next: { full: new Set(), seen: false, secs: new Map() } },
       0,
     );
   }

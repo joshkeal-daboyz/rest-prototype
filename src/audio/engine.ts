@@ -34,7 +34,6 @@ const SUBSCRIBED: readonly EventName[] = [
   "fuse:blown",
   "repair:completed",
   "grid:brownout",
-  "battery:released",
   "battery:flat",
   "play:click",
 ];
