@@ -79,7 +79,7 @@ export function mountScreens(deps: ScreensDeps): Screens {
   const quitButton = make("button", "select-quit", "Quit");
   quitButton.type = "button";
   row.append(playButton, clearButton, quitButton);
-  panel.append(make("h2", "select-head", "Stages"), stageLabel, select, row);
+  panel.append(stageLabel, select, row);
 
   const menu = make("div", "screen-menu");
   menu.append(name, panel);
