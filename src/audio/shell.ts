@@ -129,6 +129,11 @@ export class Player {
     lfo.start();
   }
 
+  /** The master gain node: the music joins here, beside (not under) the duck. */
+  get masterNode(): GainNodeLike {
+    return this.master;
+  }
+
   setMaster(muted: boolean, volume: number): void {
     ramp(this.master.gain, muted ? 0 : volume, this.ctx.currentTime, MUTE_RAMP);
   }

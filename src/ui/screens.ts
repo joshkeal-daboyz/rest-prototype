@@ -8,7 +8,8 @@
  */
 
 import type { TitleView } from "../render3d/titleview";
-import { EXIT_LINE, SPLASH, SPLASH_WORD, TITLE_NAME } from "./logic";
+import { MUSIC_CREDITS } from "../core";
+import { creditLines, EXIT_LINE, SPLASH, SPLASH_WORD, TITLE_NAME } from "./logic";
 import type { StageRow } from "./progress";
 
 export interface ScreensDeps {
@@ -81,8 +82,26 @@ export function mountScreens(deps: ScreensDeps): Screens {
   row.append(playButton, clearButton, quitButton);
   panel.append(stageLabel, select, row);
 
+  // The music credit (ticket 095 U): bottom right of the screen, small. Its links open in a new tab and do nothing else on the menu.
+  const credit = make("div", "menu-credit");
+  for (const pieces of creditLines(MUSIC_CREDITS)) {
+    const line = make("p", "menu-credit-line");
+    for (const piece of pieces) {
+      if (piece.href === undefined) {
+        line.append(piece.text);
+        continue;
+      }
+      const link = make("a", "", piece.text);
+      link.href = piece.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      line.append(link);
+    }
+    credit.append(line);
+  }
+
   const menu = make("div", "screen-menu");
-  menu.append(name, panel);
+  menu.append(name, panel, credit);
 
   const exitLine = make("p", "screen-exit", EXIT_LINE);
   root.replaceChildren(word, menu, exitLine);

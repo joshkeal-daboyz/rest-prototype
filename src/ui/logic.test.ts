@@ -16,12 +16,13 @@ import {
   isShowKey,
   MANY_TARGETS,
   placeHighlight,
+  creditLines,
   startScreen,
   targetRows,
   targetsAreMany,
   WIN_TEXT,
 } from "./logic";
-import { SOURCE_COLOURS, type FeedInfo } from "../core";
+import { MUSIC_CREDITS, SOURCE_COLOURS, type FeedInfo } from "../core";
 import type { LogEntry } from "../play";
 
 describe("batteryCountdown", () => {
@@ -325,5 +326,21 @@ describe("capacityRows swatches (088 B)", () => {
     const state = { load: 3, capacity: null, brownout: false, feeds: readouts };
     expect(capacityRows(state, feeds).map((row) => row.swatch)).toEqual([SOURCE_COLOURS[0].css, SOURCE_COLOURS[1].css]);
     expect(capacityRows(state, [feeds[0]!])[0]!.swatch).toBeUndefined();
+  });
+});
+
+describe("creditLines (ticket 095 U)", () => {
+  it("gives two lines with three links to the right pages, and no licence piece for Orbit", () => {
+    const lines = creditLines(MUSIC_CREDITS);
+    expect(lines.map((pieces) => pieces.map((p) => p.text).join(""))).toEqual([
+      'Music: "Ambient Space" by Noles, CC BY 4.0',
+      '"Orbit" by Florian Stracker',
+    ]);
+    const links = lines.flat().filter((p) => p.href !== undefined);
+    expect(links.map((p) => p.href)).toEqual([
+      "https://soundcloud.com/nolesound",
+      "https://creativecommons.org/licenses/by/4.0/",
+      "https://florianstracker.itch.io/orbit-free-ambient-video-game-music",
+    ]);
   });
 });

@@ -51,6 +51,12 @@ export interface SoundEngine extends AudioControl {
    * The two lists together are every lamp the Relight lights; a lamp is in one list or the other, never both.
    */
   relight(igniteAt: readonly number[], durationSeconds: number, sceneryAt?: readonly number[]): void;
+  /**
+   * The background music (ticket 095, `MUSIC` and `MUSIC_TRACKS` in src/core/music.ts). `true` starts the playlist with a fade-in, as soon as the audio
+   * is unlocked (the first pointerdown or keydown); before that it only remembers the wish. `false` fades it out and stops it. Calling it
+   * again with the same value does nothing. `attach`'s detach never touches the music. Safe without audio, like every method.
+   */
+  setMusic(on: boolean): void;
   // No levelDone(): the win splash makes no sound of its own (ticket 034; Josh: "The light chimes are enough.").
 }
 
