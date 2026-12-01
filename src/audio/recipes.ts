@@ -12,7 +12,6 @@ export const CUE_CEILING_DB = -8;
 // Continuous layers
 export const HUM_DB = -36;
 export const FLICKER_DB = -26;
-export const WHINE_DB = -34;
 /** Hum: A1 + A2 (the old 50 + 100 Hz mains hum, moved to the 432 grid). */
 export const HUM_HZ = [noteHz("A1"), noteHz("A2")] as const;
 /** The flicker saw stays in unison with the hum's upper oscillator. */
@@ -127,8 +126,6 @@ export function brownoutSag(): Voice[] {
 export function brownoutRecovery(): Voice[] {
   return [osc("triangle", noteHz("B2"), { freqTo: noteHz("B3"), glide: "linear", glideTime: 0.15, attack: 0.01, release: 0.12, duration: 0.27, gainDb: -22 })];
 }
-
-export const BATTERY_STOP_FADE = 0.02;
 
 export function batteryCutOff(): Voice[] {
   return [osc("square", noteHz("G#4"), { freqTo: noteHz("G#3"), glide: "linear", glideTime: 0.06, attack: 0.002, release: 0.03, duration: 0.06, gainDb: -20 })];

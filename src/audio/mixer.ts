@@ -17,7 +17,7 @@ export interface TakeResult {
   play: Cue[];
   /** Names of cues dropped (rate limit or budget). Merged blow cues are not listed. */
   dropped: string[];
-  /** dB the hum and charge whine are ducked by at `now` (0 or DUCK_DB). */
+  /** dB the hum is ducked by at `now` (0 or DUCK_DB). */
   duck: number;
 }
 

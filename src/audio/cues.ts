@@ -82,10 +82,6 @@ export function relightCues(igniteAt: readonly number[], durationSeconds: number
   return cues;
 }
 
-export function batteryWhineKey(nodeId: string): string {
-  return `battery:${nodeId}`;
-}
-
 /** Events whose sound needs no memory. Brownout needs the previous state: use CueTracker. */
 export function cuesFor<K extends EventName>(name: K, payload: Events[K], _now = 0): Cue[] {
   void _now;
