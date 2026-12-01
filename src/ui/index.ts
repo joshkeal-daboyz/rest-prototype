@@ -105,8 +105,11 @@ export interface UIDeps {
    * The Goal list reads these; a lamp not in it reads its place name.
    */
   names?: ReadonlyMap<string, string>;
-  /** The Tips button in the HUD was pressed (084 T3): main.ts reopens the stage's tips box. The button is drawn only when `showTipsButton(true)` is called. */
-  onTips?(): void;
+  /**
+   * "Show Tips/Tutorials" (093 U3): the saved choice, and the handler main.ts calls when it changes (main.ts saves it and acts on it). The row is
+   * drawn only when this is given.
+   */
+  tips?: { on: boolean; onChange(on: boolean): void };
   /**
    * The night brightness (ticket 092): the page's saved percent, and the handler main.ts calls with a new one, which it applies to the
    * city view at once (no reload). Absent: no Brightness row is drawn. The ui saves the choice itself.
@@ -139,8 +142,6 @@ export interface UI {
   highlight(lampId: string | null): void;
   /** Names the load-numbers key in the HUD and says whether the numbers are shown (ticket 081 V4). The numbers are main.ts's, handed to the renderer. */
   showLoadNumbers(on: boolean): void;
-  /** Shows or hides the HUD's Tips button (084 T3): on only for a stage whose file has a tips box. */
-  showTipsButton(on: boolean): void;
   /** The frames per second for the "Show frame rate" readout (084 F3). Drawn only while the option is on; main.ts calls it twice a second. */
   setFrameRate(fps: number): void;
   /**
@@ -280,7 +281,6 @@ const SOUND_STYLE_ID = "ui-sound-style";
 const SOUND_CSS = `
 #ui .action { position: relative; display: inline-flex; align-items: center; gap: 6px; }
 #ui .action-icon { display: block; width: 18px; height: 18px; flex: none; }
-#ui .action-tips[hidden] { display: none; }
 .leave-row { display: flex; gap: 6px; }
 #ui .leave-button { flex: 1; min-width: 0; margin: 0; padding: 6px 8px; font-size: 13px; border: 1px solid #2a3644; background: transparent; color: var(--ink); }
 #ui .leave-button:disabled { opacity: 0.5; }
@@ -314,7 +314,6 @@ const SOUND_CSS = `
 .perf-row-label { font-size: 12px; }
 @media (max-width: 600px) {
   #ui .action { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; }
-  #ui .action-tips::before { content: "?"; font-weight: 600; }
   #ui .action-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 }
 `;
@@ -382,6 +381,7 @@ function mountSound(
   frameReadout: HTMLElement,
   renderTest: { start: RenderTest; onChange(test: RenderTest): void } | undefined,
   moon: UIDeps["moon"],
+  tipsSetting: UIDeps["tips"],
   leave: LeaveControls,
 ): SoundControls {
   ensureSoundStyle();
@@ -429,6 +429,15 @@ function mountSound(
 
   popover.append(toggle, volume);
   if (moon) popover.append(brightness);
+
+  // "Show Tips/Tutorials" (093 U3): under Brightness and above Graphics, drawn only when main.ts gives the saved choice. Its tick is the text.
+  const tipsToggle = el("label", "frame-toggle tips-toggle");
+  const tipsBox = el("input");
+  tipsBox.type = "checkbox";
+  tipsBox.checked = tipsSetting?.on ?? true;
+  tipsToggle.append(tipsBox, " Show Tips/Tutorials");
+  tipsBox.addEventListener("change", () => tipsSetting?.onChange(tipsBox.checked));
+  if (tipsSetting) popover.append(tipsToggle);
 
   // The Graphics row (084 F3): Auto, Fast and High. The pressed one has a heavier border and bold text, as well as aria-pressed.
   // The row is drawn only when main.ts gives the page's tier. Then the frame-rate option, off by default.
@@ -741,14 +750,6 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     button.addEventListener("click", actionHandlers[action.id]);
     controls.append(button);
   }
-  // The Tips button (084 T3): hidden unless the stage has a tips box (showTipsButton). Its label stays for screen readers at every width.
-  const tipsButton = el("button", "action action-tips", undefined);
-  tipsButton.type = "button";
-  tipsButton.title = "Tips";
-  tipsButton.hidden = true;
-  tipsButton.append(el("span", "action-label", "Tips"));
-  tipsButton.addEventListener("click", () => deps.onTips?.());
-  controls.append(tipsButton);
   hudRight.append(controls);
 
   // ---- bottom left: parts on hand (ticket 021). Not a .hud column, so the top inset ignores it. ----
@@ -777,6 +778,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
         frameReadout,
         deps.onRenderTest ? { start: deps.renderTest ?? RENDER_TEST_OFF, onChange: deps.onRenderTest } : undefined,
         deps.moon,
+        deps.tips,
         {
           // Stage Select and Quit (093 U2): not during the Relight, until the win splash shows (canLeave).
           allowed: () => canLeave(deps.play.view().relightT !== null, win !== null),
@@ -1082,10 +1084,6 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     setText(loadKeyEl, loadKeyText(on));
   }
 
-  function showTipsButton(on: boolean): void {
-    tipsButton.hidden = !on;
-  }
-
   // The readout shows the plain fps, or (090 D2) the two detailed lines while "Show details" is on and main.ts has handed over the numbers.
   let frameFps = 0;
   let frameDetails: FrameDetails | null = null;
@@ -1134,7 +1132,6 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     hideWin,
     highlight,
     showLoadNumbers,
-    showTipsButton,
     setFrameRate,
     setFrameDetails,
     detailsShown,

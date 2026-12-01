@@ -24,13 +24,13 @@ import { brownoutNotices, canLeave, nextMap, noticeFor, placeHighlight, splashDu
 import { clearProgress, loadProgress, openStages, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
 import { mountScreens, type Screens } from "./ui/screens";
 import { measureBlockers, type Rect as BlockRect } from "./ui/blockers";
-import { createGuideRun, loadSeen, mountCallout, mountTipsBox, PARTS_ANCHOR_ID, saveSeen, type CalloutAnchor, type CalloutHost, type GuideRun, type TipsHost } from "./ui/onboarding";
+import { createGuideRun, firstPlayOrder, loadSeen, mountCallout, mountTipsBox, PARTS_ANCHOR_ID, saveSeen, type CalloutAnchor, type CalloutHost, type GuideRun, type TipsHost } from "./ui/onboarding";
 import { collectCityMaps, type CityMapEntry } from "./ui/maps";
 import { assetGalleryRequested } from "./ui/assetgallerylogic";
 import { pageView } from "./ui/view3d";
 import { relightCues } from "./ui/relightcues";
 import { isLoadKey, previewFor, previewKey } from "./ui/preview";
-import { frameDue, frameRate, medianMs, readMoonBrightness, readQuality } from "./ui/quality";
+import { frameDue, frameRate, medianMs, readMoonBrightness, readQuality, readTipsShown, writeTipsShown } from "./ui/quality";
 
 /** This browser's localStorage, or null where the browser refuses it (ticket 081 T3). */
 function browserStorage(): Storage | null {
@@ -164,6 +164,8 @@ if (entries.length === 0) {
   let renderTest: RenderTest = { ...RENDER_TEST_OFF };
   // The night brightness (ticket 092): read once at start, before the title or any view is made. The Brightness row changes it live (onChange below).
   let moonPercent: MoonPercent = readMoonBrightness(browserStorage());
+  // "Show Tips/Tutorials" (093 U3): read once at start, on by default. Unticking it in the gear changes it live (onChange in open()).
+  let tipsShown: boolean = readTipsShown(browserStorage());
   // The last 60 frame callbacks' wall time (ms), for the detailed readout's "script" figure (090 D2).
   const scriptTimes: number[] = [];
 
@@ -268,7 +270,21 @@ if (entries.length === 0) {
         renderTest = next;
         renderTestOf(renderer)?.setRenderTest(next);
       },
-      onTips: () => tips?.dispatch({ kind: "reopen" }),
+      // "Show Tips/Tutorials" (093 U3): saved here; unticking closes the box and ends the guide, ticking reopens the box (tipsBox refuses it in the Relight).
+      tips: {
+        on: tipsShown,
+        onChange: (on) => {
+          tipsShown = on;
+          writeTipsShown(storage, on);
+          if (on) {
+            tips?.dispatch({ kind: "reopen" });
+            return;
+          }
+          tips?.dispatch({ kind: "got-it" });
+          guide.skip();
+          callout.dismiss();
+        },
+      },
       // The Brightness row (ticket 092 U2): a new setting reaches the city view at once, with no reload.
       moon: {
         percent: moonPercent,
@@ -288,18 +304,19 @@ if (entries.length === 0) {
     });
     // The HUD and the parts panel exist only after mountUI, so measure again now that they are in place.
     renderer.setInsets({ top: hudTopInset(), bottom: bottomInset() });
-    // 084 T3: a stage with a tips box gets the Tips button, and the box opens now unless the stage was won before (Until won). The box goes first:
-    // the guide and the callouts wait while it is open.
-    ui.showTipsButton(entry.city.tips !== undefined);
+    // 084 T3: a stage with a tips box has one, and the box opens now unless the stage was won before (Until won), or the setting is off (093 U3).
+    // The box goes first: the guide and the callouts wait while it is open. The box is mounted closed either way, so ticking the setting can open it.
     tips = entry.city.tips ? mountTipsBox(uiRoot as HTMLElement, entry.city.tips, drawTipIcon, tipIconWidth) : null;
-    tips?.dispatch({ kind: "start", won: progress.has(id) });
+    // The order a first play runs in (084 T3, 093 U3): with the setting off it is empty, so nothing starts.
+    const playOrder = firstPlayOrder(entry.city.tips !== undefined, (entry.city.guide ?? []).length > 0, progress.has(id), tipsShown);
+    if (playOrder.includes("tips")) tips?.dispatch({ kind: "start", won: progress.has(id) });
 
     // First-time callouts (084 C) and the guided start (084 D2). The bubble is mounted after mountUI, which clears the ui root. A thrown breaker or switch
     // (not a timer's flip or a spring's return) or a repair marks the shown callout seen; so does its "Got it". The guide takes the same bubble, one step at
     // a time, on a stage with no win yet; Reset starts it again at step 1 and Undo does not.
     const symbols = symbolsOf(renderer);
     const guideSteps = entry.city.guide ?? [];
-    const guideEligible = (): boolean => guideSteps.length > 0 && !progress.has(id);
+    const guideEligible = (): boolean => tipsShown && guideSteps.length > 0 && !progress.has(id);
     const guide = createGuideRun({
       steps: guideSteps,
       markSeen: (kinds) => {
@@ -650,7 +667,7 @@ if (entries.length === 0) {
       // While the tips box is open (084 T3) the callouts wait and nothing is focused on the map; the box's room is a blocker below.
       const focus = s.callout.update({
         anchors: calloutAnchors,
-        blocked: relighting || tipsOpen || guideView !== null,
+        blocked: relighting || tipsOpen || guideView !== null || !tipsShown,
         avoid: s.hudBlockers,
         guide: guideShown,
       });

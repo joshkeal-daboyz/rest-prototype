@@ -439,10 +439,12 @@ export function mountCallout(
 export type FirstPlayStep = "tips" | "guide" | "callouts";
 
 /**
- * The order a stage's onboarding runs in (084 T3 criterion 1; Josh, 28 Nov 2026: "Until won (Recommended)"). A stage already won starts its box closed, and the
- * Tips button reopens it; the guide does not run again. Pure: the page reads the same order from the box's and the guide's own state.
+ * The order a stage's onboarding runs in (084 T3 criterion 1; Josh, 28 Nov 2026: "Until won (Recommended)"). A stage already won starts its box closed, and
+ * ticking "Show Tips/Tutorials" reopens it; the guide does not run again. Pure: the page reads the same order from the box's and the guide's own state.
+ * `shown` is the "Show Tips/Tutorials" setting (093 U3): unticked, nothing runs at all, and no callout is marked seen.
  */
-export function firstPlayOrder(hasTips: boolean, hasGuide: boolean, won: boolean): FirstPlayStep[] {
+export function firstPlayOrder(hasTips: boolean, hasGuide: boolean, won: boolean, shown: boolean): FirstPlayStep[] {
+  if (!shown) return [];
   if (won) return ["callouts"];
   const order: FirstPlayStep[] = [];
   if (hasTips) order.push("tips");
