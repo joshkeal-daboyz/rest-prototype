@@ -108,11 +108,13 @@
       .screen-word { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(48px, 10vw, 128px); font-weight: 300; letter-spacing: 0.04em; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
       .screen-title { position: absolute; inset: 0; }
       /* The main menu (093 U1): the name, with the stages panel straight under it, on the title's left margin. */
-      .screen-menu { position: absolute; left: 6vw; top: 8vh; width: min(560px, 88vw); display: flex; flex-direction: column; gap: 20px; }
-      .title-name { margin: 0; font-size: clamp(40px, 6.5vw, 96px); font-weight: 600; line-height: 1.05; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
-      .screen-select { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; background: rgba(8, 12, 20, 0.85); border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 8px; padding: 18px; pointer-events: auto; }
-      .select-head { margin: 0; font-size: 26px; font-weight: 600; }
-      .select-label { font-size: 15px; }
+      /* --title-size is shared so the controls can be offset by the same em-based amount at every size. */
+      .screen-menu { --title-size: clamp(40px, 6.5vw, 96px); position: absolute; left: 6vw; top: 8vh; width: min(560px, 88vw); display: flex; flex-direction: column; gap: 20px; }
+      .title-name { margin: 0; font-size: var(--title-size); font-weight: 600; line-height: 1.05; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
+      /* 096: no box; the controls sit under the name, narrowed to their own width so they stay clear of the moon.
+         The panel is nudged right by the R's side bearing (about 0.081em of the title, measured 5.4 px at 66.56 px) so its left edge lines up with the R's stroke. */
+      .screen-select { display: flex; flex-direction: column; align-self: flex-start; gap: 12px; box-sizing: border-box; margin-left: calc(var(--title-size) * 0.081); pointer-events: auto; }
+      .select-label { font-size: 15px; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
       .select-stage { font-size: 16px; min-height: 44px; max-width: 100%; }
       .select-row { display: flex; flex-wrap: wrap; gap: 8px; }
       /* The goodbye line (ticket 081 T3b): left-aligned on the title's margin (6vw), wrapping inside the left half so it never reaches the lit building on the right. */
