@@ -1,4 +1,4 @@
-/** Pure: the continuous layers (hum, flicker, charge whine, spark crackle) per frame from the SoundView. */
+/** Pure: the continuous layers (hum, flicker, charge whine) per frame from the SoundView. */
 import type { BeatClock, SoundView } from "../core";
 import { mulberry32 } from "./noise";
 import { FLICKER_DB, HUM_DB, WHINE_DB, WHINE_HIGH_HZ, WHINE_LOW_HZ, dbToGain } from "./recipes";
@@ -25,7 +25,6 @@ export interface Layers {
   whineHz: number;
   /** Linear gain of the whine (0 when off). */
   whine: number;
-  crackleOn: boolean;
   /** True on the one frame a battery's charge first reaches its capacity. */
   fullTick: boolean;
   /** True on a frame where some timed breaker's whole seconds left first read 3, 2 or 1 (the count-in). */
@@ -79,49 +78,10 @@ export function layersFor(view: SoundView, prev: LayerState): Layers {
     whineOn: charging,
     whineHz: WHINE_LOW_HZ + (WHINE_HIGH_HZ - WHINE_LOW_HZ) * ratio,
     whine: charging ? dbToGain(WHINE_DB) : 0,
-    crackleOn: view.sparking.size > 0,
     fullTick: tick,
     timerTick,
     next: { full, seen: true, secs },
   };
-}
-
-/** Most ticks one collect returns, whatever the horizon or gap (ticket 033). */
-export const CRACKLE_MAX_PER_COLLECT = 3;
-
-/** Schedules the crackle ticks: 4 to 9 a second, spaced by the seeded PRNG, the same for one line or five. */
-export class Crackle {
-  private rnd: () => number;
-  private next: number | null = null;
-
-  constructor(private readonly seed = 7) {
-    this.rnd = mulberry32(seed);
-  }
-
-  /** Absolute times in [now, now + horizon) of the ticks to schedule. Off: nothing, and the schedule restarts. */
-  collect(now: number, horizon: number, on: boolean): number[] {
-    if (!on) {
-      this.next = null;
-      return [];
-    }
-    // First call, or a time gap (backgrounded tab, stall, suspended context): restart from now, never replay what was missed.
-    if (this.next === null || this.next < now) this.next = now + this.gap();
-    const out: number[] = [];
-    while (this.next < now + horizon && out.length < CRACKLE_MAX_PER_COLLECT) {
-      out.push(this.next);
-      this.next += this.gap();
-    }
-    return out;
-  }
-
-  reset(): void {
-    this.next = null;
-    this.rnd = mulberry32(this.seed);
-  }
-
-  private gap(): number {
-    return 1 / (4 + 5 * this.rnd());
-  }
 }
 
 /**

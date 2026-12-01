@@ -4,7 +4,6 @@
  */
 import { makeNoiseBuffer, noiseOffset } from "./noise";
 import {
-  CRACKLE_DB,
   FLICKER_ATTACK,
   FLICKER_HZ,
   FLICKER_RELEASE,
@@ -12,7 +11,6 @@ import {
   HUM_HZ,
   LAYER_RAMP,
   WHINE_LOW_HZ,
-  crackleTick,
   dbToGain,
   envelope,
 } from "./recipes";
@@ -143,13 +141,6 @@ export class Player {
     for (const v of cue.voices) this.voice(v, t0 + v.at);
   }
 
-  /** Schedule crackle ticks at absolute times. */
-  crackle(times: readonly number[]): void {
-    const v = crackleTick()[0];
-    if (!v) return;
-    for (const t of times) this.voice({ ...v, gainDb: CRACKLE_DB }, t);
-  }
-
   /**
    * Schedule beat thumps at absolute context times. They go into the duck (so a duck, mute and volume apply like the hum)
    * and are layer voices: outside the mixer, so never counted against the voice budget. Every node ends and is disconnected.
@@ -191,7 +182,7 @@ export class Player {
     for (const h of [...this.active]) this.kill(h, now);
     this.held.clear();
     this.setLayers(
-      { hum: 0, flicker: 0, beatOn: false, whineOn: false, whineHz: WHINE_LOW_HZ, whine: 0, crackleOn: false, fullTick: false, timerTick: false, next: { full: new Set(), seen: false, secs: new Map() } },
+      { hum: 0, flicker: 0, beatOn: false, whineOn: false, whineHz: WHINE_LOW_HZ, whine: 0, fullTick: false, timerTick: false, next: { full: new Set(), seen: false, secs: new Map() } },
       0,
     );
   }
