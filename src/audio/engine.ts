@@ -3,7 +3,7 @@ import { DEFAULT_AUDIO_PREFS } from "../core";
 import type { EventBus, EventName, MusicTrackId, Events, SoundEngine, SoundView } from "../core";
 import { CueTracker, fullTickCue, relightCues, timerTickCue } from "./cues";
 import { BEAT } from "../core";
-import { BeatScheduler, Crackle, initialLayerState, layersFor } from "./layers";
+import { BeatScheduler, initialLayerState, layersFor } from "./layers";
 import type { LayerState } from "./layers";
 import { Mixer } from "./mixer";
 import { MusicPlaylist } from "./music";
@@ -25,7 +25,6 @@ export interface EngineOptions {
 }
 
 const GESTURES = ["pointerdown", "keydown"] as const;
-const CRACKLE_HORIZON = 0.1;
 /** How far ahead (seconds) beats are scheduled each frame. Short, so a beat never outlives its power by more than a blink. */
 const BEAT_HORIZON = 0.1;
 
@@ -69,7 +68,6 @@ export function createEngine(opts: EngineOptions = {}): SoundEngine {
   const random = opts.random ?? mulberry32(0x6d75);
   const mixer = new Mixer();
   const tracker = new CueTracker();
-  const crackle = new Crackle();
   const beats = new BeatScheduler();
   let layerState: LayerState = initialLayerState();
   let lastView: SoundView | null = null;
@@ -173,8 +171,6 @@ export function createEngine(opts: EngineOptions = {}): SoundEngine {
     if (l.fullTick) run([fullTickCue()]);
     if (l.timerTick) run([timerTickCue()]);
     else run([]); // lets a pending spark burst out
-    const times = crackle.collect(now, CRACKLE_HORIZON, l.crackleOn);
-    if (times.length) player.crackle(times);
     // The beat: scheduled from the shared clock at the frame time main.ts also gave the renderer. No time, no beat.
     if (timeSeconds === undefined || !Number.isFinite(timeSeconds)) {
       beats.reset();
@@ -187,7 +183,6 @@ export function createEngine(opts: EngineOptions = {}): SoundEngine {
   const silence = (): void => {
     mixer.reset();
     tracker.reset();
-    crackle.reset();
     beats.reset();
     layerState = initialLayerState();
     guard("silence", () => player?.stopAll());

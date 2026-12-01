@@ -16,7 +16,7 @@ export interface SoundView {
   complete: boolean;
   feeds: ReadonlyMap<string, FeedReadout>;
   batteries: ReadonlyMap<string, BatteryReadout>;
-  /** Line ids with a readable damaged cable (live sparking). */
+  /** Line ids with a readable damaged cable (live sparking). Since ticket 094 the sound plays nothing for it; the city view shows the sparks. */
   sparking: ReadonlySet<string>;
   /** Per timed breaker (ticket 081 TB): `GridState.timers`. Optional so older views still type-check; absent reads as none. The count-in ticks only while `clock` runs. */
   timers?: ReadonlyMap<string, TimerReadout>;
@@ -39,7 +39,7 @@ export interface SoundEngine extends AudioControl {
   /** Listen to one map's bus. Returns detach: unsubscribes and silences that map's sounds. */
   attach(bus: EventBus): () => void;
   /**
-   * Each frame: the state behind the continuous sounds (hum, flicker, charge whine, spark crackle, beat).
+   * Each frame: the state behind the continuous sounds (hum, flicker, charge whine, beat; the spark crackle was removed in ticket 094).
    * `timeSeconds` is the frame time main.ts also passes to renderer.draw (ticket 032); the beat thump is
    * scheduled from BEAT (src/core/beat.ts) at that time, so it lands with the drawn pulses. Absent: no beat.
    */

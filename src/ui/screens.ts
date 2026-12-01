@@ -80,7 +80,7 @@ export function mountScreens(deps: ScreensDeps): Screens {
   const quitButton = make("button", "select-quit", "Quit");
   quitButton.type = "button";
   row.append(playButton, clearButton, quitButton);
-  panel.append(make("h2", "select-head", "Stages"), stageLabel, select, row);
+  panel.append(stageLabel, select, row);
 
   // The music credit (ticket 095 U): bottom right of the screen, small. Its links open in a new tab and do nothing else on the menu.
   const credit = make("div", "menu-credit");

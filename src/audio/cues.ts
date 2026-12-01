@@ -144,10 +144,6 @@ export function fullTickCue(): Cue {
 export function timerTickCue(): Cue {
   return { name: "timer:tick", at: 0, voices: R.timerTick() };
 }
-export function crackleCue(): Cue {
-  return { name: "crackle", at: 0, voices: R.crackleTick() };
-}
-
 /** cuesFor plus the one event that needs memory: the sag and recovery play only when `brownout` changes. */
 export class CueTracker {
   private brownout = false;

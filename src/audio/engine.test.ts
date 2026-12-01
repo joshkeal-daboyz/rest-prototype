@@ -4,7 +4,7 @@ import type { BatteryReadout, FeedReadout, SoundView } from "../core";
 import { FakeContext, asContext } from "./fakeContext";
 import type { FakeNode } from "./fakeContext";
 import { createAudio } from "./index";
-import { BATTERY_RUNOUT_HZ, BATTERY_WHINE_HZ, CHIME_SCALE } from "./recipes";
+import { BATTERY_RUNOUT_HZ, BATTERY_WHINE_HZ, CHIME_SCALE, HUM_DB, dbToGain } from "./recipes";
 import { noteHz } from "./tuning";
 
 const flush = async (): Promise<void> => {
@@ -177,7 +177,7 @@ describe("sound reaches the graph", () => {
     await s.unlock();
     const hum = s.fake.all("gain")[2] as FakeNode; // master, duck, hum
     s.audio.update(view({ feeds: [["a", { load: 3, capacity: 3, over: false }]] }), 0.016);
-    expect(hum.gain.calls.at(-1)).toEqual({ op: "linearRamp", args: [Math.pow(10, -30 / 20), 10 + 0.08] });
+    expect(hum.gain.calls.at(-1)).toEqual({ op: "linearRamp", args: [dbToGain(HUM_DB), 10 + 0.08] });
     s.audio.update(view(), 0.016);
     expect(hum.gain.calls.at(-1)?.args[0]).toBe(0);
     const duck = s.fake.all("gain")[1] as FakeNode;
@@ -248,32 +248,6 @@ describe("mute and volume", () => {
     expect(master(s.fake).gain.value).toBe(0);
     s.audio.setMuted(false);
     expect(master(s.fake).gain.calls.at(-1)?.args[0]).toBe(0.9);
-  });
-});
-
-describe("no crackle catch-up after a time gap (ticket 033)", () => {
-  const nodesAfterGap = async (suspend: boolean): Promise<number> => {
-    const s = setup();
-    await s.unlock();
-    const sparking = view({ sparking: ["a"] });
-    s.audio.update(sparking, 0.016);
-    if (suspend) s.fake.state = "suspended";
-    s.fake.currentTime += 600;
-    if (suspend) {
-      s.audio.update(sparking, 0.016);
-      s.fake.state = "running";
-    }
-    const before = s.fake.nodes.length;
-    s.audio.update(sparking, 0.016);
-    return s.fake.nodes.length - before;
-  };
-
-  it("a 600 s gap creates a handful of nodes on the next frame, not thousands", async () => {
-    expect(await nodesAfterGap(false)).toBeLessThanOrEqual(2 * 3 * 2);
-  });
-
-  it("also with the context suspended in between", async () => {
-    expect(await nodesAfterGap(true)).toBeLessThanOrEqual(2 * 3 * 2);
   });
 });
 
