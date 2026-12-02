@@ -129,6 +129,20 @@ export function stageNumber(id: string): number | null {
 }
 
 /**
+ * The stage title at the top centre (ticket 100). A series stage reads `Stage N of M · <name>`: N is its number, M counts every
+ * unlocked series entry (the stage gate does not change it), and <name> is the name without its `NN · ` prefix. Anything else (a pilot,
+ * a dev puzzle, a locked copy) reads its name unchanged.
+ */
+export function stageTitle(entries: readonly StageEntry[], key: string, name: string): string {
+  const number = stageNumber(key);
+  if (number === null) return name;
+  let total = 0;
+  for (const entry of entries) if (!entry.locked && stageNumber(entry.id) !== null) total++;
+  const bare = name.replace(/^\d+ · /, "");
+  return `Stage ${number} of ${total} · ${bare}`;
+}
+
+/**
  * The stage select's lines: every completed series stage in number order, then the next stage (the lowest-numbered
  * one not completed), and no others. Only series puzzles are stages (`stageNumber`); locked copies are left out.
  * A completed line reads `01 · First light · 7 moves · 0:42.3`, the next reads `02 · This way or that · not yet lit`.

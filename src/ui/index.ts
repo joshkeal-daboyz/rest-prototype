@@ -71,6 +71,8 @@ export interface UIDeps {
   onQuit(): void;
   /** The map's feeds in file order (puzzleFeeds). One feed, or none: the single capacity row. Two or more: one row per feed. */
   feeds?: readonly FeedInfo[];
+  /** The stage title (ticket 100), e.g. "Stage 7 of 25 · The long way": text at the top centre. Absent: nothing is drawn. */
+  title?: string;
   /** The session's sound (src/audio's engine). Without it no sound control is drawn. */
   audio?: AudioControl;
   /**
@@ -811,6 +813,10 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   bannerEl.setAttribute("role", "status");
   bannerEl.setAttribute("aria-live", "polite");
   bannerEl.hidden = true;
+  let bannerTop = -1;
+
+  // The stage title (ticket 100): text at the top centre, drawn only when the page gives one. It is not inside .hud, so main.ts's map fit counts it on its own.
+  const titleEl = deps.title ? el("h1", "stage-title", deps.title) : null;
 
   // Notices sit top centre, under the HUD row. Text only, so keyboard and screen-reader users get them too.
   ensureNoticeStyle();
@@ -853,6 +859,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     if (win?.next) win.onNext();
   });
 
+  if (titleEl) root.append(titleEl);
   root.append(hudLeft, hudRight, inventoryEl, bannerEl, promptEl, noticesEl, splashEl);
   // The speaker dock last: its popover draws over everything else.
   root.append(frameReadout);
@@ -910,6 +917,23 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     return { left: box.left - bounds.left, top: box.top - bounds.top, width: box.width, height: box.height };
   }
 
+  /** The lowest bottom of the top chrome, in viewport px: the two HUD columns and, when there is one, the stage title (ticket 100). */
+  function topChromeBottom(): number {
+    let bottom = Math.max(hudLeft.getBoundingClientRect().bottom, hudRight.getBoundingClientRect().bottom);
+    if (titleEl) bottom = Math.max(bottom, titleEl.getBoundingClientRect().bottom);
+    return bottom;
+  }
+
+  /** The win banner starts 8 px under the stage title (ticket 100). With no title it keeps its CSS place. */
+  function placeBanner(): void {
+    if (!titleEl || bannerEl.hidden) return;
+    const top = Math.round(titleEl.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 8);
+    if (top !== bannerTop) {
+      bannerTop = top;
+      bannerEl.style.top = `${top}px`;
+    }
+  }
+
   function notify(text: string): void {
     const node = el("div", "notice", text);
     notices.push({ born: performance.now(), node, opacity: 1 });
@@ -934,7 +958,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     if (notices.length === 0) return;
     // Below the HUD row: the lower edge of the tallest HUD column, measured only while a notice shows.
     const rootTop = root.getBoundingClientRect().top;
-    const hudBottom = Math.max(hudLeft.getBoundingClientRect().bottom, hudRight.getBoundingClientRect().bottom) - rootTop;
+    const hudBottom = topChromeBottom() - rootTop;
     const top = Math.round(hudBottom + 8);
     if (top !== noticesTop) {
       noticesTop = top;
@@ -946,7 +970,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   function placeSplash(): void {
     if (splashEl.hidden) return;
     const rootBox = root.getBoundingClientRect();
-    let floor = Math.max(hudLeft.getBoundingClientRect().bottom, hudRight.getBoundingClientRect().bottom);
+    let floor = topChromeBottom();
     if (!bannerEl.hidden) floor = Math.max(floor, bannerEl.getBoundingClientRect().bottom);
     const top = Math.round(floor - rootBox.top + 8);
     // Ticket 021, extended by 030: the room ends 8 px above the highest bottom-corner panel that shares the splash's columns.
@@ -1007,6 +1031,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     const banner = bannerText(state);
     setProp(bannerEl, "hidden", banner === null);
     setText(bannerEl, banner ?? "");
+    placeBanner();
 
     const capRows = capacityRows(state, deps.feeds ?? []);
     const nextCapacityKey = capacityRowsKey(capRows);

@@ -14,7 +14,7 @@ export interface Rect {
 }
 
 /** The elements whose whole rects block clicks. A closed popover is display:none and measures 0x0, so it drops out. The frame-rate readout (084 F3) is hidden unless its option is on. */
-export const BLOCKER_SELECTORS: readonly string[] = [".hud", ".inventory", ".sound-dock", ".sound-popover", ".frame-rate"];
+export const BLOCKER_SELECTORS: readonly string[] = [".hud", ".stage-title", ".inventory", ".sound-dock", ".sound-popover", ".frame-rate"];
 
 interface Measurable {
   getBoundingClientRect(): Rect;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearProgress, loadProgress, openStages, PROGRESS_KEY, recordWin, saveProgress, stageList, stageNumber, type Progress, type StageEntry } from "./progress";
+import { clearProgress, loadProgress, openStages, PROGRESS_KEY, recordWin, saveProgress, stageList, stageNumber, stageTitle, type Progress, type StageEntry } from "./progress";
 import type { StorageLike } from "./logic";
 
 function memoryStorage(): StorageLike & { map: Map<string, string> } {
@@ -104,5 +104,20 @@ describe("openStages", () => {
     expect(open03.has("s05-later")).toBe(true);
     expect(open03.has("s02-this-way")).toBe(false);
     expect(open03.has("s04-locked-copy")).toBe(false);
+  });
+});
+
+describe("stageTitle", () => {
+  it("numbers a series stage out of the series, drops the NN prefix, and leaves a pilot, a dev puzzle or a locked copy as its name", () => {
+    const entries: StageEntry[] = [
+      { id: "s01-first-light", name: "01 · First light" },
+      { id: "s07-the-long-way", name: "07 · The long way" },
+      { id: "s25-last", name: "25 · Last" },
+      { id: "01-first-light", name: "01 · First light" },
+      { id: "locked/s01-first-light", name: "01 · First light", locked: true },
+    ];
+    expect(stageTitle(entries, "s07-the-long-way", "07 · The long way")).toBe("Stage 7 of 3 · The long way");
+    expect(stageTitle(entries, "01-first-light", "01 · First light")).toBe("01 · First light");
+    expect(stageTitle(entries, "locked/s01-first-light", "01 · First light")).toBe("01 · First light");
   });
 });

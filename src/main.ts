@@ -22,7 +22,7 @@ import { createAudio } from "./audio";
 import { mountUI, restoreAudio, type UI } from "./ui";
 import { watchButtonClicks } from "./ui/buttonclicks";
 import { brownoutNotices, canLeave, nextMap, noticeFor, placeHighlight, splashDue, stagesGated, startScreen } from "./ui/logic";
-import { clearProgress, loadProgress, openStages, recordWin, saveProgress, stageList, stageNumber, type Progress } from "./ui/progress";
+import { clearProgress, loadProgress, openStages, recordWin, saveProgress, stageList, stageNumber, stageTitle, type Progress } from "./ui/progress";
 import { mountScreens, type Screens } from "./ui/screens";
 import { measureBlockers, type Rect as BlockRect } from "./ui/blockers";
 import { createGuideRun, firstPlayOrder, loadSeen, mountCallout, mountTipsBox, PARTS_ANCHOR_ID, saveSeen, type CalloutAnchor, type CalloutHost, type GuideRun, type TipsHost } from "./ui/onboarding";
@@ -87,9 +87,9 @@ audio.setMusic(true);
 // Small ticks on the page's buttons, dropdowns and checkboxes (ticket 097). Once, before the splash.
 watchButtonClicks(document, () => audio.uiClick());
 
-/** Top inset for the map fit: the lower edge of the tallest HUD column (both sit at the top), plus a margin. 0 before any HUD exists. */
+/** Top inset for the map fit: the lower edge of the tallest top panel (the HUD columns and the stage title, ticket 100), plus a margin. 0 before any exists. */
 function hudTopInset(): number {
-  const huds = (uiRoot as HTMLElement).querySelectorAll<HTMLElement>(".hud");
+  const huds = (uiRoot as HTMLElement).querySelectorAll<HTMLElement>(".hud, .stage-title");
   if (huds.length === 0) return 0;
   const canvasTop = (canvas as HTMLCanvasElement).getBoundingClientRect().top;
   let bottom = 0;
@@ -267,6 +267,8 @@ if (entries.length === 0) {
       grid,
       play,
       names,
+      // The stage title (ticket 100): the full list, so "of N" counts every series stage; a locked copy's key reads its name alone.
+      title: stageTitle(puzzles, entry.key, entry.name),
       feeds,
       audio,
       // The Graphics row (084 F3): the tier Auto would choose (091: not the saved one), and a reload when a new one is saved (antialias is fixed when the context is made).
