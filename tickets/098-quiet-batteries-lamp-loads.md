@@ -1,7 +1,7 @@
 # 098 · The battery's charging and release sounds are gone, and every lamp shows its load
 
 owner: sound (section A: `src/audio/`), renderer (section B: `src/render3d/`)
-status: approved (G1, Josh, 1 Dec 2026, on a card: "Approve (Recommended)"). Q1: "Every bulb (Recommended)". Q2: "Always, like fuses (Recommended)". Q3: "Keep both (Recommended)".
+status: done. Merged 1 Dec 2026 as #199 (B) and #200 (A), Josh: "Merge both". Approved (G1, Josh, 1 Dec 2026, on a card: "Approve (Recommended)"). Q1: "Every bulb (Recommended)". Q2: "Always, like fuses (Recommended)". Q3: "Keep both (Recommended)".
 branch: ticket/098-quiet-batteries-lamp-loads (this cut). Builds: `ticket/098a-quiet-batteries` (A), `ticket/098b-lamp-loads` (B)
 
 ## Josh's words (1 Dec 2026, in chat)

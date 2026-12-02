@@ -530,3 +530,10 @@ Real numbers for the GDD's budget (its prototype projection: Grid Simulator 150K
 | 096 | ui | haiku (agent default) | 32,856 total (subagent total; the input/output split is not available) | - | - | Build 096, then the left-edge alignment (resumed twice) |
 | 096 | code-reviewer | opus (agent default) | 50,257 total (subagent total; the input/output split is not available) | - | - | Review 096 and a fresh review after the alignment |
 | 096 | branch-cleaner | (agent default) | 22,216 total (subagent total; the input/output split is not available) | - | - | Cleanup after #193 |
+| 098 | lead-architect | opus (agent default) | 116,022 total (subagent total; the input/output split is not available) | - | - | Cut ticket 098, then the answers and the renumbering from 094; 3 reports (resumed by message) |
+| 098 A | sound | (agent default) | 63,502 total (subagent total; the input/output split is not available) | - | - | Build 098 A quiet batteries, then the round-1 must-fix (resumed once) |
+| 098 B | renderer | sonnet (agent default) | 45,188 total (subagent total; the input/output split is not available) | - | - | Build 098 B lamp loads |
+| 098 B | code-reviewer | opus (agent default) | 38,481 total (subagent total; the input/output split is not available) | - | - | Review 098 B |
+| 098 A | code-reviewer | opus (agent default) | 43,925 total (subagent total; the input/output split is not available) | - | - | Review 098 A round 1 |
+| 098 A | code-reviewer | opus (agent default) | 32,900 total (subagent total; the input/output split is not available) | - | - | Review 098 A round 2 (fresh) |
+| 098 | branch-cleaner | (agent default) | 23,469 total (subagent total; the input/output split is not available) | - | - | Cleanup after #200 |

@@ -19,6 +19,7 @@ One row per measurement: the whole everyday suite (`npm test`, one city) on CI, 
 
 | 2026-11-26 | #120 | b7a72c3 (main, after #120) | 189 | 3,044 (56 skipped) | 732 s | 337 s | 6.0 min | After PRs #111 to #120 (081 TB3, TB4, TB6, Y1 to Y3, N3 and a cleanup); no new test files since #110; up 76 s on the step since #110 (collect 190 s against 152 s) |
 | 2026-12-01 | #190 | 7e23e97 (main, after #190) | 198 | 2,950 (56 skipped) | 748 s | 348 s | 6.2 min | After PRs #121 to #190 (#130 to #180 were not measured); up 11 s on the step since #120 (collect 199 s) |
+| 2026-12-01 | #200 | 66b2c02 (main, after #199 and #200) | 200 | 2,887 (56 skipped) | 424 s | 210 s | 3.8 min | After PRs #191 to #200 (094 to 098 and the 0.2.0 release); down 138 s on the step since #190 (collect 126 s against 199 s) |
 
 ## Failure log
 
