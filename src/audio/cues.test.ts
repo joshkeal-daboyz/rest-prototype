@@ -4,8 +4,6 @@ import { BLOW_TIMING } from "../core";
 import type { Events } from "../core";
 import { CueTracker, blowCues, chimeTimes, cuesFor, relightCues } from "./cues";
 import {
-  BATTERY_RUNOUT_HZ,
-  BATTERY_WHINE_HZ,
   CHIME_DB,
   CHIME_SCALE,
   CUE_CEILING_DB,
@@ -81,22 +79,14 @@ describe("sound per event class", () => {
     expect((clicks[0] as Cue).voices.every((v) => v.kind === "noise")).toBe(true);
   });
 
-  it("battery:flat stopped (down-click, whine cut at once) differs from ran out (whine sags over 400 ms)", () => {
-    const stopped = one("battery:flat", { nodeId: "bat", stopped: true });
-    const ranOut = one("battery:flat", { nodeId: "bat", stopped: false });
-    expect(sig(stopped)).not.toBe(sig(ranOut));
-    expect(stopped.voices.length).toBeGreaterThan(0);
-    expect(ranOut.voices).toEqual([]);
-    expect(stopped.stop?.fade).toBeLessThan(0.05);
-    expect(ranOut.stop).toMatchObject({ fade: 0.4, freqTo: BATTERY_RUNOUT_HZ });
-    expect(stopped.stop?.key).toBe(ranOut.stop?.key);
-  });
-
-  it("battery:released is a thump plus a held whine keyed to the node", () => {
-    const cues = cuesFor("battery:released", { nodeId: "bat", charge: 5 });
-    expect(cues.length).toBe(2);
-    expect(cues[1]?.hold?.key).toBe(one("battery:flat", { nodeId: "bat", stopped: true }).stop?.key);
-    expect(cues[1]?.hold?.voice.freq).toBe(BATTERY_WHINE_HZ);
+  it("battery:released and a run-out are silent; stopping early plays only the down-click, holding nothing", () => {
+    expect(cuesFor("battery:released", { nodeId: "bat", charge: 5 })).toEqual([]);
+    expect(cuesFor("battery:flat", { nodeId: "bat", stopped: false })).toEqual([]);
+    const stopped = cuesFor("battery:flat", { nodeId: "bat", stopped: true });
+    expect(stopped.length).toBe(1);
+    expect(stopped[0]?.voices).toEqual(R.batteryCutOff());
+    expect(stopped[0]?.stop).toBeUndefined();
+    expect(stopped[0]?.hold).toBeUndefined();
   });
 
   it("job:completed, grid:changed and night events make no sound", () => {
@@ -111,7 +101,7 @@ describe("sound per event class", () => {
       ...blowCues(blown(Array.from({ length: 32 }, () => ["a"]))),
       ...relightCues([0.2, 1, 2], 3),
       ...cuesFor("breaker:thrown", { nodeId: "b", closed: true }),
-      ...cuesFor("battery:released", { nodeId: "b", charge: 1 }),
+      ...cuesFor("battery:flat", { nodeId: "b", stopped: true }),
     ];
     for (const c of all) for (const v of c.voices) expect(v.gainDb).toBeLessThanOrEqual(CUE_CEILING_DB);
   });

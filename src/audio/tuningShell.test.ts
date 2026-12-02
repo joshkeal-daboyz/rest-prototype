@@ -4,7 +4,7 @@ import type { SoundView } from "../core";
 import { FakeContext, asContext } from "./fakeContext";
 import type { FakeNode } from "./fakeContext";
 import { createAudio } from "./index";
-import { FLICKER_HZ, HUM_HZ, WHINE_LOW_HZ } from "./recipes";
+import { FLICKER_HZ, HUM_HZ } from "./recipes";
 import { Player } from "./shell";
 import type { Voice } from "./types";
 
@@ -36,14 +36,13 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("the shell uses the named pitches", () => {
-  it("the hum oscillators start at HUM_HZ, the flicker saw at FLICKER_HZ and the whine at WHINE_LOW_HZ", async () => {
+  it("the hum oscillators start at HUM_HZ, the flicker saw at FLICKER_HZ", async () => {
     const { fake } = await setup();
     const osc = fake.all("osc");
     const at = (type: string, hz: number) => osc.some((n) => n.type === type && n.frequency.value === hz);
     expect(at("sine", HUM_HZ[0])).toBe(true);
     expect(at("triangle", HUM_HZ[1])).toBe(true);
     expect(at("sawtooth", FLICKER_HZ)).toBe(true);
-    expect(at("sine", WHINE_LOW_HZ)).toBe(true);
   });
 
   it("a voice without detune, formants or vibrato builds the nodes it always did", async () => {

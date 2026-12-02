@@ -155,7 +155,7 @@ describe("rate limit and budget", () => {
 });
 
 describe("ducking", () => {
-  it("while a blow's pop sounds the hum and whine duck by 12 dB, then release", () => {
+  it("while a blow's pop sounds the hum ducks by 12 dB, then release", () => {
     const m = new Mixer();
     const res = m.take(blowCues(blown(1)), 0);
     expect(res.duck).toBe(0);

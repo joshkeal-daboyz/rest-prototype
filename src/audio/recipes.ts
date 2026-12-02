@@ -12,13 +12,10 @@ export const CUE_CEILING_DB = -8;
 // Continuous layers
 export const HUM_DB = -36;
 export const FLICKER_DB = -26;
-export const WHINE_DB = -34;
 /** Hum: A1 + A2 (the old 50 + 100 Hz mains hum, moved to the 432 grid). */
 export const HUM_HZ = [noteHz("A1"), noteHz("A2")] as const;
 /** The flicker saw stays in unison with the hum's upper oscillator. */
 export const FLICKER_HZ = noteHz("A2");
-export const WHINE_LOW_HZ = noteHz("D#5");
-export const WHINE_HIGH_HZ = noteHz("F6");
 export const LAYER_RAMP = 0.08;
 export const FLICKER_ATTACK = 0.04;
 export const FLICKER_RELEASE = 0.15;
@@ -129,22 +126,6 @@ export function brownoutSag(): Voice[] {
 export function brownoutRecovery(): Voice[] {
   return [osc("triangle", noteHz("B2"), { freqTo: noteHz("B3"), glide: "linear", glideTime: 0.15, attack: 0.01, release: 0.12, duration: 0.27, gainDb: -22 })];
 }
-
-export function batteryRelease(): Voice[] {
-  return [
-    osc("triangle", noteHz("G#3"), { freqTo: noteHz("D#5"), glide: "linear", glideTime: 0.25, attack: 0.01, release: 0.15, duration: 0.4, gainDb: -18 }),
-    noise({ filter: { type: "lowpass", freq: 2000, q: 0.7 }, attack: 0.02, release: 0.15, duration: 0.2, gainDb: -26 }),
-  ];
-}
-
-export const BATTERY_WHINE_HZ = noteHz("A#6");
-/** The faint whine while a battery is released. Held: its duration is unused. */
-export function batteryWhine(): Voice {
-  return osc("sine", BATTERY_WHINE_HZ, { attack: 0.05, release: 0.05, duration: 1, gainDb: -36, lfo: { freq: 4, depth: 0.3 } });
-}
-export const BATTERY_STOP_FADE = 0.02;
-export const BATTERY_RUNOUT_FADE = 0.4;
-export const BATTERY_RUNOUT_HZ = noteHz("A#5");
 
 export function batteryCutOff(): Voice[] {
   return [osc("square", noteHz("G#4"), { freqTo: noteHz("G#3"), glide: "linear", glideTime: 0.06, attack: 0.002, release: 0.03, duration: 0.06, gainDb: -20 })];

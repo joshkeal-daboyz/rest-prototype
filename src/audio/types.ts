@@ -52,7 +52,7 @@ export interface Cue {
   name: string;
   at: number;
   voices: Voice[];
-  /** Drops the hum and the charge whine while it sounds. */
+  /** Drops the hum while it sounds. */
   ducks?: boolean;
   /** Blow and Relight cues are never dropped for budget or merged away by the rate limit. */
   group?: "blow" | "relight";

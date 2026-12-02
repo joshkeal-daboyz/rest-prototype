@@ -82,10 +82,6 @@ export function relightCues(igniteAt: readonly number[], durationSeconds: number
   return cues;
 }
 
-export function batteryWhineKey(nodeId: string): string {
-  return `battery:${nodeId}`;
-}
-
 /** Events whose sound needs no memory. Brownout needs the previous state: use CueTracker. */
 export function cuesFor<K extends EventName>(name: K, payload: Events[K], _now = 0): Cue[] {
   void _now;
@@ -106,22 +102,10 @@ export function cuesFor<K extends EventName>(name: K, payload: Events[K], _now =
       if (part !== "bulb" && part !== "fuse" && part !== "wire") return [];
       return [{ name: `repair:${part}`, at: 0, voices: R.repairSound(part) }];
     }
-    case "battery:released": {
-      const p = payload as Events["battery:released"];
-      return [
-        { name: "battery:released", at: 0, voices: R.batteryRelease() },
-        { name: `battery:whine:${p.nodeId}`, at: 0.25, voices: [], hold: { key: batteryWhineKey(p.nodeId), voice: R.batteryWhine() } },
-      ];
-    }
     case "battery:flat": {
       const p = payload as Events["battery:flat"];
-      const key = batteryWhineKey(p.nodeId);
-      if (p.stopped) {
-        return [{ name: "battery:flat:stopped", at: 0, voices: R.batteryCutOff(), stop: { key, fade: R.BATTERY_STOP_FADE } }];
-      }
-      return [
-        { name: "battery:flat:ranout", at: 0, voices: [], stop: { key, fade: R.BATTERY_RUNOUT_FADE, freqTo: R.BATTERY_RUNOUT_HZ } },
-      ];
+      if (!p.stopped) return [];
+      return [{ name: "battery:flat:stopped", at: 0, voices: R.batteryCutOff() }];
     }
     case "play:click":
       return [{ name: "play:click", at: 0, voices: R.playClick() }];
