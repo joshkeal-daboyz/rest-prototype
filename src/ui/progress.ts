@@ -129,7 +129,7 @@ export function stageNumber(id: string): number | null {
 }
 
 /** Short words that stay lower case inside a title (Josh: "the mission names are titles"); the first and last word are always capitalised. */
-const TITLE_SMALL_WORDS: ReadonlySet<string> = new Set(["a", "an", "the", "and", "or", "but", "nor", "of", "to", "in", "on", "at", "by", "for", "from", "up", "as"]);
+const TITLE_SMALL_WORDS: ReadonlySet<string> = new Set(["a", "an", "the", "and", "or", "but", "nor", "of", "to", "in", "on", "at", "by", "for", "as"]);
 
 /**
  * A stage name in title case (ticket 100): each word capitalised, except the short words in TITLE_SMALL_WORDS when they are neither the first

@@ -819,6 +819,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   bannerEl.setAttribute("role", "status");
   bannerEl.setAttribute("aria-live", "polite");
   bannerEl.hidden = true;
+  let bannerTop = -1;
 
   // The stage title (ticket 100): text in the top row, drawn only when the page gives one. It is not inside .hud, so main.ts's map fit counts it on its own.
   const titleEl = deps.title ? el("h1", "stage-title", deps.title) : null;
@@ -926,6 +927,23 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     return { left: box.left - bounds.left, top: box.top - bounds.top, width: box.width, height: box.height };
   }
 
+  /** The lowest bottom of the top row, in viewport px: the two HUD columns and, when there is one, the stage title (ticket 100). */
+  function topRowBottom(): number {
+    let bottom = Math.max(hudLeft.getBoundingClientRect().bottom, hudRight.getBoundingClientRect().bottom);
+    if (titleEl) bottom = Math.max(bottom, titleEl.getBoundingClientRect().bottom);
+    return bottom;
+  }
+
+  /** The win banner starts 8 px under the lowest of the title and the two HUD columns (ticket 100), so a win never covers the title. */
+  function placeBanner(): void {
+    if (bannerEl.hidden) return;
+    const top = Math.round(topRowBottom() - root.getBoundingClientRect().top + 8);
+    if (top !== bannerTop) {
+      bannerTop = top;
+      bannerEl.style.top = `${top}px`;
+    }
+  }
+
   /** The title's natural width (border and padding included) for a text, measured once per text. Restores the title as it was. */
   function titleNaturalWidth(node: HTMLElement, text: string): number {
     const known = titleWidths.get(text);
@@ -1013,7 +1031,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     if (notices.length === 0) return;
     // Below the HUD row: the lower edge of the tallest HUD column, measured only while a notice shows.
     const rootTop = root.getBoundingClientRect().top;
-    const hudBottom = Math.max(hudLeft.getBoundingClientRect().bottom, hudRight.getBoundingClientRect().bottom) - rootTop;
+    const hudBottom = topRowBottom() - rootTop;
     const top = Math.round(hudBottom + 8);
     if (top !== noticesTop) {
       noticesTop = top;
@@ -1025,7 +1043,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   function placeSplash(): void {
     if (splashEl.hidden) return;
     const rootBox = root.getBoundingClientRect();
-    let floor = Math.max(hudLeft.getBoundingClientRect().bottom, hudRight.getBoundingClientRect().bottom);
+    let floor = topRowBottom();
     if (!bannerEl.hidden) floor = Math.max(floor, bannerEl.getBoundingClientRect().bottom);
     const top = Math.round(floor - rootBox.top + 8);
     // Ticket 021, extended by 030: the room ends 8 px above the highest bottom-corner panel that shares the splash's columns.
@@ -1087,6 +1105,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     const banner = bannerText(state);
     setProp(bannerEl, "hidden", banner === null);
     setText(bannerEl, banner ?? "");
+    placeBanner();
 
     const capRows = capacityRows(state, deps.feeds ?? []);
     const nextCapacityKey = capacityRowsKey(capRows);

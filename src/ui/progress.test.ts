@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearProgress, loadProgress, openStages, PROGRESS_KEY, recordWin, saveProgress, stageList, stageNumber, stageTitle, type Progress, type StageEntry } from "./progress";
+import { clearProgress, loadProgress, openStages, PROGRESS_KEY, recordWin, saveProgress, stageList, stageNumber, stageTitle, titleCase, type Progress, type StageEntry } from "./progress";
 import type { StorageLike } from "./logic";
 
 function memoryStorage(): StorageLike & { map: Map<string, string> } {
@@ -114,5 +114,15 @@ describe("stageTitle", () => {
     expect(stageTitle("s07-the-long-way", "07 · The long way", true)).toBe("7");
     expect(stageTitle("01-first-light", "01 · First light")).toBe("01 · First Light");
     expect(stageTitle("locked/s01-first-light", "01 · First light")).toBe("01 · First Light");
+  });
+});
+
+describe("titleCase", () => {
+  it("capitalises each word but keeps the short words lower case mid-title; the first and last word always take a capital", () => {
+    expect(titleCase("This way or that")).toBe("This Way or That");
+    expect(titleCase("Let it blow")).toBe("Let It Blow");
+    expect(titleCase("Turn and turn about")).toBe("Turn and Turn About");
+    expect(titleCase("What it runs on")).toBe("What It Runs On");
+    expect(titleCase("Lantern Post Seven")).toBe("Lantern Post Seven");
   });
 });
