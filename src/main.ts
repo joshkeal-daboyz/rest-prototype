@@ -267,8 +267,9 @@ if (entries.length === 0) {
       grid,
       play,
       names,
-      // The stage title (ticket 100): the full list, so "of N" counts every series stage; a locked copy's key reads its name alone.
-      title: stageTitle(puzzles, entry.key, entry.name),
+      // The stage title (ticket 100): "7 : The long way" in the top row, its short form "7"; a pilot or a locked copy reads its name alone.
+      title: stageTitle(entry.key, entry.name),
+      titleShort: stageTitle(entry.key, entry.name, true),
       feeds,
       audio,
       // The Graphics row (084 F3): the tier Auto would choose (091: not the saved one), and a reload when a new one is saved (antialias is fixed when the context is made).

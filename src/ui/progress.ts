@@ -128,18 +128,36 @@ export function stageNumber(id: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
+/** Short words that stay lower case inside a title (Josh: "the mission names are titles"); the first and last word are always capitalised. */
+const TITLE_SMALL_WORDS: ReadonlySet<string> = new Set(["a", "an", "the", "and", "or", "but", "nor", "of", "to", "in", "on", "at", "by", "for", "from", "up", "as"]);
+
 /**
- * The stage title at the top centre (ticket 100). A series stage reads `Stage N of M · <name>`: N is its number, M counts every
- * unlocked series entry (the stage gate does not change it), and <name> is the name without its `NN · ` prefix. Anything else (a pilot,
- * a dev puzzle, a locked copy) reads its name unchanged.
+ * A stage name in title case (ticket 100): each word capitalised, except the short words in TITLE_SMALL_WORDS when they are neither the first
+ * nor the last word. "This way or that" reads "This Way or That"; "Turn and turn about" reads "Turn and Turn About". Words are split on spaces;
+ * the rest of each word is left as it is.
  */
-export function stageTitle(entries: readonly StageEntry[], key: string, name: string): string {
+export function titleCase(name: string): string {
+  const words = name.split(" ");
+  return words
+    .map((word, i) => {
+      const edge = i === 0 || i === words.length - 1;
+      if (!edge && TITLE_SMALL_WORDS.has(word.toLowerCase())) return word.toLowerCase();
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(" ");
+}
+
+/**
+ * The stage title in the top row (ticket 100). A series stage reads `N : <name>`, e.g. `7 : The Long Way`: N is its number and <name> is the
+ * name without its `NN · ` prefix, in title case. `short` gives the number alone, for when the room is tight. Anything else (a pilot, a dev
+ * puzzle, a locked copy) reads its name in title case.
+ */
+export function stageTitle(key: string, name: string, short = false): string {
   const number = stageNumber(key);
-  if (number === null) return name;
-  let total = 0;
-  for (const entry of entries) if (!entry.locked && stageNumber(entry.id) !== null) total++;
-  const bare = name.replace(/^\d+ · /, "");
-  return `Stage ${number} of ${total} · ${bare}`;
+  if (number === null) return titleCase(name);
+  if (short) return `${number}`;
+  const bare = titleCase(name.replace(/^\d+ · /, ""));
+  return `${number} : ${bare}`;
 }
 
 /**
@@ -163,9 +181,9 @@ export function stageList(entries: readonly StageEntry[], progress: Progress): S
     const best = progress.get(entry.id);
     if (best) {
       const moves = `${best.moves} ${best.moves === 1 ? "move" : "moves"}`;
-      rows.push({ id: entry.id, number, text: `${entry.name} · ${moves} · ${formatTime(best.seconds)}`, completed: true, next: false });
+      rows.push({ id: entry.id, number, text: `${titleCase(entry.name)} · ${moves} · ${formatTime(best.seconds)}`, completed: true, next: false });
     } else {
-      pending.push({ id: entry.id, number, text: `${entry.name} · not yet lit`, completed: false, next: false });
+      pending.push({ id: entry.id, number, text: `${titleCase(entry.name)} · not yet lit`, completed: false, next: false });
     }
   }
   const next = pending[0];

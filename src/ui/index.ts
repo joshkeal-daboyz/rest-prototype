@@ -45,6 +45,7 @@ import {
   type StorageLike,
 } from "./logic";
 import { capacityRowsKey, setAttr, setClass, setProp, setText, targetRowsKey } from "./frame";
+import { titleCase } from "./progress";
 import {
   frameDetailsText,
   frameRateText,
@@ -62,6 +63,9 @@ import {
 import type { QualityTier } from "../core";
 import { partsAnchor as anchorOfParts, type CalloutAnchor } from "./onboarding";
 
+/** Ticket 100: the room (px) a name needs beyond the short form before the title shows the name at all, ellipsised. */
+const NAME_ROOM = 60;
+
 export interface UIDeps {
   grid: Grid;
   play: MapPlay;
@@ -71,8 +75,10 @@ export interface UIDeps {
   onQuit(): void;
   /** The map's feeds in file order (puzzleFeeds). One feed, or none: the single capacity row. Two or more: one row per feed. */
   feeds?: readonly FeedInfo[];
-  /** The stage title (ticket 100), e.g. "Stage 7 of 25 · The long way": text at the top centre. Absent: nothing is drawn. */
+  /** The stage title (ticket 100), e.g. "7 : The long way": text in the top row, between the two HUD columns. Absent: nothing is drawn. */
   title?: string;
+  /** The title's short form, "7": used when the room between the columns holds it but not a little of the name (ticket 100). */
+  titleShort?: string;
   /** The session's sound (src/audio's engine). Without it no sound control is drawn. */
   audio?: AudioControl;
   /**
@@ -813,10 +819,13 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   bannerEl.setAttribute("role", "status");
   bannerEl.setAttribute("aria-live", "polite");
   bannerEl.hidden = true;
-  let bannerTop = -1;
 
-  // The stage title (ticket 100): text at the top centre, drawn only when the page gives one. It is not inside .hud, so main.ts's map fit counts it on its own.
+  // The stage title (ticket 100): text in the top row, drawn only when the page gives one. It is not inside .hud, so main.ts's map fit counts it on its own.
   const titleEl = deps.title ? el("h1", "stage-title", deps.title) : null;
+  const titleFull = deps.title ?? "";
+  const titleShortText = deps.titleShort ?? titleFull;
+  let titleKey = "";
+  const titleWidths = new Map<string, number>();
 
   // Notices sit top centre, under the HUD row. Text only, so keyboard and screen-reader users get them too.
   ensureNoticeStyle();
@@ -917,21 +926,67 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     return { left: box.left - bounds.left, top: box.top - bounds.top, width: box.width, height: box.height };
   }
 
-  /** The lowest bottom of the top chrome, in viewport px: the two HUD columns and, when there is one, the stage title (ticket 100). */
-  function topChromeBottom(): number {
-    let bottom = Math.max(hudLeft.getBoundingClientRect().bottom, hudRight.getBoundingClientRect().bottom);
-    if (titleEl) bottom = Math.max(bottom, titleEl.getBoundingClientRect().bottom);
-    return bottom;
+  /** The title's natural width (border and padding included) for a text, measured once per text. Restores the title as it was. */
+  function titleNaturalWidth(node: HTMLElement, text: string): number {
+    const known = titleWidths.get(text);
+    if (known !== undefined) return known;
+    const prevText = node.textContent;
+    const prevWidth = node.style.width;
+    node.textContent = text;
+    node.style.width = "max-content";
+    const measured = Math.ceil(node.getBoundingClientRect().width);
+    node.style.width = prevWidth;
+    node.textContent = prevText;
+    titleWidths.set(text, measured);
+    return measured;
   }
 
-  /** The win banner starts 8 px under the stage title (ticket 100). With no title it keeps its CSS place. */
-  function placeBanner(): void {
-    if (!titleEl || bannerEl.hidden) return;
-    const top = Math.round(titleEl.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 8);
-    if (top !== bannerTop) {
-      bannerTop = top;
-      bannerEl.style.top = `${top}px`;
+  /**
+   * Ticket 100: the title sits in the top row, centred on the canvas, in the room left between the two HUD columns (8 px clear of each). The
+   * name is ellipsised when the room is tight; under room for a little of the name the short form shows; only when even the short form does
+   * not fit is the title moved to a row of its own, and the HUD columns move down under it (`.stage-own-row`, index.html). The room is read
+   * horizontally, so the row a column sits in does not change it. Runs each frame; writes the DOM only on change.
+   */
+  function placeTitle(): void {
+    if (!titleEl) return;
+    const rootBox = root.getBoundingClientRect();
+    const centre = rootBox.width / 2;
+    const leftEdge = hudLeft.getBoundingClientRect().right - rootBox.left + 8;
+    const rightEdge = hudRight.getBoundingClientRect().left - rootBox.left - 8;
+    // The room is the widest centred one that clears both columns, when that holds the short form; otherwise the whole gap between the columns.
+    const shortWidth = titleNaturalWidth(titleEl, titleShortText);
+    let roomLeft = leftEdge;
+    let room = Math.max(0, rightEdge - leftEdge);
+    if (leftEdge < centre && rightEdge > centre) {
+      const half = Math.min(centre - leftEdge, rightEdge - centre);
+      if (2 * half >= shortWidth) {
+        roomLeft = centre - half;
+        room = 2 * half;
+      }
     }
+    const fullWidth = titleNaturalWidth(titleEl, titleFull);
+    let text: string;
+    let width: number;
+    let ownRow = false;
+    if (room >= shortWidth + NAME_ROOM) {
+      text = titleFull;
+      width = Math.min(room, fullWidth);
+    } else if (room >= shortWidth) {
+      text = titleShortText;
+      width = shortWidth;
+    } else {
+      ownRow = true;
+      text = titleFull;
+      width = rootBox.width - 2 * (rootBox.width > 600 ? 16 : 8);
+    }
+    const left = ownRow ? (rootBox.width > 600 ? 16 : 8) : Math.round(roomLeft + (room - width) / 2);
+    const key = `${ownRow}|${left}|${Math.floor(width)}|${text}`;
+    if (key === titleKey) return;
+    titleKey = key;
+    root.classList.toggle("stage-own-row", ownRow);
+    titleEl.style.left = `${left}px`;
+    titleEl.style.width = `${Math.max(0, Math.floor(width))}px`;
+    if (titleEl.textContent !== text) titleEl.textContent = text;
   }
 
   function notify(text: string): void {
@@ -958,7 +1013,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     if (notices.length === 0) return;
     // Below the HUD row: the lower edge of the tallest HUD column, measured only while a notice shows.
     const rootTop = root.getBoundingClientRect().top;
-    const hudBottom = topChromeBottom() - rootTop;
+    const hudBottom = Math.max(hudLeft.getBoundingClientRect().bottom, hudRight.getBoundingClientRect().bottom) - rootTop;
     const top = Math.round(hudBottom + 8);
     if (top !== noticesTop) {
       noticesTop = top;
@@ -970,7 +1025,7 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
   function placeSplash(): void {
     if (splashEl.hidden) return;
     const rootBox = root.getBoundingClientRect();
-    let floor = topChromeBottom();
+    let floor = Math.max(hudLeft.getBoundingClientRect().bottom, hudRight.getBoundingClientRect().bottom);
     if (!bannerEl.hidden) floor = Math.max(floor, bannerEl.getBoundingClientRect().bottom);
     const top = Math.round(floor - rootBox.top + 8);
     // Ticket 021, extended by 030: the room ends 8 px above the highest bottom-corner panel that shares the splash's columns.
@@ -987,11 +1042,11 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
 
   function showWin(next: WinSplash): void {
     win = next;
-    setText(splashHeading, next.name);
+    setText(splashHeading, titleCase(next.name));
     setText(splashLine, winLine(next.seconds, next.moves));
     if (next.next) {
       nextButton.hidden = false;
-      nextButton.replaceChildren(el("span", undefined, "Next level"), el("span", "splash-sub", next.next.name));
+      nextButton.replaceChildren(el("span", undefined, "Next level"), el("span", "splash-sub", titleCase(next.next.name)));
       nextButton.classList.add("primary");
       replayButton.classList.remove("primary");
     } else {
@@ -1028,10 +1083,10 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     setText(promptEl, prompt ?? "");
     placePrompt();
 
+    placeTitle();
     const banner = bannerText(state);
     setProp(bannerEl, "hidden", banner === null);
     setText(bannerEl, banner ?? "");
-    placeBanner();
 
     const capRows = capacityRows(state, deps.feeds ?? []);
     const nextCapacityKey = capacityRowsKey(capRows);
@@ -1162,6 +1217,9 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
     partsRinged = on;
     setClass(inventoryEl, "focus-parts", on);
   }
+
+  // Placed before the first return, so the map fit that main.ts reads right after mountUI sees the row the title is in.
+  placeTitle();
 
   return {
     update,

@@ -43,9 +43,8 @@
       .controls { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; pointer-events: auto; }
       .banner { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--lit); color: var(--lit); border-radius: 8px; padding: 10px 16px; max-width: calc(100% - 32px); text-align: center; }
       /* The stage title (ticket 100): one line at the top centre, text only, and never a pointer target so a tap or drag reaches the canvas.
-         Its width is capped so it stays 8 px clear of the left HUD column (16 px + 360 px) on each side. Under 1100 px and on a phone it has
-         its own row (see the media rules below). */
-      .stage-title { position: absolute; top: 16px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 768px); box-sizing: border-box; height: 36px; padding: 7px 12px; font-size: 16px; line-height: 20px; font-weight: 600; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; pointer-events: none; }
+         Its left and width are set from the script, 8 px clear of each HUD column. */
+      .stage-title { position: absolute; top: 16px; left: 0; width: 0; margin: 0; box-sizing: border-box; height: 36px; padding: 7px 12px; font-size: 16px; line-height: 20px; font-weight: 600; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; pointer-events: none; }
       /* Placed beside the pointer by src/ui/index.ts (left/top are set from the script). */
       .prompt { position: absolute; left: 0; top: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 14px; max-width: min(320px, calc(100% - 16px)); }
 
@@ -57,15 +56,15 @@
         .hud-right { left: auto; right: 8px; }
       }
 
-      /* Ticket 100: below 1100 px the stage title has its own row at the top, and the HUD columns start 8 px under it (its height 36 px, so 16 + 36 + 8 = 60).
-         At 600 px and below it sits 8 px from the top, as the HUD does, so the columns start at 8 + 36 + 8 = 52. These rules come after the 600 px block above. */
-      @media (max-width: 1099px) {
-        .stage-title { max-width: calc(100% - 32px); }
-        .hud { top: 60px; }
-      }
+      /* Ticket 100: the title is in the top row, as wide as the room between the columns (its left and width are set by src/ui/index.ts). Only when
+         even the short form does not fit does the ui take the class stage-own-row: the title keeps the row and the HUD columns start 8 px under it
+         (36 px tall: 16 + 36 + 8 = 60, or 8 + 36 + 8 = 52 at 600 px and below). These rules come after the 600 px block above. */
       @media (max-width: 600px) {
         .stage-title { top: 8px; }
-        .hud { top: 52px; }
+      }
+      .ui.stage-own-row .hud { top: 60px; }
+      @media (max-width: 600px) {
+        .ui.stage-own-row .hud { top: 52px; }
       }
 
       /* The asset gallery page (ticket 074 C), dev only: built by src/ui/assetgallery.ts beside #app. Nothing under 14 px; controls at least 40 px tall. */

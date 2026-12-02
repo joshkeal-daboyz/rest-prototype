@@ -64,9 +64,9 @@ describe("stageList", () => {
     const rows = stageList(entries, progress);
     expect(rows.map((r) => r.id)).toEqual(["s01-first-light", "s03-not-enough", "s02-this-way"]);
     expect(rows.map((r) => r.text)).toEqual([
-      "01 · First light · 1 move · 1:00.0",
-      "03 · Not enough · 7 moves · 0:42.3",
-      "02 · This way · not yet lit",
+      "01 · First Light · 1 move · 1:00.0",
+      "03 · Not Enough · 7 moves · 0:42.3",
+      "02 · This Way · not yet lit",
     ]);
     expect(rows.map((r) => [r.completed, r.next])).toEqual([
       [true, false],
@@ -108,16 +108,11 @@ describe("openStages", () => {
 });
 
 describe("stageTitle", () => {
-  it("numbers a series stage out of the series, drops the NN prefix, and leaves a pilot, a dev puzzle or a locked copy as its name", () => {
-    const entries: StageEntry[] = [
-      { id: "s01-first-light", name: "01 · First light" },
-      { id: "s07-the-long-way", name: "07 · The long way" },
-      { id: "s25-last", name: "25 · Last" },
-      { id: "01-first-light", name: "01 · First light" },
-      { id: "locked/s01-first-light", name: "01 · First light", locked: true },
-    ];
-    expect(stageTitle(entries, "s07-the-long-way", "07 · The long way")).toBe("Stage 7 of 3 · The long way");
-    expect(stageTitle(entries, "01-first-light", "01 · First light")).toBe("01 · First light");
-    expect(stageTitle(entries, "locked/s01-first-light", "01 · First light")).toBe("01 · First light");
+  it("reads a series stage as 'N : Name' in title case (short form N), and leaves a pilot or a locked copy as its name in title case", () => {
+    expect(stageTitle("s07-the-long-way", "07 · The long way")).toBe("7 : The Long Way");
+    expect(stageTitle("s02-this-way", "02 · This way or that")).toBe("2 : This Way or That");
+    expect(stageTitle("s07-the-long-way", "07 · The long way", true)).toBe("7");
+    expect(stageTitle("01-first-light", "01 · First light")).toBe("01 · First Light");
+    expect(stageTitle("locked/s01-first-light", "01 · First light")).toBe("01 · First Light");
   });
 });
