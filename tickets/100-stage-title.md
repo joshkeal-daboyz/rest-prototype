@@ -1,7 +1,7 @@
 # 100 · The stage number and name at the top centre of the screen
 
 owner: ui (one section, one PR; it includes `src/main.ts` and `index.html`, as ticket 093's ui sections did)
-status: approved (G1, Josh, 2 Dec 2026, on a card: "Approve (Recommended)"); building.
+status: done. Merged (PR #210, Josh, 2 Dec 2026, on a card: "Merge when green"; in chat: "ignore ci", GitHub Actions outage, CI never ran). Approved (G1, Josh, 2 Dec 2026, on a card: "Approve (Recommended)").
 branch: ticket/100-stage-title
 
 ## Josh's words (2 Dec 2026, in chat)
