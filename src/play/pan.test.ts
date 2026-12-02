@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { EventBus, loadPuzzle } from "../core";
 import { createGrid } from "../grid";
 import type { MapPanView, MapRenderer } from "../render3d/maprender";
-import { attachPan, DRAG_SLOP, PINCH_STEP, RIGHT_DOUBLE_MS, WHEEL_IDLE_MS, WHEEL_MAX_STEPS } from "./pan";
+import { attachPan, DRAG_SLOP, PINCH_STEP, RIGHT_DOUBLE_MS, TOUCH_SLOP, WHEEL_IDLE_MS, WHEEL_MAX_STEPS } from "./pan";
 import { createMapPlay } from "./play";
 
 type Handler = (e: never) => void;
@@ -34,7 +34,7 @@ function fakeTarget() {
 
 function setup(opts: { capture?: boolean } = {}) {
   const canvas = Object.assign(fakeTarget(), {
-    style: { cursor: "" },
+    style: { cursor: "", touchAction: "auto" },
     clientWidth: 900,
     clientHeight: 600,
     setPointerCapture: opts.capture === false ? undefined : vi.fn(),
@@ -62,6 +62,15 @@ function setup(opts: { capture?: boolean } = {}) {
     down: (x = 100, y = 100, button = 2) => canvas.fire("pointerdown", { button, clientX: x, clientY: y, pointerId: 1 }),
     move: (x: number, y: number) => canvas.fire("pointermove", { clientX: x, clientY: y, pointerId: 1 }),
     up: (button = 2) => canvas.fire("pointerup", { button, pointerId: 1 }),
+    tdown: (id: number, x: number, y: number) => canvas.fire("pointerdown", { button: 0, pointerType: "touch", clientX: x, clientY: y, pointerId: id }),
+    tmove: (id: number, x: number, y: number) => canvas.fire("pointermove", { pointerType: "touch", clientX: x, clientY: y, pointerId: id }),
+    tup: (id: number) => canvas.fire("pointerup", { button: 0, pointerType: "touch", pointerId: id }),
+    /** A click the way the browser sends it: the doc capture listener first, then the canvas listeners unless stopped. */
+    click: () => {
+      let stopped = false;
+      doc.fire("click", { target: canvas, stopPropagation: () => void (stopped = true) });
+      if (!stopped) canvas.fire("click", {});
+    },
     key: (key: string, extra: Record<string, unknown> = {}) => doc.fire("keydown", { key, target: { tagName: "BODY" }, ...extra }),
     wheel: (deltaY: number, extra: Record<string, unknown> = {}) =>
       canvas.fire("wheel", { deltaY, deltaMode: 0, clientX: 300, clientY: 200, ...extra }),
@@ -69,14 +78,103 @@ function setup(opts: { capture?: boolean } = {}) {
 }
 
 describe("attachPan", () => {
-  it("detach removes every listener and restores the cursor", () => {
+  it("detach removes every listener and restores the cursor and touch-action", () => {
     const s = setup();
+    expect(s.canvas.style.touchAction).toBe("none");
     s.down();
     expect(s.canvas.style.cursor).toBe("grabbing");
     s.detach();
     expect(s.canvas.handlers.size).toBe(0);
     expect(s.doc.handlers.size).toBe(0);
     expect(s.canvas.style.cursor).toBe("");
+    expect(s.canvas.style.touchAction).toBe("auto");
+  });
+
+  it("a short touch is a tap that reaches click; a longer one pans from the start pan; a mouse left press pans nothing", () => {
+    const s = setup();
+    const clicked = vi.fn();
+    s.canvas.addEventListener("click", clicked);
+    s.tdown(1, 100, 100);
+    s.tmove(1, 106, 100);
+    s.tup(1);
+    s.click();
+    expect(s.view.setPan).not.toHaveBeenCalled();
+    expect(clicked).toHaveBeenCalledTimes(1);
+
+    s.tdown(1, 100, 100);
+    s.tmove(1, 100 + TOUCH_SLOP - 1, 100);
+    expect(s.view.setPan).not.toHaveBeenCalled();
+    s.tmove(1, 130, 90);
+    expect(s.view.setPan).toHaveBeenLastCalledWith(40, 10);
+    s.tup(1);
+
+    s.down(100, 100, 0);
+    s.move(130, 100);
+    expect(s.view.setPan).toHaveBeenCalledTimes(1);
+  });
+
+  it("a click after a touch drag is swallowed once; the next tap, and a mouse click after a drag, are not", () => {
+    const s = setup();
+    const clicked = vi.fn();
+    s.canvas.addEventListener("click", clicked);
+    s.tdown(1, 100, 100);
+    s.tmove(1, 130, 100);
+    s.tup(1);
+    s.click();
+    expect(clicked).not.toHaveBeenCalled();
+    s.tdown(1, 100, 100);
+    s.tup(1);
+    s.click();
+    expect(clicked).toHaveBeenCalledTimes(1);
+
+    s.tdown(1, 100, 100);
+    s.tmove(1, 130, 100);
+    s.tup(1);
+    s.down(100, 100, 0); // a mouse press clears the flag
+    s.up(0);
+    s.click();
+    expect(clicked).toHaveBeenCalledTimes(2);
+  });
+
+  it("two fingers pinch through the view's zoom levels about their midpoint, and moving together slides the view", () => {
+    const s = setup();
+    s.tdown(1, 100, 100);
+    s.tdown(2, 200, 100); // 100 px apart, midpoint (150, 100)
+    s.tmove(2, 220, 100); // 120 px: one level; the midpoint moved 10 px
+    expect(s.view.zoomStep.mock.calls).toEqual([[1, 160, 100]]);
+    expect(s.view.setPan).toHaveBeenLastCalledWith(20, 20);
+    s.tmove(2, 175, 100); // 75 px: reference 118.9 -> 100 -> 84.1, 70.7 is not passed
+    expect(s.view.zoomStep.mock.calls.slice(1)).toEqual([
+      [-1, 137.5, 100],
+      [-1, 137.5, 100],
+    ]);
+
+    s.view.zoomStep.mockClear();
+    s.view.setPan.mockClear();
+    s.tmove(2, 195, 100);
+    s.tmove(1, 120, 100); // both 20 px right, the distance back to 75: nothing zooms
+    expect(s.view.zoomStep).not.toHaveBeenCalled();
+    expect(s.view.getPan().x).toBeCloseTo(-2.5 + 20, 5);
+    expect(s.view.getPan().y).toBe(20);
+  });
+
+  it("a second finger mid-drag, then lifting the first, moves the view with no jump; the click is still swallowed", () => {
+    const s = setup();
+    const clicked = vi.fn();
+    s.canvas.addEventListener("click", clicked);
+    s.tdown(1, 100, 100);
+    s.tmove(1, 130, 100); // pan {40, 20}
+    s.tdown(2, 200, 100);
+    expect(s.view.setPan).toHaveBeenCalledTimes(1);
+    s.tdown(3, 300, 300); // a third finger is ignored
+    s.tmove(3, 350, 350);
+    s.tup(1);
+    expect(s.view.setPan).toHaveBeenCalledTimes(1);
+    s.tmove(2, 215, 100);
+    expect(s.view.setPan).toHaveBeenLastCalledWith(55, 20);
+    s.tup(2);
+    s.click();
+    expect(clicked).not.toHaveBeenCalled();
   });
 
   it("right-drag sets the pan from the start pan plus the pointer delta, grabbing while held", () => {
@@ -264,33 +362,27 @@ describe("attachPan arrows, wheel and zoom keys (ticket 027 B)", () => {
     expect(s.key("x").preventDefault).not.toHaveBeenCalled();
   });
 
-  it("the wheel listener is passive: false; a notch zooms one level about the pointer and prevents default", () => {
+  it("the wheel listener is passive: false; a notch zooms one level about the centre (no point) and prevents default", () => {
     const s = setup();
     expect(s.canvas.options.get("wheel")).toEqual({ passive: false });
     const up = s.wheel(-100);
     expect(s.view.zoomStep).toHaveBeenCalledTimes(1);
-    expect(s.view.zoomStep).toHaveBeenLastCalledWith(1, 300, 200);
+    expect(s.view.zoomStep).toHaveBeenLastCalledWith(1);
     expect(up.preventDefault).toHaveBeenCalled();
     s.wheel(100);
     expect(s.view.zoomStep).toHaveBeenCalledTimes(2);
-    expect(s.view.zoomStep).toHaveBeenLastCalledWith(-1, 300, 200);
+    expect(s.view.zoomStep).toHaveBeenLastCalledWith(-1);
   });
 
-  it("pointer coordinates are relative to the canvas", () => {
-    const s = setup();
-    (s.canvas as unknown as { getBoundingClientRect: () => unknown }).getBoundingClientRect = () => ({ left: 50, top: 30 });
-    s.wheel(-100);
-    expect(s.view.zoomStep).toHaveBeenLastCalledWith(1, 250, 170);
-  });
 
   it("deltaMode 1 with deltaY 3 is one notch; a big delta is limited to WHEEL_MAX_STEPS", () => {
     const s = setup();
     s.wheel(3, { deltaMode: 1 });
     expect(s.view.zoomStep).toHaveBeenCalledTimes(1);
-    expect(s.view.zoomStep).toHaveBeenLastCalledWith(-1, 300, 200);
+    expect(s.view.zoomStep).toHaveBeenLastCalledWith(-1);
     s.wheel(-1000);
     expect(s.view.zoomStep).toHaveBeenCalledTimes(1 + WHEEL_MAX_STEPS);
-    expect(s.view.zoomStep).toHaveBeenLastCalledWith(1, 300, 200);
+    expect(s.view.zoomStep).toHaveBeenLastCalledWith(1);
   });
 
   it("small touchpad wheel deltas add up to a notch; a reversal drops the leftover; idle time forgets it", () => {
@@ -306,24 +398,24 @@ describe("attachPan arrows, wheel and zoom keys (ticket 027 B)", () => {
     expect(s.view.zoomStep).toHaveBeenCalledTimes(1);
     s.wheel(30);
     expect(s.view.zoomStep).toHaveBeenCalledTimes(2);
-    expect(s.view.zoomStep).toHaveBeenLastCalledWith(-1, 300, 200);
+    expect(s.view.zoomStep).toHaveBeenLastCalledWith(-1);
     s.wheel(-60);
     s.at(WHEEL_IDLE_MS + 10);
     s.wheel(-60); // the first 60 was forgotten
     expect(s.view.zoomStep).toHaveBeenCalledTimes(2);
   });
 
-  it("pinch (ctrl + wheel): -15 three times is one zoom-in about the last pointer; under 40 does nothing", () => {
+  it("pinch (ctrl + wheel): -15 three times is one zoom-in about the centre; under 40 does nothing", () => {
     const s = setup();
     s.wheel(-15, { ctrlKey: true, clientX: 10, clientY: 10 });
     s.wheel(-15, { ctrlKey: true, clientX: 20, clientY: 20 });
     expect(s.view.zoomStep).not.toHaveBeenCalled();
     const ev = s.wheel(-15, { ctrlKey: true, clientX: 30, clientY: 40 });
     expect(s.view.zoomStep).toHaveBeenCalledTimes(1);
-    expect(s.view.zoomStep).toHaveBeenLastCalledWith(1, 30, 40);
+    expect(s.view.zoomStep).toHaveBeenLastCalledWith(1);
     expect(ev.preventDefault).toHaveBeenCalled();
     s.wheel(PINCH_STEP, { ctrlKey: true });
-    expect(s.view.zoomStep).toHaveBeenLastCalledWith(-1, 300, 200);
+    expect(s.view.zoomStep).toHaveBeenLastCalledWith(-1);
   });
 
   it("detach removes the wheel listener along with the rest", () => {
