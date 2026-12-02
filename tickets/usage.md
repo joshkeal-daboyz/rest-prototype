@@ -540,3 +540,6 @@ Real numbers for the GDD's budget (its prototype projection: Grid Simulator 150K
 | 099 | lead-architect | (agent default) | 76,268 total (subagent total; the input/output split is not available) | - | - | Cut 099 and record Josh's G1/Q1 answers |
 | 099 A | interaction | (agent default) | 52,786 total (subagent total; the input/output split is not available) | - | - | Build 099 A |
 | 099 A | code-reviewer | (agent default) | 40,126 total (subagent total; the input/output split is not available) | - | 1 | Review 099 A, must-fix 0 |
+| 099 | branch-cleaner | (agent default) | 22,725 total (subagent total; the input/output split is not available) | - | - | Cleanup after #205, 0 candidates |
+| 099 B | renderer | (agent default) | 39,422 total (subagent total; the input/output split is not available) | - | - | Build 099 B |
+| 099 B | code-reviewer | (agent default) | 33,798 total (subagent total; the input/output split is not available) | - | 1 | Review 099 B, must-fix 0 |
