@@ -143,6 +143,27 @@ describe("the limited city rig (081 E5)", () => {
     }
   });
 
+  it("zoomStep about a canvas point keeps the ground under it; with no point the target stays (099 B)", () => {
+    const ground = (rig: ReturnType<typeof createCityRig>, x: number, y: number): { x: number; z: number } => {
+      const o = rig.camera.position;
+      const d = new Vector3((x / 1280) * 2 - 1, 1 - (y / 720) * 2, 0.5).unproject(rig.camera).sub(o);
+      const k = -o.y / d.y;
+      return { x: o.x + d.x * k, z: o.z + d.z * k };
+    };
+    const rig = createCityRig(FRAME, 1280, 720, undefined, LIMIT);
+    rig.zoomStep(1);
+    rig.zoomStep(1);
+    const before = ground(rig, 1100, 150);
+    const scale = rig.getScale();
+    rig.zoomStep(1, 1100, 150);
+    expect(rig.getScale()).toBeGreaterThan(scale);
+    const after = ground(rig, 1100, 150);
+    expect(Math.hypot(after.x - before.x, after.z - before.z) * rig.getScale()).toBeLessThan(1);
+    const x0 = rig.camera.position.x;
+    rig.zoomStep(1);
+    expect(rig.camera.position.x).toBeCloseTo(x0, 9);
+  });
+
   it("playRigOptions limits by default; only cam=free in dev lifts it", () => {
     const limited = { limit: { zoomOut: CITY_PLAY_ZOOM_OUT } };
     expect(playRigOptions("", true)).toEqual(limited);

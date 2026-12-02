@@ -943,7 +943,8 @@ export interface CityRig {
   setPan(x: number, y: number): { x: number; y: number };
   resetView(): void;
   getScale(): number;
-  zoomStep(dir: 1 | -1): number;
+  /** One zoom level. With a canvas point (CSS px) the ground point under it stays under it (unless the pan clamp stops it); without, the zoom is about the view's centre. */
+  zoomStep(dir: 1 | -1, x?: number, y?: number): number;
   centreOn(x: number, z: number): { x: number; y: number };
 }
 
@@ -981,6 +982,18 @@ export function createCityRig(
   const tanHalf = Math.tan((FOV_DEG * Math.PI) / 360);
   const scale = (): number => size.height / 2 / (tanHalf * dist);
 
+  let groundX = 0;
+  let groundZ = 0;
+  /** The ground point (y = 0) under canvas point (x, y), left in groundX / groundZ; false when the ray misses the ground. */
+  function groundUnder(x: number, y: number): boolean {
+    probe.set((x / size.width) * 2 - 1, 1 - (y / size.height) * 2, 0.5).unproject(camera);
+    const dy = probe.y - camera.position.y;
+    if (dy >= -1e-9) return false;
+    const k = -camera.position.y / dy;
+    groundX = camera.position.x + (probe.x - camera.position.x) * k;
+    groundZ = camera.position.z + (probe.z - camera.position.z) * k;
+    return true;
+  }
   function apply(): void {
     target.set(tx, 0, tz);
     camera.position.set(tx, dist * SIN_E, tz + dist * COS_E);
@@ -1165,10 +1178,26 @@ export function createCityRig(
     },
     resetView: fit,
     getScale: scale,
-    zoomStep(dir) {
+    zoomStep(dir, x, y) {
       const next = dir === 1 ? dist / ZOOM_STEP : dist * ZOOM_STEP;
-      dist = Math.min(Math.max(next, fitDist * CITY_ZOOM_IN), limit ? maxDist : fitDist * CITY_ZOOM_OUT);
+      const clamped = Math.min(Math.max(next, fitDist * CITY_ZOOM_IN), limit ? maxDist : fitDist * CITY_ZOOM_OUT);
+      if (x === undefined || y === undefined) {
+        dist = clamped;
+        apply();
+        return scale();
+      }
+      if (clamped === dist) return scale();
+      const hit = groundUnder(x, y);
+      const gx = groundX;
+      const gz = groundZ;
+      dist = clamped;
       apply();
+      if (hit && groundUnder(x, y)) {
+        tx += gx - groundX;
+        tz += gz - groundZ;
+        clampT();
+        apply();
+      }
       return scale();
     },
     centreOn(x, z) {
