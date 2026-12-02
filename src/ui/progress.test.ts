@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearProgress, loadProgress, openStages, PROGRESS_KEY, recordWin, saveProgress, stageList, stageNumber, type Progress, type StageEntry } from "./progress";
+import { clearProgress, loadProgress, openStages, PROGRESS_KEY, recordWin, saveProgress, stageList, stageNumber, stageTitle, titleCase, type Progress, type StageEntry } from "./progress";
 import type { StorageLike } from "./logic";
 
 function memoryStorage(): StorageLike & { map: Map<string, string> } {
@@ -64,9 +64,9 @@ describe("stageList", () => {
     const rows = stageList(entries, progress);
     expect(rows.map((r) => r.id)).toEqual(["s01-first-light", "s03-not-enough", "s02-this-way"]);
     expect(rows.map((r) => r.text)).toEqual([
-      "01 · First light · 1 move · 1:00.0",
-      "03 · Not enough · 7 moves · 0:42.3",
-      "02 · This way · not yet lit",
+      "01 · First Light · 1 move · 1:00.0",
+      "03 · Not Enough · 7 moves · 0:42.3",
+      "02 · This Way · not yet lit",
     ]);
     expect(rows.map((r) => [r.completed, r.next])).toEqual([
       [true, false],
@@ -104,5 +104,25 @@ describe("openStages", () => {
     expect(open03.has("s05-later")).toBe(true);
     expect(open03.has("s02-this-way")).toBe(false);
     expect(open03.has("s04-locked-copy")).toBe(false);
+  });
+});
+
+describe("stageTitle", () => {
+  it("reads a series stage as 'N : Name' in title case (short form N), and leaves a pilot or a locked copy as its name in title case", () => {
+    expect(stageTitle("s07-the-long-way", "07 · The long way")).toBe("7 : The Long Way");
+    expect(stageTitle("s02-this-way", "02 · This way or that")).toBe("2 : This Way or That");
+    expect(stageTitle("s07-the-long-way", "07 · The long way", true)).toBe("7");
+    expect(stageTitle("01-first-light", "01 · First light")).toBe("01 · First Light");
+    expect(stageTitle("locked/s01-first-light", "01 · First light")).toBe("01 · First Light");
+  });
+});
+
+describe("titleCase", () => {
+  it("capitalises each word but keeps the short words lower case mid-title; the first and last word always take a capital", () => {
+    expect(titleCase("This way or that")).toBe("This Way or That");
+    expect(titleCase("Let it blow")).toBe("Let It Blow");
+    expect(titleCase("Turn and turn about")).toBe("Turn and Turn About");
+    expect(titleCase("What it runs on")).toBe("What It Runs On");
+    expect(titleCase("Lantern Post Seven")).toBe("Lantern Post Seven");
   });
 });
