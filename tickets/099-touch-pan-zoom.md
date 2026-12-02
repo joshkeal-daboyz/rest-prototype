@@ -1,8 +1,8 @@
 # 099 · Pinch to zoom and drag to pan on a phone or tablet
 
 owner: interaction (section A: `src/play/`), renderer (section B: `src/render3d/`)
-status: section A merged (PR #205, Josh, 1 Dec 2026: "Merge it"); section B open. Approved (G1, Josh, 1 Dec 2026, on a card: "Approve (Recommended)"). Q1: "Fingers only (Recommended)".
-branch: ticket/099-touch-pan-zoom (this cut). Builds: `ticket/099a-touch-gestures` (A), `ticket/099b-zoom-about-point` (B)
+status: done. Section A merged (PR #205, Josh, 1 Dec 2026: "Merge it"); section B merged (PR #206, Josh, 1 Dec 2026: "Merge it"). Approved (G1, Josh, 1 Dec 2026, on a card: "Approve (Recommended)"). Q1: "Fingers only (Recommended)".
+branch: ticket/099-touch-pan-zoom (this cut). Builds: `ticket/099a-touch-gestures` (A), `ticket/099b-pinch-point` (B)
 
 ## Josh's words (1 Dec 2026, in chat)
 > "I would like you to add mobile device functionality in the form of pinch zoom in/out as well as the ability to touch and drag to move the camera around."
@@ -39,7 +39,7 @@ Touch only: everything here acts on pointer events whose `pointerType` is `"touc
 
 **Files.** `src/play/pan.ts`, `src/play/pan.test.ts`, `src/play/index.ts` (export `TOUCH_SLOP`). **Must not:** `src/main.ts` (`attachPan`'s call does not change), `index.html` (the `touch-action` is set in code), `src/play/play.ts` (taps reach it through the untouched `click`), `src/render3d/`, `src/ui/`, `src/core/`, `src/grid/`. If the builder finds it needs any of these, it stops and reports.
 
-## Section B · renderer: the city view zooms about the given point. Branch `ticket/099b-zoom-about-point`, PR 2 (Q1: "Fingers only (Recommended)")
+## Section B · renderer: the city view zooms about the given point. Branch `ticket/099b-pinch-point`, PR 2 (Q1: "Fingers only (Recommended)")
 
 10. [ ] **`zoomStep(dir, x, y)` keeps the point still.** `CityRig.zoomStep(dir, x?, y?)` (`tilecity3d.ts`): with a canvas point (CSS px), the ground point (y = 0) under it before the zoom is still under it after, within 1 px, unless the pan clamp stops it; with no point it zooms about the view's centre exactly as now. At a zoom limit (the distance clamped, nothing changed) it changes nothing. The builder's choice of method (project the canvas point to the ground plane before and after the distance change and move the target by the difference, then `clampT`). `cityview.ts` passes the point: `zoomStep: (d, x, y) => rig.zoomStep(d, x, y)`. `plan3d.ts` and the tile sheet (`tilecity3d.ts`'s own renderer) may keep ignoring it. **test**: 1 case in `src/render3d/cityrig.test.ts` on the rig alone (no city built): zoom in about a point off the centre, the ground point under it stays within 1 px; zoom with no point leaves the target where it was.
 11. [ ] **Josh sees it.** As criterion 9: a pinch over a building at the edge of the screen zooms toward that building, not toward the middle. The mouse wheel and the trackpad pinch on the desktop still zoom about the middle. **browser**.

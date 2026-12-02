@@ -1907,7 +1907,7 @@ export function createCityPlayRenderer3d(gl: WebGLRenderer, canvas: HTMLCanvasEl
     setPan: (x, y) => rig.setPan(x, y),
     resetView: () => rig.resetView(),
     getScale: () => rig.getScale(),
-    zoomStep: (d) => rig.zoomStep(d),
+    zoomStep: (d, x, y) => rig.zoomStep(d, x, y),
     fitWhole: () => rig.resetView(),
     centreOn(nodeId) {
       const p = lampPlaces.get(nodeId) ?? (nodePiece.get(nodeId)?.position ?? null);
