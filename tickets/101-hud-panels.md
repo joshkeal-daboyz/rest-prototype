@@ -1,7 +1,7 @@
 # 101 · HUD panels: boxes only on controls, a coloured bolt per power source
 
 owner: ui (one section, one PR)
-status: approved (G1, Josh, 2 Dec 2026, on a card: "Approve (Recommended)"); building.
+status: done. Merged (PR #211, Josh, 2 Dec 2026, on a card: "Merge when green"; in chat: "ignore ci", "move forward"; GitHub Actions outage, CI never ran). Approved (G1, Josh, 2 Dec 2026, on a card: "Approve (Recommended)").
 branch: ticket/101-hud-panels (cut from `ticket/100-stage-title`, which is not merged yet and touches the same HUD files; it merges after 100)
 
 ## Josh's words (2 Dec 2026, in chat, after trying ticket 100)
