@@ -8,9 +8,7 @@ import {
   AUDIO_PREFS_KEY,
   DEFAULT_AUDIO_PREFS,
   NO_LIMIT,
-  namedPowersourceLabel,
   placeName,
-  powersourceLabel,
   usingText,
   type AudioPrefs,
   type FeedInfo,
@@ -79,38 +77,44 @@ export function partsSummary(parts: readonly Part[]): string {
 }
 
 /**
- * "Lv4 Power source — using 3 of 4", or "Power source — using 3 (no limit)" when capacity is null.
+ * "using 3 of 4", or "using 3 (no limit)" when capacity is null (ticket 101: no "Lv4 Power source" name in the HUD).
  * The capacity is a fixed level; the load is a live total, so it reads as a plain number.
  * "Brownout" is added as text (never colour alone) when the section is browned out.
  */
 export function capacityReadout(load: number, capacity: number | null, brownout: boolean): string {
-  const base = `${powersourceLabel(capacity)} — ${usingText(load, capacity)}`;
+  const base = usingText(load, capacity);
   return brownout ? `${base} · Brownout` : base;
 }
 
-/** One HUD readout row: its text, and whether it carries the alarm (a red border and colour, with the word Brownout). */
+/** One HUD readout row: its text, whether it carries the alarm (red text, with the word Brownout), and its bolt's colour. */
 export interface CapacityRow {
   text: string;
   alarm: boolean;
-  /** The feed's source colour (088 B), `#rrggbb`, on a multi-feed map only: a dot beside the row's text. */
-  swatch?: string;
+  /** The feed's source colour (088 B), `#rrggbb`: the colour of the lightning bolt beside the row, on every map. */
+  swatch: string;
 }
 
+/** The lightning bolt beside each power source row (ticket 101): children of a 24×24 `<svg>`, filled with currentColor. */
+export const BOLT_ICON_VIEWBOX = "0 0 24 24";
+export const BOLT_ICON_SVG = '<path d="M13 2L4 14H11L10 22L20 10H13Z" fill="currentColor"/>';
+
 /**
- * The capacity readout rows. A one-feed map (or no feed list) gets the single 014 row from `capacityReadout`,
- * unchanged. A multi-feed map gets one row per feed in file order: `North · Lv4 Power source — using 3 of 4`,
- * with ` · Brownout` on the rows that are over. Each row's alarm is its own feed's `over`.
+ * The capacity readout rows. A one-feed map (or no feed list) gets the single row from `capacityReadout`, with
+ * the slot 0 colour for its bolt. A multi-feed map gets one row per feed in file order: `North · using 3 of 4`,
+ * with ` · Brownout` on the rows that are over, and the feed's own colour. Each row's alarm is its own feed's `over`.
  */
 export function capacityRows(
   state: { load: number; capacity: number | null; brownout: boolean; feeds: ReadonlyMap<string, FeedReadout> },
   feeds: readonly FeedInfo[],
 ): CapacityRow[] {
-  if (feeds.length < 2) return [{ text: capacityReadout(state.load, state.capacity, state.brownout), alarm: state.brownout }];
+  if (feeds.length < 2) {
+    return [{ text: capacityReadout(state.load, state.capacity, state.brownout), alarm: state.brownout, swatch: SOURCE_COLOURS[0].css }];
+  }
   const rows: CapacityRow[] = [];
   feeds.forEach((feed, slot) => {
     const readout = state.feeds.get(feed.id);
     if (!readout) return;
-    const base = `${namedPowersourceLabel(feed.name, readout.capacity)} — ${usingText(readout.load, readout.capacity)}`;
+    const base = `${feed.name} · ${usingText(readout.load, readout.capacity)}`;
     rows.push({
       text: readout.over ? `${base} · Brownout` : base,
       alarm: readout.over,

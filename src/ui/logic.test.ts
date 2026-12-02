@@ -98,27 +98,27 @@ describe("partsSummary", () => {
 
 describe("capacityReadout", () => {
   it("shows the powersource level and the live total against it", () => {
-    expect(capacityReadout(3, 4, false)).toBe("Lv4 Power source — using 3 of 4");
+    expect(capacityReadout(3, 4, false)).toBe("using 3 of 4");
   });
 
   it("names the brownout in words, not only by colour", () => {
-    expect(capacityReadout(6, 4, true)).toBe("Lv4 Power source — using 6 of 4 · Brownout");
+    expect(capacityReadout(6, 4, true)).toBe("using 6 of 4 · Brownout");
   });
 
   it("drops the Brownout word once the section recovers", () => {
-    expect(capacityReadout(4, 4, false)).toBe("Lv4 Power source — using 4 of 4");
+    expect(capacityReadout(4, 4, false)).toBe("using 4 of 4");
   });
 
   it("reads unlimited capacity as Powersource with no level and no limit", () => {
-    expect(capacityReadout(2, null, false)).toBe("Power source — using 2 (no limit)");
+    expect(capacityReadout(2, null, false)).toBe("using 2 (no limit)");
   });
 
   it("adds the Brownout word to an unlimited powersource too, and still shows no level", () => {
-    expect(capacityReadout(2, null, true)).toBe("Power source — using 2 (no limit) · Brownout");
+    expect(capacityReadout(2, null, true)).toBe("using 2 (no limit) · Brownout");
   });
 
   it("prints a non-integer total as the simulator gives it", () => {
-    expect(capacityReadout(2.5, 4, false)).toBe("Lv4 Power source — using 2.5 of 4");
+    expect(capacityReadout(2.5, 4, false)).toBe("using 2.5 of 4");
   });
 });
 
@@ -314,7 +314,7 @@ describe("startScreen (ticket 081 T3)", () => {
 });
 
 describe("capacityRows swatches (088 B)", () => {
-  it("gives each feed its source colour in file order, and no swatch on a one-feed map", () => {
+  it("gives each feed its source colour in file order, and the slot 0 colour on a one-feed map", () => {
     const feeds: FeedInfo[] = [
       { id: "west", name: "West", capacity: 4 },
       { id: "east", name: "East", capacity: 4 },
@@ -325,7 +325,7 @@ describe("capacityRows swatches (088 B)", () => {
     ]);
     const state = { load: 3, capacity: null, brownout: false, feeds: readouts };
     expect(capacityRows(state, feeds).map((row) => row.swatch)).toEqual([SOURCE_COLOURS[0].css, SOURCE_COLOURS[1].css]);
-    expect(capacityRows(state, [feeds[0]!])[0]!.swatch).toBeUndefined();
+    expect(capacityRows(state, [feeds[0]!])[0]!.swatch).toBe(SOURCE_COLOURS[0].css);
   });
 });
 

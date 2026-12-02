@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SOURCE_COLOURS } from "../core";
 import { capacityRowsKey, fieldKey, setAttr, setClass, setProp, setText, targetRowsKey } from "./frame";
 import { capacityRows, inventoryRows, partsSummary, targetRows, type CapacityRow, type TargetRow } from "./logic";
 
@@ -125,7 +126,7 @@ describe("setText", () => {
 
 /** A capacity row for the key tests. */
 function cap(text: string, alarm: boolean): CapacityRow {
-  return { text, alarm };
+  return { text, alarm, swatch: SOURCE_COLOURS[0].css };
 }
 
 /** A target row for the key tests. */
