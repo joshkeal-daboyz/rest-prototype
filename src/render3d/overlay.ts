@@ -5,7 +5,7 @@
  */
 
 import type { CityCircuitLayer } from "../core/cityplan";
-import type { CityNodePlace, CityPuzzleConverted } from "../core/citycircuit";
+import { SCENERY_BUILDING_LOAD, type CityNodePlace, type CityPuzzleConverted } from "../core/citycircuit";
 import { buildingNames, type GridNode } from "../core";
 import type { SymbolAnchor, SymbolKind } from "../core/onboarding";
 import type { Rect } from "./maprender";
@@ -360,7 +360,7 @@ export function signedDelta(n: number): string {
  * Relight too), as they state what is lit. A fuse label's red (`load > rating`) is a guard that cannot show in play: the grid blows a fuse whose load passes its rating in the same settle, and a blown fuse reads
  * "0 of y", so the red shows only on a state the grid did not make. The feed's red (`over`) is real. The preview's `delta` is drawn by each breaker, switch and readable break, red when `over`; a plain zero is not drawn. No preview, or `relighting`, draws no preview numbers.
  */
-export function overlayLabels(icons: readonly OverlayIcon[], breaks: readonly OverlayBreak[], preview: LoadPreview | null, state: GridState, ratings: ReadonlyMap<string, number>, relighting = false, hover: string | null = null): OverlayLabel[] {
+export function overlayLabels(icons: readonly OverlayIcon[], breaks: readonly OverlayBreak[], preview: LoadPreview | null, state: GridState, ratings: ReadonlyMap<string, number>, relighting = false, hover: string | null = null, loads: ReadonlyMap<string, number> = new Map()): OverlayLabel[] {
   const out: OverlayLabel[] = [];
   for (const o of icons) {
     const x = o.x + o.size / 2 + OVERLAY_LABEL_GAP;
@@ -373,6 +373,10 @@ export function overlayLabels(icons: readonly OverlayIcon[], breaks: readonly Ov
     } else if (o.type === "feed") {
       const f = state.feeds.get(o.id);
       if (f && f.capacity !== null) out.push({ text: `${f.load} of ${f.capacity}`, x, y: o.y, red: f.over, kind: "feed-load", id: o.id });
+    } else if (o.type === "lamp") {
+      // 098 B1: a lamp's load, always (the Relight too), never red, no symbol kind.
+      const load = loads.get(o.id);
+      if (load !== undefined) out.push({ text: String(load), x, y: o.y, red: false });
     } else if (o.ring) {
       // 081 TB3: a timed breaker's number is its next flip's, shown hovered and in the last 3 s, from an entry that is exact (see `timerNextExact`), marked as the clock's.
       if (!preview || relighting || !timerNextShows(o.id, hover, state.timers, state.clock)) continue;
@@ -391,6 +395,11 @@ export function overlayLabels(icons: readonly OverlayIcon[], breaks: readonly Ov
   }
   for (const k of breaks) pushPreview(out, preview, relighting, k.faultId, k.x + 8 + OVERLAY_LABEL_GAP, k.y);
   return out;
+}
+
+/** 098 B2: each scenery bulb's own share, `SCENERY_BUILDING_LOAD`, at the same gap as every other icon's number. No kind: it is no symbol. */
+export function sceneryLabels(bulbs: readonly OverlaySceneryIcon[]): OverlayLabel[] {
+  return bulbs.map((b) => ({ text: String(SCENERY_BUILDING_LOAD), x: b.x + b.size / 2 + OVERLAY_LABEL_GAP, y: b.y, red: false }));
 }
 
 function pushPreview(out: OverlayLabel[], preview: LoadPreview | null, relighting: boolean, id: string, x: number, y: number): void {
