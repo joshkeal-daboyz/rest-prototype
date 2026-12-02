@@ -553,3 +553,5 @@ Real numbers for the GDD's budget (its prototype projection: Grid Simulator 150K
 | 101 | ui | (agent default) | 97,363 total (subagent total; the input/output split is not available) | - | - | Build 101, Goal indent fix |
 | 101 | code-reviewer | (agent default) | 43,272 total (subagent total; the input/output split is not available) | - | 1 | Review 101, must-fix 0 |
 | 100/101 | branch-cleaner | (agent default) | 23,919 total (subagent total; the input/output split is not available) | - | - | Cleanup after #210, #211 |
+| 0.2.3 | itch-release | (agent default) | 46,428 total (subagent total; the input/output split is not available) | - | - | Plan release 0.2.3 |
+| 0.2.3 | itch-release | (agent default) | 67,590 total (subagent total; the input/output split is not available) | - | - | Apply release 0.2.3: butler push build 2574781, rows, devlog 1826226 published |
