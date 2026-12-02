@@ -1,12 +1,16 @@
 // Pointer and key input for the map view (tickets 022, 027 B): right-drag pans, the context menu is suppressed on the
 // canvas, arrows pan, the wheel / touchpad pinch / + - zoom, F shows the whole map, Home and a double right-click
 // return to the opening view. View-only: no grid call, no log, no bus event.
+import { ZOOM_STEP } from "../render3d/maprender";
 import type { MapPanView } from "../render3d/maprender";
 
 /** Two still right presses within this many ms re-centre the view. */
 export const RIGHT_DOUBLE_MS = 400;
 /** A right press that moves less than this many px before release counts as a click, not a drag. */
 export const DRAG_SLOP = 4;
+
+/** A touch must move this many CSS px before it is a drag rather than a tap (a finger wobbles more than a mouse). */
+export const TOUCH_SLOP = 10;
 
 /** Wheel deltas that make one zoom level: pixels (deltaMode 0) or lines (deltaMode 1). */
 export const WHEEL_NOTCH_PX = 100;
@@ -45,6 +49,99 @@ export function attachPan(
   /** Press time of the last right press that ended without a drag; null once used or after a drag. */
   let armedAt: number | null = null;
 
+  // Touch (ticket 099 A): one finger drags, two pinch. `touches` holds the fingers in play (a third is ignored).
+  type Pt = { x: number; y: number };
+  const touches = new Map<number, Pt>();
+  let mode: "none" | "pending" | "drag" | "pinch" = "none";
+  let dragStart = { x: 0, y: 0, panX: 0, panY: 0 };
+  let pinchRef = 0;
+  let lastMid: Pt = { x: 0, y: 0 };
+  /** The gesture panned or pinched, so the click that may follow its end is swallowed. */
+  let moved = false;
+  let swallowClick = false;
+
+  const pinchGeometry = (): { dist: number; mid: Pt } => {
+    const [a, b] = [...touches.values()] as [Pt, Pt];
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+  };
+  const startDrag = (id: number, passed: boolean): void => {
+    const p = touches.get(id) as Pt;
+    const pan = view.getPan();
+    dragStart = { x: p.x, y: p.y, panX: pan.x, panY: pan.y };
+    mode = passed ? "drag" : "pending";
+  };
+  const startPinch = (): void => {
+    const g = pinchGeometry();
+    pinchRef = g.dist;
+    lastMid = g.mid;
+    mode = "pinch";
+    moved = true;
+  };
+  const touchDown = (e: PointerEvent): void => {
+    if (touches.size >= 2) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 1) {
+      moved = false;
+      startDrag(e.pointerId, false);
+    } else startPinch();
+  };
+  const touchMove = (e: PointerEvent): void => {
+    const p = touches.get(e.pointerId);
+    if (!p) return;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (mode === "pending" || mode === "drag") {
+      const dx = p.x - dragStart.x;
+      const dy = p.y - dragStart.y;
+      if (mode === "pending") {
+        if (Math.hypot(dx, dy) < TOUCH_SLOP) return;
+        mode = "drag";
+        moved = true;
+      }
+      view.setPan(dragStart.panX + dx, dragStart.panY + dy);
+    } else if (mode === "pinch") {
+      const { dist, mid } = pinchGeometry();
+      const rect = typeof canvas.getBoundingClientRect === "function" ? canvas.getBoundingClientRect() : null;
+      const mx = mid.x - (rect?.left ?? 0);
+      const my = mid.y - (rect?.top ?? 0);
+      if (pinchRef > 0) {
+        for (let i = 0; i < WHEEL_MAX_STEPS && dist >= pinchRef * ZOOM_STEP; i++) {
+          view.zoomStep(1, mx, my);
+          pinchRef *= ZOOM_STEP;
+        }
+        for (let i = 0; i < WHEEL_MAX_STEPS && dist <= pinchRef / ZOOM_STEP; i++) {
+          view.zoomStep(-1, mx, my);
+          pinchRef /= ZOOM_STEP;
+        }
+      }
+      const dmx = mid.x - lastMid.x;
+      const dmy = mid.y - lastMid.y;
+      lastMid = mid;
+      if (dmx !== 0 || dmy !== 0) {
+        const pan = view.getPan();
+        view.setPan(pan.x + dmx, pan.y + dmy);
+      }
+    }
+  };
+  const touchEnd = (e: PointerEvent): void => {
+    if (!touches.has(e.pointerId)) return;
+    touches.delete(e.pointerId);
+    if (touches.size === 0) {
+      if (moved) swallowClick = true;
+      mode = "none";
+      moved = false;
+    } else if (mode === "pinch") {
+      // One finger of the pair lifted: the other drags on from where it is, with no jump.
+      startDrag([...touches.keys()][0] as number, true);
+    }
+  };
+  const onClickCapture = (e: Event): void => {
+    if (!swallowClick || e.target !== canvas) return;
+    swallowClick = false;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+
   const endHold = (counts: boolean): void => {
     if (!hold) return;
     armedAt = counts && hold.moved < DRAG_SLOP ? hold.pressedAt : null;
@@ -53,6 +150,11 @@ export function attachPan(
   };
 
   const onDown = (e: PointerEvent): void => {
+    swallowClick = false;
+    if (e.pointerType === "touch") {
+      touchDown(e);
+      return;
+    }
     if (e.button !== 2) return;
     const t = now();
     if (armedAt !== null && t - armedAt <= RIGHT_DOUBLE_MS) {
@@ -82,6 +184,10 @@ export function attachPan(
   };
 
   const onMove = (e: PointerEvent): void => {
+    if (e.pointerType === "touch") {
+      touchMove(e);
+      return;
+    }
     if (!hold) return;
     if (hold.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== hold.pointerId) return;
     const dx = e.clientX - hold.startX;
@@ -91,10 +197,17 @@ export function attachPan(
   };
 
   const onUp = (e: PointerEvent): void => {
+    if (e.pointerType === "touch") {
+      touchEnd(e);
+      return;
+    }
     if (e.button !== 2) return;
     endHold(true);
   };
-  const onCancel = (): void => endHold(false);
+  const onCancel = (e: PointerEvent): void => {
+    if (e.pointerType === "touch") touchEnd(e);
+    else endHold(false);
+  };
 
   const onContextMenu = (e: Event): void => {
     e.preventDefault();
@@ -185,13 +298,13 @@ export function attachPan(
       steps = r.steps;
     }
     if (steps === 0) return;
-    const rect = typeof canvas.getBoundingClientRect === "function" ? canvas.getBoundingClientRect() : null;
-    const x = e.clientX - (rect?.left ?? 0);
-    const y = e.clientY - (rect?.top ?? 0);
     const dir = steps < 0 ? 1 : -1; // deltaY < 0 (wheel up, pinch open) zooms in
-    for (let i = 0; i < Math.abs(steps); i++) view.zoomStep(dir, x, y);
+    // No point: a desktop wheel zooms about the middle of the view (ticket 099, Q1).
+    for (let i = 0; i < Math.abs(steps); i++) view.zoomStep(dir);
   };
 
+  const oldTouchAction = canvas.style.touchAction ?? "";
+  canvas.style.touchAction = "none";
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerup", onUp);
@@ -200,6 +313,7 @@ export function attachPan(
   canvas.addEventListener("contextmenu", onContextMenu);
   canvas.addEventListener("wheel", onWheel as EventListener, { passive: false });
   doc.addEventListener("keydown", onKey as EventListener);
+  doc.addEventListener("click", onClickCapture, true);
 
   return () => {
     canvas.removeEventListener("pointerdown", onDown);
@@ -210,7 +324,12 @@ export function attachPan(
     canvas.removeEventListener("contextmenu", onContextMenu);
     canvas.removeEventListener("wheel", onWheel as EventListener);
     doc.removeEventListener("keydown", onKey as EventListener);
+    doc.removeEventListener("click", onClickCapture, true);
     hold = null;
+    touches.clear();
+    mode = "none";
+    swallowClick = false;
+    canvas.style.touchAction = oldTouchAction;
     canvas.style.cursor = "";
   };
 }
