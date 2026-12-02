@@ -25,6 +25,11 @@ Then, on the words (2 Dec 2026, in chat):
 
 The title is now `7 : The long way`: the number, " : ", the name. There is no "Stage" and no "of N". This supersedes his card answers on the title word and the count. Its short form, for tight space, is the number alone. Criteria 1, 2, 5 and 6 are re-cut to this.
 
+And on the names (2 Dec 2026, in chat):
+> "the mission names are titles and should be capitalized as such."
+
+Criterion 7 is added for this. Stage names are shown in title case, made at display time: the puzzle files are not edited.
+
 ## What the game has today (read 2 Dec 2026, on `main` c61431e)
 
 - **Where a stage is chosen.** Everything goes through `open(id)` in `src/main.ts`: the stage select's Play (`playStage`), the win splash's **Next level** (`nextMap`, then `open(next.id)`), and a `?puzzle=` address in a dev build. There is no Previous in play; going back is Stage Select in the gear, then Play. `open()` calls `mountUI(uiRoot, deps)` afresh for every stage (it clears `#ui`), so anything `mountUI` draws from its deps is redrawn whenever the stage changes. Undo, Reset and Replay keep the same stage and do not remount.
@@ -41,7 +46,7 @@ The title is now `7 : The long way`: the number, " : ", the name. There is no "S
 ## Goal
 In play, the player always sees which stage they are on and how far through the series it is, e.g. "7 : The long way", in one line at the top centre of the screen, readable over the night city. It changes when they move to another stage, and it never hides the Goal list, Undo and Reset, the win banner or a notice, and never gets in the way of tapping or dragging the city on a phone.
 
-## Acceptance criteria (ui; one PR, 1 test case added)
+## Acceptance criteria (ui; one PR, 2 test cases added, 2 rewritten)
 
 1. [ ] **The words.** A pure `stageTitle(key: string, name: string): { number: string | null; name: string }` in `src/ui/progress.ts`. For a series stage it gives the number without a leading zero (`"7"`) and the name without its `NN · ` prefix. For anything else the number is null and the name is unchanged, as *What the title shows* says. It needs no stage list, since there is no count. **test**: 1 case in `src/ui/progress.test.ts`: `s07-the-long-way` named `"07 · The long way"` gives `{ number: "7", name: "The long way" }`; a pilot's key gives `{ number: null, name: <its name> }`; a locked copy's key (`locked/s01-...`) gives its name with a null number.
 2. [ ] **Drawn at the top centre.** `UIDeps` gets `title?: { number: string | null; name: string }`. With it, `mountUI` draws one element, `.stage-title`, horizontally centred at the top of `#ui`, on one line that never wraps. It holds two spans: the number, and " : " with the name. Where there is no number it holds only the name. It is text (an `h1`), not an icon, so a screen reader reads it. `main.ts`'s `open()` passes `stageTitle(entry.key, entry.name)`, using the key so a locked copy (`locked/<id>`) reads its name alone. Without `title` nothing is drawn. **no test** (DOM; criterion 6 checks it).
@@ -57,10 +62,15 @@ In play, the player always sees which stage they are on and how far through the 
    **no test** (layout; criterion 6). **test**: the `BLOCKER_SELECTORS` case in `src/ui/blockers.test.ts` (line 40, which lists the selectors exactly) is rewritten to add `.stage-title`; that is a rewrite, not a new case.
 6. [ ] **Josh sees it.** `npm run dev`, Play stage 01 from the menu: the top centre reads "1 : First light". Win it and press Next level: "2 : This way or that". Gear, Stage Select, pick stage 07, Play: "7 : The long way". On stage 25, a long name, at 1280, 900, 800, 600 and 375 px wide (Chrome devtools device toolbar, Ctrl+Shift+M, for the last two). At 1280, 900 and 800 px, Power Sources and Goal are on the left, the title in the middle and Undo and Reset on the right, all at the same height as before this ticket, so nothing is pushed down. Only at a phone width does the title sit on its own row above the columns. The title overlaps nothing (Goal list, Undo and Reset, the gear, the parts panel) and stays on one line. The number always shows; where the row is tight the name is cut short by an ellipsis, and at the tightest only the number shows. On the win, the banner and splash sit under the row. At 375 px a one-finger drag that starts on the title moves the camera, and a tap through it on a breaker throws it (once 099 A is merged; before that, a click through it throws it). **browser**.
 
-**Count.** 1 test case added (criterion 1), 1 rewritten (criterion 5, the selector list), 2 in all. No city is built in any test. No tests removed.
+7. [ ] **Names in title case** (Josh: "the mission names are titles and should be capitalized as such."). A pure `titleCase(name: string): string` in `src/ui/progress.ts` capitalises the first letter of every word, except the short words a, an, the, and, but, or, nor, of, to, in, on, at, by, for, as. Those stay lower case unless they come first or last. Every other letter is left as written, so "The priests' list" becomes "The Priests' List", "Turn and turn about" becomes "Turn and Turn About", and "Let it blow" becomes "Let It Blow". It is applied to:
+   - the name in the top title (`stageTitle`'s `name`): "7 : The Long Way";
+   - every stage name in the Stage Select dropdown (`stageList`'s row `text`): "01 · First Light · 7 moves · 0:42.3".
+   The files in `puzzles/city/` are not edited; `name` is read as it is and cased for display. **test**: 1 new case for `titleCase` in `src/ui/progress.test.ts` ("This way or that" to "This Way or That", "Let it blow" to "Let It Blow", "Turn and turn about" to "Turn and Turn About", a short word last capitalised as in "What it runs on" to "What It Runs On", and a name already cased unchanged). `stageTitle`'s case (criterion 1) and `stageList`'s existing case ("lists only the series stages ...", whose expected rows read "01 · First light") are rewritten to the cased names, as rewrites, not new cases. **browser**: criterion 6's titles read "1 : First Light", "2 : This Way or That", "7 : The Long Way", and the Stage Select dropdown lists the cased names.
+
+**Count.** 2 test cases added (criterion 1, criterion 7), 2 rewritten (criterion 5's selector list, criterion 7's `stageList` case), 4 in all. No city is built in any test. No tests removed.
 
 ## Files
-`src/ui/progress.ts`, `src/ui/progress.test.ts`, `src/ui/index.ts`, `src/ui/blockers.ts` (the selector list only), `src/ui/blockers.test.ts` (the selector-list case only), `src/main.ts` (`open()`'s `mountUI` deps and `hudTopInset()` only), `index.html` (the `.stage-title` style, the banner's `top`, and one phone-width media rule that puts the title on its own row and the columns under it; at 800 px and wider the HUD columns' `top` stays as it was before this ticket).
+`src/ui/progress.ts` (`stageTitle`, `titleCase`, and `stageList`'s row text), `src/ui/progress.test.ts`, `src/ui/index.ts`, `src/ui/blockers.ts` (the selector list only), `src/ui/blockers.test.ts` (the selector-list case only), `src/main.ts` (`open()`'s `mountUI` deps and `hudTopInset()` only), `index.html` (the `.stage-title` style, the banner's `top`, and one phone-width media rule that puts the title on its own row and the columns under it; at 800 px and wider the HUD columns' `top` stays as it was before this ticket).
 **Must not:** `src/render3d/`, `src/play/` (ticket 099's files), `src/core/`, `src/grid/`, `puzzles/` (the names are read as they are; no file is renamed). If the builder finds it needs any of these, it stops and reports.
 
 ## Interfaces
@@ -68,7 +78,7 @@ In play, the player always sees which stage they are on and how far through the 
 - In the ui's own folder: `stageTitle(key, name)` (`src/ui/progress.ts`) and `UIDeps.title?: { number: string | null; name: string }` (`src/ui/index.ts`).
 - No new dependency. No Decided GDD rule changes and none is newly enforced, so `tickets/rules-coverage.md` is unchanged.
 - **Order with 099.** Independent of it: different folders except that both are checked on a phone. Either can merge first. If 099 A lands first, criterion 6's touch check is done with fingers; if not, with clicks.
-- Out of scope: a progress bar or list of stages in play, a Previous button, showing which stages are won, animating the title on a change, a stage number on the win splash. Each can be a later ticket after Josh has played it.
+- Out of scope: a progress bar or list of stages in play, a Previous button, showing which stages are won, animating the title on a change, a stage number on the win splash, title case on the win splash heading and its Next level line (they still show the file's name as written). Each can be a later ticket after Josh has played it.
 
 ## Open questions
 None open. The card below was answered on 2 Dec 2026 (see *Josh's answers*). Q2 and the count were later superseded by "Too much text, the stage title should read "X : Map Name"". The card is kept as it was asked.
