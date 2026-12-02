@@ -44,7 +44,7 @@ branch: ticket/101-hud-panels (cut from `ticket/100-stage-title`, which is not m
 ## Goal
 The HUD draws a box only around things the player can press. The Power Sources rows and the parts on hand are plain text and icons over the city, readable by a text shadow. Each power source row always starts with a lightning bolt in the colour its wires glow, and reads just its load, e.g. `using 3 of 4`. The Goal rows and the Settings gear look and respond like Undo and Reset: a whole box to press, whose edge changes colour on hover. The blue hover box is gone.
 
-## Acceptance criteria (ui; one PR, 0 tests added, at most 5 rewritten)
+## Acceptance criteria (ui; one PR, 0 tests added, at most 12 rewritten)
 
 1. [ ] **A bolt, always, in the source's colour** (Josh: "Add a colored lightening bolt to the power source at all time in replace of the colored dot.").
    - Every power source row starts with a small lightning bolt icon, 14 to 16 px: an inline SVG `BOLT_ICON_SVG` in `src/ui/logic.ts` beside `PART_ICON_SVG`, filled with `currentColor`. The bolt replaces the `.swatch` dot, and the dot and its CSS are removed.
@@ -56,10 +56,12 @@ The HUD draws a box only around things the player can press. The Power Sources r
    - A multi-feed row keeps its name, which says which source it is: `North · using 3 of 4`.
    - ` · Brownout` stays on an over row (`using 5 of 4 · Brownout`), so brownout is never shown by colour alone.
    - `capacityReadout` and `capacityRows` in `src/ui/logic.ts` build these from `usingText` and the feed name. `powersourceLabel`, `namedPowersourceLabel` and the `src/core/words.ts` tests are not changed, because the map's labels still use them.
-   - **test**: rewrite the `capacityRows` cases in `src/ui/feeds.test.ts` whose expected text has "Power source" (the three one-feed cases, "gives one row per feed ..." and "adds · Brownout ..."). They may be merged into fewer cases. Rewrites only, at most 5.
+   - **test**: rewrite the `capacityRows` cases in `src/ui/feeds.test.ts` whose expected text has "Power source" (the three one-feed cases, "gives one row per feed ..." and "adds · Brownout ..."), and the 7 cases in `src/ui/logic.test.ts` that expect the old `Lv4 Power source — ...` text or no `swatch` on a one-feed row (re-cut 2 Dec 2026, when the builder found them).
+   - `CapacityRow.swatch` is now required, so `src/ui/frame.test.ts` (line 128) gets a `swatch` in the row its helper builds. That is a helper fix only; no case changes.
+   - `capacityRowsKey` (`src/ui/frame.ts`) includes `swatch`, so a change of colour redraws the row. They may be merged into fewer cases. Rewrites only, at most 5.
 3. [ ] **No box on Power Sources** (Josh: "Remove the bounding box from power sources they aren't controls").
    - `.readout` (the source rows and the battery countdown, which sits under the same heading) has no background, no border, no radius and only the padding the layout needs.
-   - The text gets the stage title's shadow (`.stage-title` in `index.html`) so it reads over a lit building.
+   - The text gets the stage title's shadow (`.stage-title` in `index.html`) so it reads over a lit building. The **"Power Sources" and "Goal" headings** (`.label`) get the same shadow, since the boxes they sat over are gone.
    - A browned-out row keeps its red text (`var(--alarm)`) and the word Brownout. It has no red border, because there is no border.
    - The rows stay `pointer-events: none`, so the city under them takes clicks as now.
    - **no test** (CSS; criterion 8).
@@ -92,10 +94,10 @@ The HUD draws a box only around things the player can press. The Power Sources r
    - At 375 px wide (devtools device toolbar): everything reads over the city, and the gear and the Goal rows are easy to tap.
    - **browser**.
 
-**Count.** 0 test cases added, at most 5 rewritten (criterion 2, `src/ui/feeds.test.ts`). No city is built in any test. No tests removed beyond merging those rewrites.
+**Count.** 0 test cases added, at most 12 rewritten (criterion 2: 5 in `src/ui/feeds.test.ts`, 7 in `src/ui/logic.test.ts`). With ticket 100 merged first, this PR stays under the cap of 15. No city is built in any test. No tests removed beyond merging those rewrites.
 
 ## Files
-`src/ui/logic.ts` (`capacityReadout`, `capacityRows`, `BOLT_ICON_SVG`), `src/ui/feeds.test.ts`, `src/ui/index.ts` (`TARGETS_CSS`, `INVENTORY_CSS`, `SOUND_CSS`'s dock and speaker rules, the capacity rows' DOM), `index.html` (the `.readout`, `.targets`, `.capacity.brownout` rules only).
+`src/ui/logic.ts` (`capacityReadout`, `capacityRows`, `BOLT_ICON_SVG`), `src/ui/feeds.test.ts`, `src/ui/logic.test.ts` (the 7 capacity-text cases only), `src/ui/frame.ts` (`capacityRowsKey` only), `src/ui/frame.test.ts` (the helper's `CapacityRow` only), `src/ui/index.ts` (`TARGETS_CSS`, `INVENTORY_CSS`, `SOUND_CSS`'s dock and speaker rules, the capacity rows' DOM), `index.html` (the `.readout`, `.targets`, `.capacity.brownout` and `.label` rules only).
 **Must not:** `src/core/` (`words.ts` keeps its labels for the map), `src/play/` (the hover prompt; see Q2), `src/render3d/`, `src/main.ts`, `puzzles/`. If the builder finds it needs any of these, it stops and reports.
 
 ## Interfaces
