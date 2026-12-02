@@ -1,7 +1,7 @@
 # 101 · HUD panels: boxes only on controls, a coloured bolt per power source
 
 owner: ui (one section, one PR)
-status: open. Waiting on G1.
+status: approved (G1, Josh, 2 Dec 2026, on a card: "Approve (Recommended)"); building.
 branch: ticket/101-hud-panels (cut from `ticket/100-stage-title`, which is not merged yet and touches the same HUD files; it merges after 100)
 
 ## Josh's words (2 Dec 2026, in chat, after trying ticket 100)
@@ -20,6 +20,11 @@ branch: ticket/101-hud-panels (cut from `ticket/100-stage-title`, which is not m
 >
 > Inventory changes:
 > Remove the bounding box"
+
+## Josh's answers (2 Dec 2026, on one card, relayed by the main session)
+- **G1 (start):** "Approve (Recommended)".
+- **Q2, Goal boxes:** "A box per row (Recommended)". Criterion 4 is written to this.
+- **Q3, Lv prompt:** "HUD only (Recommended)". The hover prompt over a source on the city keeps its text; `src/play/` is not touched.
 
 ## What the HUD has today (read 2 Dec 2026, on `ticket/100-stage-title` 5f66f6a)
 
@@ -100,7 +105,7 @@ The HUD draws a box only around things the player can press. The Power Sources r
 - Out of scope: the map's hover prompt over a source (Q2), the popover's inner buttons, the parts' icons themselves, the battery's wording.
 
 ## Open questions
-One card, three questions, G1 first.
+None open. All three were answered on one card, 2 Dec 2026 (see *Josh's answers*); the card is kept as it was asked.
 
 1. **Question:** Start ticket 101, which removes the boxes from Power Sources and the parts, gives each source a coloured bolt, and makes the Goal rows and the gear look and hover like Undo and Reset?
    **Header:** 101 start
