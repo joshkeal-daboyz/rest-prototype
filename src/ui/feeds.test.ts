@@ -8,22 +8,19 @@ const feeds = [north, south];
 
 const readout = (load: number, capacity: number | null, over: boolean): FeedReadout => ({ load, capacity, over });
 
-describe("capacityRows on a one-feed map (014 unchanged)", () => {
-  it("is the single capacityReadout row when no feed list is given", () => {
+describe("capacityRows on a one-feed map (ticket 101: no level name, a bolt in slot 0's colour)", () => {
+  it("is the single row, `using N of M` or the no-limit form, with the bolt colour", () => {
     const state = { load: 3, capacity: 4, brownout: false, feeds: new Map([["feed", readout(3, 4, false)]]) };
-    expect(capacityRows(state, [])).toEqual([{ text: "Lv4 Power source — using 3 of 4", alarm: false }]);
+    expect(capacityRows(state, [])).toEqual([{ text: "using 3 of 4", alarm: false, swatch: SOURCE_COLOURS[0].css }]);
     expect(capacityRows(state, [])[0]!.text).toBe(capacityReadout(3, 4, false));
+    const noLimit = { load: 2, capacity: null, brownout: false, feeds: new Map([["feed", readout(2, null, false)]]) };
+    expect(capacityRows(noLimit, [])[0]!.text).toBe("using 2 (no limit)");
   });
 
   it("is the single row with Brownout and the alarm when browned out", () => {
     const state = { load: 5, capacity: 4, brownout: true, feeds: new Map([["feed", readout(5, 4, true)]]) };
     const rows = capacityRows(state, [{ id: "feed", name: "Feed", capacity: 4 }]);
-    expect(rows).toEqual([{ text: "Lv4 Power source — using 5 of 4 · Brownout", alarm: true }]);
-  });
-
-  it("keeps the no-limit form", () => {
-    const state = { load: 2, capacity: null, brownout: false, feeds: new Map([["feed", readout(2, null, false)]]) };
-    expect(capacityRows(state, [])[0]!.text).toBe("Power source — using 2 (no limit)");
+    expect(rows).toEqual([{ text: "using 5 of 4 · Brownout", alarm: true, swatch: SOURCE_COLOURS[0].css }]);
   });
 });
 
@@ -38,15 +35,14 @@ describe("capacityRows on a multi-feed map", () => {
     ]),
   };
 
-  it("gives one row per feed, in file order, named", () => {
+  it("gives one row per feed that has a readout, in file order, named (no level name)", () => {
     const rows = capacityRows(state, feeds);
-    expect(rows.map((r) => r.text)).toEqual([
-      "North · Lv4 Power source — using 3 of 4",
-      "South · Power source — using 3 (no limit)",
-    ]);
+    expect(rows.map((r) => r.text)).toEqual(["North · using 3 of 4", "South · using 3 (no limit)"]);
+    const northOnly = { load: 0, capacity: null, brownout: false, feeds: new Map([["north", readout(0, 4, false)]]) };
+    expect(capacityRows(northOnly, feeds).map((r) => r.text)).toEqual(["North · using 0 of 4"]);
   });
 
-  it("adds · Brownout and the alarm only on the rows that are over", () => {
+  it("adds · Brownout and the alarm only on the rows that are over, each in its own colour", () => {
     const over = {
       load: 5,
       capacity: null,
@@ -57,8 +53,8 @@ describe("capacityRows on a multi-feed map", () => {
       ]),
     };
     expect(capacityRows(over, feeds)).toEqual([
-      { text: "North · Lv4 Power source — using 5 of 4 · Brownout", alarm: true, swatch: SOURCE_COLOURS[0].css },
-      { text: "South · Power source — using 1 (no limit)", alarm: false, swatch: SOURCE_COLOURS[1].css },
+      { text: "North · using 5 of 4 · Brownout", alarm: true, swatch: SOURCE_COLOURS[0].css },
+      { text: "South · using 1 (no limit)", alarm: false, swatch: SOURCE_COLOURS[1].css },
     ]);
   });
 
@@ -76,12 +72,7 @@ describe("capacityRows on a multi-feed map", () => {
       [north, { id: "south_feed", name: "South", capacity: 2 }],
     );
     expect(rows.map((r) => r.alarm)).toEqual([false, true]);
-    expect(rows[1]!.text).toBe("South · Lv2 Power source — using 3 of 2 · Brownout");
-  });
-
-  it("skips a feed with no readout", () => {
-    const rows = capacityRows({ load: 0, capacity: null, brownout: false, feeds: new Map([["north", readout(0, 4, false)]]) }, feeds);
-    expect(rows.map((r) => r.text)).toEqual(["North · Lv4 Power source — using 0 of 4"]);
+    expect(rows[1]!.text).toBe("South · using 3 of 2 · Brownout");
   });
 });
 

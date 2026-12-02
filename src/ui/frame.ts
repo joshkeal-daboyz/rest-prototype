@@ -58,7 +58,7 @@ export function fieldKey(fields: readonly (string | number | boolean)[]): string
  */
 export function capacityRowsKey(rows: readonly CapacityRow[]): string {
   let key = "";
-  for (const row of rows) key += fieldKey([row.text, row.alarm]);
+  for (const row of rows) key += fieldKey([row.text, row.alarm, row.swatch]);
   return key;
 }
 

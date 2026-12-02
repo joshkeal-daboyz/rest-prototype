@@ -29,11 +29,13 @@
       .hud { position: absolute; top: 16px; display: flex; flex-direction: column; gap: 10px; max-width: min(360px, calc(100% - 32px)); }
       .hud-left { left: 16px; }
       .hud-right { right: 16px; align-items: flex-end; }
-      .readout, .targets { background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 12px; }
+      /* Ticket 101: the power source and battery readouts are plain text, no box. The text shadow keeps them readable over a lit building,
+         as the stage title's does. Only the Goal rows and the Undo, Reset and gear buttons are boxes. */
+      .readout { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.8); }
       .capacity { font-variant-numeric: tabular-nums; font-weight: 600; }
-      .capacity.brownout { color: var(--alarm); border-color: var(--alarm); }
-      .label { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink-dim); }
-      .targets { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+      .capacity.brownout { color: var(--alarm); }
+      .label { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink-dim); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.8); }
+      .targets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
       /* More than six targets (ticket 027 C): two columns, so the HUD stays short. */
       .targets.many { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
       .target { display: flex; align-items: center; gap: 8px; }

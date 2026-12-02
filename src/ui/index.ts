@@ -18,6 +18,8 @@ import {
   splashCeiling,
 } from "./controls";
 import {
+  BOLT_ICON_SVG,
+  BOLT_ICON_VIEWBOX,
   batteryCountdown,
   bannerText,
   capacityRows,
@@ -169,12 +171,12 @@ export interface UI {
   focusParts(on: boolean): void;
 }
 
-/** Styles for the Goal entries (ticket 024 B): focusable, and picked out with the focus colour. */
+/** Styles for the Goal entries (ticket 024 B; boxed like Undo and Reset, ticket 101): focusable, and picked out by the hover edge, not a blue box. */
 const TARGETS_STYLE_ID = "ui-targets-style";
 const TARGETS_CSS = `
-#ui .targets .target { pointer-events: auto; border-radius: 4px; }
+#ui .targets .target { pointer-events: auto; padding: 6px 10px; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; }
+#ui .targets .target:hover, #ui .targets .target.highlight { border-color: var(--ink-dim); }
 #ui .targets .target:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-#ui .targets .target.highlight { outline: 1.5px solid var(--focus); outline-offset: 2px; }
 `;
 
 function ensureTargetsStyle(): void {
@@ -188,13 +190,16 @@ function ensureTargetsStyle(): void {
 /** Styles for the parts inventory (ticket 021): a small panel fixed bottom-left, one column of icon and count. */
 const INVENTORY_STYLE_ID = "ui-inventory-style";
 const INVENTORY_CSS = `
-.inventory { position: absolute; left: 14px; bottom: 14px; box-sizing: border-box; display: grid; grid-template-columns: 26px 3ch; grid-auto-rows: 32px; column-gap: 4px; row-gap: 2px; align-items: center; color: var(--ink); background: #141b24; border: 0.5px solid #2a3644; border-radius: 10px; padding: 8px 10px; }
+/* Ticket 101: the parts on hand have no box; the text and icons get a shadow so they read over the city. Padding keeps the measured size. */
+.inventory { position: absolute; left: 14px; bottom: 14px; box-sizing: border-box; display: grid; grid-template-columns: 26px 3ch; grid-auto-rows: 32px; column-gap: 4px; row-gap: 2px; align-items: center; color: var(--ink); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.8); padding: 8px 10px; }
 .inventory .row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; height: 32px; }
 .inventory .row.empty { opacity: 0.4; }
-.readout .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
-.inventory .icon { display: block; width: 26px; height: 26px; }
+/* Ticket 101: a power source row is a bolt in its source's colour, then the words. */
+.readout.capacity { display: flex; align-items: center; gap: 6px; }
+.readout .bolt { display: block; width: 15px; height: 15px; flex: none; }
+.inventory .icon { display: block; width: 26px; height: 26px; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9)); }
 .inventory .count { text-align: right; font-variant-numeric: tabular-nums; }
-.inventory.focus-parts { border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: 2px; }
+.inventory.focus-parts { outline: 2px solid var(--focus); outline-offset: 2px; }
 `;
 
 function ensureInventoryStyle(): void {
@@ -206,6 +211,21 @@ function ensureInventoryStyle(): void {
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** The lightning bolt beside a power source row (ticket 101): a 15 px SVG in the source's colour, hidden from assistive tech. */
+function boltIcon(colour: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", BOLT_ICON_VIEWBOX);
+  svg.setAttribute("width", "15");
+  svg.setAttribute("height", "15");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.setAttribute("class", "bolt");
+  // Set on the icon itself, so a browned-out row's red text does not recolour its bolt.
+  svg.style.color = colour;
+  svg.innerHTML = BOLT_ICON_SVG;
+  return svg;
+}
 
 /** A part's approved icon: a 24×24 inline SVG from fixed strings (PART_ICON_SVG), hidden from assistive tech. */
 function partIcon(kind: Part): SVGSVGElement {
@@ -283,8 +303,10 @@ const SOUND_CSS = `
 #ui .leave-button { flex: 1; min-width: 0; margin: 0; padding: 6px 8px; font-size: 13px; border: 1px solid #2a3644; background: transparent; color: var(--ink); }
 #ui .leave-button:disabled { opacity: 0.5; }
 #ui .leave-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.sound-dock { position: absolute; right: 14px; bottom: 14px; box-sizing: border-box; width: 40px; height: 40px; color: var(--ink); background: #141b24; border: 0.5px solid #2a3644; border-radius: 10px; pointer-events: auto; }
-#ui .sound-dock .speaker { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); }
+/* Ticket 101: the gear is one box, the same as Undo and Reset; the dock is only its 40 px square and carries the popover. */
+.sound-dock { position: absolute; right: 14px; bottom: 14px; box-sizing: border-box; width: 40px; height: 40px; color: var(--ink); pointer-events: auto; }
+#ui .sound-dock .speaker { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 0; border: 1px solid var(--edge); border-radius: 6px; background: var(--panel); color: var(--ink); }
+#ui .sound-dock .speaker:hover { border-color: var(--ink-dim); }
 .speaker .icon { display: block; width: 26px; height: 26px; }
 .sound-popover { position: absolute; right: 0; bottom: 48px; box-sizing: border-box; width: 200px; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; color: var(--ink); background: #141b24; border: 0.5px solid #2a3644; border-radius: 10px; }
 #ui .sound-popover[hidden] { display: none; }
@@ -1114,14 +1136,8 @@ export function mountUI(root: HTMLElement, deps: UIDeps): UI {
       capacityEl.textContent = "";
       for (const row of capRows) {
         const node = el("div", "readout capacity");
-        // The source's colour (088 B): a dot only; the row's words name the source.
-        if (row.swatch) {
-          const dot = el("span", "swatch");
-          dot.style.background = row.swatch;
-          dot.setAttribute("aria-hidden", "true");
-          node.append(dot);
-        }
-        node.append(row.text);
+        // The source's colour (088 B, ticket 101): a bolt in that colour, on every row; the row's words name the source on a multi-feed map.
+        node.append(boltIcon(row.swatch), row.text);
         node.classList.toggle("brownout", row.alarm);
         capacityEl.append(node);
       }
