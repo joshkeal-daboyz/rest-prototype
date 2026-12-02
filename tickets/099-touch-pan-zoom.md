@@ -1,7 +1,7 @@
 # 099 · Pinch to zoom and drag to pan on a phone or tablet
 
 owner: interaction (section A: `src/play/`), renderer (section B: `src/render3d/`)
-status: open. Approved (G1, Josh, 1 Dec 2026, on a card: "Approve (Recommended)"). Q1: "Fingers only (Recommended)".
+status: section A merged (PR #205, Josh, 1 Dec 2026: "Merge it"); section B open. Approved (G1, Josh, 1 Dec 2026, on a card: "Approve (Recommended)"). Q1: "Fingers only (Recommended)".
 branch: ticket/099-touch-pan-zoom (this cut). Builds: `ticket/099a-touch-gestures` (A), `ticket/099b-zoom-about-point` (B)
 
 ## Josh's words (1 Dec 2026, in chat)
