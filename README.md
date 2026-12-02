@@ -4,7 +4,7 @@
 
 1. Open the link and enter the page password (given with the class submission; the page is password-protected because the game ships licensed 3D models).
 2. Start the game (click **Run game** if itch.io shows it), then pick stage **01 · First light**. A desktop browser (Chrome, Edge or Firefox) works best.
-3. Each stage: light the buildings the priests want lit (listed in the HUD). **Click a breaker** to turn its line on or off, **click a switch** to send power down its other line, and **click a fault** to repair it with a part. The feed has too little power for everything, so choose what stays dark. Right-drag or the arrow keys pan, the wheel zooms, F shows the whole map.
+3. Each stage: light the buildings the priests want lit (listed in the HUD). **Click a breaker** to turn its line on or off, **click a switch** to send power down its other line, and **click a fault** to repair it with a part. The feed has too little power for everything, so choose what stays dark. Right-drag or the arrow keys pan, the wheel zooms, F shows the whole map. The full guide is [HOW-TO-PLAY.md](HOW-TO-PLAY.md).
 
 ## Assignment 7 audit (summary)
 
